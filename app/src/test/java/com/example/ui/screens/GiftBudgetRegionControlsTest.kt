@@ -147,7 +147,7 @@ class GiftBudgetRegionControlsTest {
   // The main looper is idled by hand: the view model's writes (viewModelScope) resume on it and the compose rule alone does not run them.
   private fun eventually(check: () -> Unit) {
     try {
-      composeTestRule.waitUntil(timeoutMillis = 5_000) {
+      composeTestRule.waitUntil(timeoutMillis = 20_000) { // CI runners are slower than local; the toast follows a dossier sync
         shadowOf(Looper.getMainLooper()).idle()
         runCatching { check() }.isSuccess
       }

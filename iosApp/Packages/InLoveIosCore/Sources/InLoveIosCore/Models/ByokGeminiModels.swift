@@ -57,8 +57,9 @@ public enum GeminiModelCatalog {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty { return defaultModelId }
         let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: ".-_"))
-        let cleaned = trimmed.unicodeScalars.filter { allowed.contains($0) }.map(String.init).joined()
-        return (cleaned.count >= 3 && cleaned.count <= 64) ? cleaned : defaultModelId
+        // Reject (do not strip) anything outside [A-Za-z0-9._-]: the id goes into the request URL path.
+        let valid = trimmed.unicodeScalars.allSatisfy { $0.isASCII && allowed.contains($0) }
+        return (valid && trimmed.count >= 3 && trimmed.count <= 64) ? trimmed : defaultModelId
     }
 
     public static func maskApiKey(_ rawKey: String?) -> String {

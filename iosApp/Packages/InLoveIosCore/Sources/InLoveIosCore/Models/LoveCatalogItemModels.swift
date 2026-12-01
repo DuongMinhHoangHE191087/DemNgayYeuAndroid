@@ -350,3 +350,54 @@ public struct OutingTrendIdea: Codable, Equatable, Identifiable, Sendable {
         self.removed = removed
     }
 }
+
+extension FlowerCompanionPairing {
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CatalogKey.self)
+        self.init(
+            flowerTypeId: try c.req("flowerTypeId"), flowerName: try c.opt("flowerName", LocalizedText()),
+            flowerMeaning: try c.opt("flowerMeaning", LocalizedText()),
+            companionGift: try c.opt("companionGift", LocalizedText()),
+            whyItWorks: try c.opt("whyItWorks", LocalizedText()),
+            cardNoteSample: try c.opt("cardNoteSample", LocalizedText())
+        )
+    }
+}
+
+extension MilestoneGuideItem {
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CatalogKey.self)
+        self.init(
+            id: try c.req("id"), kind: try c.opt("kind", .coupleOccasion),
+            dayCount: try c.opt("dayCount", nil), yearCount: try c.opt("yearCount", nil),
+            dateRule: try c.opt("dateRule", ""), title: try c.req("title"),
+            traditionalTheme: try c.opt("traditionalTheme", LocalizedText()),
+            modernTheme: try c.opt("modernTheme", LocalizedText()),
+            symbolicFlower: try c.opt("symbolicFlower", LocalizedText()),
+            emotionalMeaning: try c.opt("emotionalMeaning", LocalizedText()),
+            prepLeadDays: try c.opt("prepLeadDays", 7), prepChecklist: try c.opt("prepChecklist", []),
+            culturalTaboos: try c.opt("culturalTaboos", []), markets: try c.opt("markets", ["GLOBAL"]),
+            tags: try c.opt("tags", []), origin: try c.opt("origin", .bundledSeed),
+            removed: try c.opt("removed", false)
+        )
+    }
+}
+
+extension GiftComboItem {
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CatalogKey.self)
+        self.init(
+            id: try c.req("id"), title: try c.req("title"), summary: try c.opt("summary", LocalizedText()),
+            recipient: try c.opt("recipient", .any), budgetTier: try c.opt("budgetTier", .mid300k800k),
+            minVnd: try c.opt("minVnd", 0), maxVnd: try c.opt("maxVnd", 0),
+            minUsd: try c.opt("minUsd", 0), maxUsd: try c.opt("maxUsd", 0),
+            flowerPairing: try c.opt("flowerPairing", nil), components: try c.opt("components", []),
+            whyItWorks: try c.opt("whyItWorks", LocalizedText()), prepTips: try c.opt("prepTips", LocalizedText()),
+            leadTimeDays: try c.opt("leadTimeDays", 1), occasionIds: try c.opt("occasionIds", []),
+            interestTags: try c.opt("interestTags", []), loveLanguages: try c.opt("loveLanguages", []),
+            allergenTags: try c.opt("allergenTags", []), tabooConcepts: try c.opt("tabooConcepts", []),
+            markets: try c.opt("markets", ["GLOBAL"]), origin: try c.opt("origin", .bundledSeed),
+            removed: try c.opt("removed", false)
+        )
+    }
+}

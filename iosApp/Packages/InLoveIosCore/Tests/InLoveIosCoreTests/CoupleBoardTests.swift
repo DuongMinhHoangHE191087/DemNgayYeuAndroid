@@ -228,7 +228,7 @@ final class CoupleBoardTests: XCTestCase {
         let n = 512
         let ctx = try XCTUnwrap(CGContext(
             data: nil, width: n, height: n, bitsPerComponent: 8, bytesPerRow: n * 4,
-            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            space: try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
         ))
         ctx.translateBy(x: 0, y: CGFloat(n))
         ctx.scaleBy(x: 1, y: -1)
@@ -238,7 +238,7 @@ final class CoupleBoardTests: XCTestCase {
         return [p[o], p[o + 1], p[o + 2]]
     }
 
-    /// #1B1B1B, with a small tolerance for the sRGB to device colour conversion.
+    /// #1B1B1B (the context is sRGB like the renderer's colours, so no conversion drift).
     private func isBackground(_ px: [UInt8]) -> Bool {
         px.allSatisfy { abs(Int($0) - 27) <= 3 }
     }

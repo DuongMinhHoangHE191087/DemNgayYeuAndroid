@@ -224,8 +224,12 @@ public final class IosGiftConciergeService: Sendable {
     }
 
     private func matchesAvoidedKeyword(text: String, avoided: Set<String>) -> Bool {
-        avoided.contains { keyword in
-            keyword.count >= 2 && text.contains(keyword)
+        // Short keywords ("hoa", "nen", "sua") must match whole words: "hoa" is inside "choang" (scarf).
+        let words = " " + text.components(separatedBy: CharacterSet.alphanumerics.inverted)
+            .filter { !$0.isEmpty }.joined(separator: " ") + " "
+        return avoided.contains { keyword in
+            guard keyword.count >= 2 else { return false }
+            return keyword.count >= 5 ? text.contains(keyword) : words.contains(" \(keyword) ")
         }
     }
 

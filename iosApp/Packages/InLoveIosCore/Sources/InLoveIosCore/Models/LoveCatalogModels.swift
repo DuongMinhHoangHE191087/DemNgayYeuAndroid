@@ -317,3 +317,58 @@ public struct ScoredOutingTrend: Codable, Equatable, Identifiable, Sendable {
         self.matchReasons = matchReasons
     }
 }
+
+// Lenient decoding: catalog JSON (bundled, remote, overlay) may omit any field that has a default.
+struct CatalogKey: CodingKey {
+    let stringValue: String
+    var intValue: Int? { nil }
+    init(_ name: String) { stringValue = name }
+    init?(stringValue: String) { self.stringValue = stringValue }
+    init?(intValue: Int) { nil }
+}
+
+extension KeyedDecodingContainer where K == CatalogKey {
+    func req<T: Decodable>(_ name: String) throws -> T {
+        try decode(T.self, forKey: CatalogKey(name))
+    }
+    func opt<T: Decodable>(_ name: String, _ fallback: @autoclosure () -> T) throws -> T {
+        try decodeIfPresent(T.self, forKey: CatalogKey(name)) ?? fallback()
+    }
+}
+
+extension TaxonomyOption {
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CatalogKey.self)
+        self.init(
+            id: try c.req("id"), label: try c.req("label"), emoji: try c.opt("emoji", ""),
+            aliases: try c.opt("aliases", []), group: try c.opt("group", ""),
+            deprecated: try c.opt("deprecated", false)
+        )
+    }
+}
+
+extension PreferenceTaxonomy {
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CatalogKey.self)
+        self.init(
+            markets: try c.opt("markets", []), interests: try c.opt("interests", []),
+            occasions: try c.opt("occasions", []), flowerTypes: try c.opt("flowerTypes", []),
+            dietaryTags: try c.opt("dietaryTags", []), vibeTags: try c.opt("vibeTags", [])
+        )
+    }
+}
+
+extension LoveCatalogDocument {
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CatalogKey.self)
+        self.init(
+            schemaVersion: try c.opt("schemaVersion", loveCatalogSchemaVersion),
+            catalogVersion: try c.opt("catalogVersion", "1.0.0"),
+            updatedAtIso: try c.opt("updatedAtIso", ""),
+            taxonomy: try c.opt("taxonomy", PreferenceTaxonomy()),
+            milestones: try c.opt("milestones", []), giftCombos: try c.opt("giftCombos", []),
+            coupleItems: try c.opt("coupleItems", []), diningSpots: try c.opt("diningSpots", []),
+            outingTrends: try c.opt("outingTrends", [])
+        )
+    }
+}
