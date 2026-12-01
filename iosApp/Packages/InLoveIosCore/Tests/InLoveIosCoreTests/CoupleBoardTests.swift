@@ -238,20 +238,21 @@ final class CoupleBoardTests: XCTestCase {
         return [p[o], p[o + 1], p[o + 2]]
     }
 
-    /// #1B1B1B (the context is sRGB like the renderer's colours, so no conversion drift).
-    private func isBackground(_ px: [UInt8]) -> Bool {
-        px.allSatisfy { abs(Int($0) - 27) <= 3 }
+    /// #1B1B1B is a dark grey; CGColor(red:) is Generic RGB on macOS, so the exact byte drifts per colour space.
+    private func isDarkGrey(_ px: [UInt8]) -> Bool {
+        px.allSatisfy { $0 < 64 } && (px.max()! - px.min()!) <= 4
     }
 
     func testRendererEmptyBoardShowsBackgroundAndStrokeChangesCentre() throws {
-        XCTAssertTrue(isBackground(try centrePixel(BoardDoc())))
+        let empty = try centrePixel(BoardDoc())
+        XCTAssertTrue(isDarkGrey(empty), "\(empty)")
         let line = BoardElement(
             t: "stroke", by: "u", at: 0, c: "#FFFFFF", w: 5, b: "pen",
             p: StrokeCodec.encode([QPoint(100, 512), QPoint(900, 512)], epsilon: 0.0)
         )
-        XCTAssertFalse(isBackground(try centrePixel(doc(["l": line]))))
+        XCTAssertTrue(try centrePixel(doc(["l": line])).allSatisfy { $0 > 200 })
         // expired element is not drawn
-        XCTAssertTrue(isBackground(try centrePixel(doc(["l": line]), now: Date(timeIntervalSince1970: 2 * 86_400))))
+        XCTAssertEqual(empty, try centrePixel(doc(["l": line]), now: Date(timeIntervalSince1970: 2 * 86_400)))
     }
     #endif
 }
