@@ -28,6 +28,8 @@ import java.time.ZonedDateTime
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 object AlarmNotificationScheduler {
 
@@ -40,6 +42,11 @@ object AlarmNotificationScheduler {
 
   // Clock seam: tests pin it so the date and time rules stay deterministic.
   internal var nowMillis: () -> Long = { System.currentTimeMillis() }
+
+  // One process-wide gate for every alarm rebuild and CAREER row write. An activity replacement can leave two
+  // ViewModels, each with its own reconciler, so a per-instance lock would not serialize them.
+  // ponytail: one global lock; per-account locks if scheduling ever gets slow.
+  internal val rescheduleLock = Mutex()
 
   /**
    * Parses various date formats into Triple(day, month, year?).
@@ -285,6 +292,8 @@ object AlarmNotificationScheduler {
     val date = nextOccurrenceDate(parsed.first, parsed.second, parsed.third, anniversary.isAnnual)
     val now = nowMillis()
     var successAny = false
+    // A derived CAREER row keeps its creation year in dateText; the alarm text must show the year it fires in.
+    val shownDate = CareerDisplayDate.onOccurrence(anniversary, date)
 
     // 1. Advance notification, daysBefore days before the date at 09:00
     val advanceKey = when (anniversary.reminderDaysBefore) {
@@ -299,7 +308,7 @@ object AlarmNotificationScheduler {
       val advanceText = ReminderTexts.of(
         ReminderKind.ADVANCE,
         isEnglish(context),
-        ReminderTextArgs(title = anniversary.title, dateText = anniversary.dateText, daysBefore = anniversary.reminderDaysBefore)
+        ReminderTextArgs(title = anniversary.title, dateText = shownDate, daysBefore = anniversary.reminderDaysBefore)
       )
       val advanceScheduled = scheduleAlarm(
         context = context,
@@ -319,7 +328,7 @@ object AlarmNotificationScheduler {
     // 2. Day-of notification (at 09:00 AM)
     val dayOfMillis = millisOn(date)
     if (CADENCE_EXACT_DAY !in disabledCadence && dayOfMillis > now) {
-      val (dayOfTitle, dayOfMessage) = dayOfTexts(anniversary.title, anniversary.dateText, isEnglish(context))
+      val (dayOfTitle, dayOfMessage) = dayOfTexts(anniversary.title, shownDate, isEnglish(context))
       val dayOfScheduled = scheduleAlarm(
         context = context,
         reminderId = dayOfAlarmId(anniversary.id),
@@ -435,7 +444,10 @@ object AlarmNotificationScheduler {
    * and the daily check. Runs on boot, on a clock or timezone change, on account switch, and after edits.
    * Returns the number of alarms scheduled.
    */
-  suspend fun scheduleAllAnniversariesFromDb(context: Context, dao: InLoveDao): Int {
+  suspend fun scheduleAllAnniversariesFromDb(context: Context, dao: InLoveDao): Int =
+    rescheduleLock.withLock { scheduleAllUnlocked(context, dao) }
+
+  private suspend fun scheduleAllUnlocked(context: Context, dao: InLoveDao): Int {
     var scheduledCount = 0
     try {
       scheduleDailyMorningCheck(context)

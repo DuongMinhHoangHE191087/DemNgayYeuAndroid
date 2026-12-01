@@ -22,6 +22,7 @@ const GATES = Object.freeze({
   confirmMemoryUpload: media,
   getMemoryMediaUrl: media,
   generateGiftAdvice: aiAdvisor,
+  saveBoardKeepsake: Object.freeze({ gate: 'vip' }),
 });
 
 const DENIED = 'vip-required';

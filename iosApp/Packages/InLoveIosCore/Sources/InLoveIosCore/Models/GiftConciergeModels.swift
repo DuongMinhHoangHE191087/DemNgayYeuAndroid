@@ -19,11 +19,13 @@ public enum RelationshipTone: String, Codable, CaseIterable, Sendable, Hashable 
 public enum AdviceSource: String, Codable, Sendable {
     case cloudAi = "CLOUD_AI"
     case smartLocalEngine = "SMART_LOCAL_ENGINE"
+    case byokDirectGemini = "BYOK_DIRECT_GEMINI"
 
     public func badgeLabel(isEnglish: Bool) -> String {
         switch self {
         case .cloudAi: return isEnglish ? "Cloud AI Concierge" : "Trợ lý AI Đám mây"
         case .smartLocalEngine: return isEnglish ? "Smart Offline Engine" : "Gợi ý thông minh Offline"
+        case .byokDirectGemini: return isEnglish ? "Personal Gemini (BYOK)" : "Gemini cá nhân (BYOK)"
         }
     }
 }

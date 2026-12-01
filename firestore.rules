@@ -102,6 +102,47 @@ service cloud.firestore {
       allow delete: if docId == 'current' && isOwner(userId);
     }
 
+    // Bảng vẽ chung của cặp đôi. Rules CHỈ giới hạn hình dạng (khoá, số phần tử, id phần tử, reactions).
+    // Việc ép Pro, kích thước nét vẽ và hạn dùng do Cloud Function / client làm, không nằm ở đây.
+    // Không có vòng lặp trong rules nên id phần tử được nối bằng ',' (id không chứa ',') rồi match cả chuỗi.
+    function validBoard() {
+      let d = request.resource.data;
+      let ks = d.get('elements', {}).keys();
+      return d.keys().hasOnly(['schema','rev','updatedBy','updatedAt','frameId','background','elements','reactions'])
+        && d.schema == 1 && d.updatedBy == request.auth.uid && d.updatedAt == request.time
+        && d.get('rev', 0) is int
+        && d.get('elements', {}) is map && d.get('elements', {}).size() <= 300
+        && (ks.size() == 0 || ks.join(',').matches('[A-Za-z0-9_-]{1,24}(,[A-Za-z0-9_-]{1,24})*'))
+        && d.get('reactions', {}) is map && d.get('reactions', {}).size() <= 2
+        && d.get('frameId', 'chalk_classic') is string && d.get('frameId', 'chalk_classic').size() <= 32
+        && d.get('background', 'black') is string && d.get('background', 'black').size() <= 32;
+    }
+    match /relationships/{relId}/board/{docId} {
+      allow get: if docId == 'current' && isActiveRelMember(relId);
+      allow list: if false;
+      allow create: if docId == 'current' && isActiveRelMember(relId) && validBoard()
+        && request.resource.data.get('reactions', {}).keys().hasOnly([request.auth.uid]);
+      allow update: if docId == 'current' && isActiveRelMember(relId) && validBoard()
+        && request.resource.data.get('reactions', {}).diff(resource.data.get('reactions', {})).affectedKeys().hasOnly([request.auth.uid]);
+      allow delete: if false;
+    }
+    // Kỷ vật bảng vẽ: chỉ Cloud Function (Admin SDK) ghi, hai thành viên chỉ đọc.
+    match /relationships/{relId}/boardKeepsakes/{keepsakeId} {
+      allow get, list: if isActiveRelMember(relId);
+      allow write: if false;
+    }
+    // Token đẩy thông báo của thiết bị: chỉ chủ tài khoản đọc/ghi.
+    match /users/{userId}/pushTokens/{tokenId} {
+      allow get, list, delete: if isOwner(userId);
+      allow create, update: if isOwner(userId)
+        && request.resource.data.keys().hasOnly(['token','platform','updatedAt'])
+        && request.resource.data.keys().hasAll(['token','platform','updatedAt'])
+        && request.resource.data.token is string && request.resource.data.token.size() > 0
+        && request.resource.data.token.size() <= 4096
+        && request.resource.data.platform in ['android','ios']
+        && request.resource.data.updatedAt == request.time;
+    }
+
     // ===============================================================
     // Couple Codes (public lookup: code -> ownerUid, needed for real
     // two-device pairing since `users` is owner-only readable)
@@ -131,12 +172,12 @@ service cloud.firestore {
       // memories/anniversaries đã gắn relationshipId này).
       allow update: if isRelationshipMember(resource.data) &&
         !(resource.data.status == 'TERMINATED' && request.resource.data.status == 'ACTIVE') &&
-        (!('partnerAId' in resource.data) || request.resource.data.partnerAId == resource.data.partnerAId) &&
-        (!('partnerBId' in resource.data) || request.resource.data.partnerBId == resource.data.partnerBId) &&
-        (!('user1' in resource.data) || request.resource.data.user1 == resource.data.user1) &&
-        (!('user2' in resource.data) || request.resource.data.user2 == resource.data.user2) &&
-        (!('user1Uid' in resource.data) || request.resource.data.user1Uid == resource.data.user1Uid) &&
-        (!('user2Uid' in resource.data) || request.resource.data.user2Uid == resource.data.user2Uid);
+        request.resource.data.get('partnerAId', null) == resource.data.get('partnerAId', null) &&
+        request.resource.data.get('partnerBId', null) == resource.data.get('partnerBId', null) &&
+        request.resource.data.get('user1', null) == resource.data.get('user1', null) &&
+        request.resource.data.get('user2', null) == resource.data.get('user2', null) &&
+        request.resource.data.get('user1Uid', null) == resource.data.get('user1Uid', null) &&
+        request.resource.data.get('user2Uid', null) == resource.data.get('user2Uid', null);
       allow delete: if isRelationshipMember(resource.data);
     }
 
@@ -348,6 +389,16 @@ service cloud.firestore {
     }
 
     match /checklist_templates/{checklistId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /catalogs/{catalogId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /dynamic_catalog/{docId} {
       allow read: if true;
       allow write: if false;
     }

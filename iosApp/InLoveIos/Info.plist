@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>InLove</string>
+	<string>InLove: Kỷ Niệm Đôi</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -46,6 +46,8 @@
 	<string>InLove uses the camera to capture couple memories and profile avatars.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>InLove accesses your photo library so you can save couple memories and avatars.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>InLove uses Face ID to unlock your app.</string>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>com.aistudio.inlove.kmrv.refresh</string>
@@ -53,6 +55,11 @@
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>
+		<string>remote-notification</string>
+	</array>
+	<key>UIAppFonts</key>
+	<array>
+		<string>DancingScript.ttf</string>
 	</array>
 	<key>UILaunchScreen</key>
 	<dict>
@@ -65,5 +72,9 @@
 	</array>
 	<key>UIUserInterfaceStyle</key>
 	<string>Light</string>
+	<key>INLOVE_API_BASE_URL</key>
+	<string>$(INLOVE_API_BASE_URL)</string>
+	<key>ENTITLEMENT_VERIFY_PUBLIC_KEY</key>
+	<string>$(ENTITLEMENT_VERIFY_PUBLIC_KEY)</string>
 </dict>
 </plist>

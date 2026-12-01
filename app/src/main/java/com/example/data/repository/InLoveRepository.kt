@@ -1,6 +1,7 @@
 package com.example.data.repository
 
 import com.example.data.db.InLoveDao
+import com.example.data.dossier.CAREER_TYPE
 import com.example.data.model.AnniversaryDateEntity
 import com.example.data.model.ChecklistItemEntity
 import com.example.data.model.CoupleProfileEntity
@@ -297,6 +298,10 @@ class InLoveRepository(private val dao: InLoveDao, private val appContext: andro
   }
 
   suspend fun updateAnniversaryDate(item: AnniversaryDateEntity) {
+    if (item.type == CAREER_TYPE) {
+      dao.updateAnniversaryDate(item.copy(updatedAt = System.currentTimeMillis()))
+      return
+    }
     val withSync = ensureSyncId(item).copy(updatedAt = System.currentTimeMillis(), pendingSync = true)
     dao.updateAnniversaryDateWithOutbox(
       withSync, outboxEntryFor(AnniversarySyncAdapter.entityType, withSync.syncId, withSync)
@@ -306,6 +311,11 @@ class InLoveRepository(private val dao: InLoveDao, private val appContext: andro
 
   suspend fun deleteAnniversaryDate(id: Long) {
     val existing = dao.getAllAnniversaryDates().first().firstOrNull { it.id == id } ?: return
+    if (existing.type == CAREER_TYPE) {
+      // Career rows are rebuilt from the local dossier: never sync them.
+      dao.softDeleteAnniversaryDateById(id, System.currentTimeMillis())
+      return
+    }
     val tombstone = ensureSyncId(existing).copy(deleted = true, updatedAt = System.currentTimeMillis(), pendingSync = true)
     dao.deleteAnniversaryDateWithOutbox(
       id, tombstone.updatedAt, outboxEntryFor(AnniversarySyncAdapter.entityType, tombstone.syncId, tombstone)

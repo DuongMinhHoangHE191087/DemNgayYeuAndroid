@@ -52,7 +52,7 @@ async function requestAccountDeletion({ db, uid, authTimeSec, nowMs }) {
 // Mối quan hệ của uid: tìm theo cả hai bộ trường để không sót dữ liệu cũ chỉ có user1/user2.
 async function relationshipsOf(db, uid) {
   const found = new Map();
-  for (const field of ['partnerAId', 'partnerBId', 'user1', 'user2']) {
+  for (const field of ['partnerAId', 'partnerBId', 'user1', 'user2', 'user1Uid', 'user2Uid']) {
     const snap = await db.collection('relationships').where(field, '==', uid).get();
     snap.forEach((doc) => found.set(doc.id, doc));
   }
@@ -63,9 +63,12 @@ async function processAccountDeletion({ db, auth, purge, purgeAvatar = async () 
   // 1. Mọi mối quan hệ: xoá kỷ niệm của uid rồi ngắt liên kết, giữ phần của đối phương.
   for (const rel of await relationshipsOf(db, uid)) {
     await deleteQuery(db, rel.ref.collection('memories').where('authorId', '==', uid));
+    await deleteQuery(db, rel.ref.collection('boardKeepsakes').where('savedBy', '==', uid));
+    // Ngắt liên kết TRƯỚC: sau đó rules không cho ai ghi chen vào bảng nữa, rồi mới xoá cả board/current + board/meta.
     if (rel.get('status') !== 'TERMINATED') {
       await rel.ref.update({ status: 'TERMINATED', updatedAt: nowMs, terminatedReason: 'ACCOUNT_DELETED' });
     }
+    await db.batch().delete(rel.ref.collection('board').doc('current')).delete(rel.ref.collection('board').doc('meta')).commit();
   }
 
   // 2. Tệp Cloudinary do uid sở hữu (kể cả tệp upload dở không có memory).
@@ -86,6 +89,7 @@ async function processAccountDeletion({ db, auth, purge, purgeAvatar = async () 
   await deleteQuery(db, db.collection('userReports').where('reporterUid', '==', uid));
   await deleteQuery(db, db.collection('userReports').where('reportedUid', '==', uid));
   await purgeAvatar(uid); // destroy idempotent (204/404) nên retry an toàn
+  await deleteQuery(db, db.collection('users').doc(uid).collection('pushTokens')); // xoá doc cha không xoá subcollection
   await db.collection('users').doc(uid).delete();
 
   // 4. Danh tính Auth đi cuối: nếu bước trước lỗi thì tài khoản còn, người dùng đăng nhập thử lại được.

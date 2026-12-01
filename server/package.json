@@ -1,0 +1,33 @@
+{
+  "name": "inlove-vercel-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Standalone Vercel + Supabase Free backend, Admin Dashboard, Anti-Abuse Entitlements & Duolingo-style Timezone Reminder Engine for InLove",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.mjs",
+    "gen-keys": "node scripts/generate-entitlement-keys.mjs",
+    "export-repo": "node scripts/export-standalone-repo.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.1",
+    "firebase-admin": "^13.2.0",
+    "jose": "^6.0.10",
+    "next": "^15.3.1",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.4",
+    "@types/node": "^22.14.1",
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "tailwindcss": "^4.1.4",
+    "typescript": "^5.8.3"
+  }
+}

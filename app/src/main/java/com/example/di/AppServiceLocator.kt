@@ -53,6 +53,38 @@ object AppServiceLocator {
     @Volatile private var _cloudPartnerDossierSync: com.example.data.dossier.CloudPartnerDossierSync? = null
     @Volatile private var _dossierSyncScope: kotlinx.coroutines.CoroutineScope? = null
     @Volatile private var _aiGiftAdvisorRepository: com.example.data.ai.HybridAiGiftAdvisorRepository? = null
+    @Volatile private var _localJsonLoveCatalogStore: com.example.data.catalog.LocalJsonLoveCatalogStore? = null
+    @Volatile private var _remoteCatalogSyncGateway: com.example.data.catalog.RemoteCatalogSyncGateway? = null
+    @Volatile private var _loveCatalogRepository: com.example.data.catalog.LoveCatalogRepository? = null
+    @Volatile private var _localGeminiApiKeyStore: com.example.data.ai.LocalGeminiApiKeyStore? = null
+    @Volatile private var _directGeminiApiClient: com.example.data.ai.DirectGeminiApiClient? = null
+    @Volatile private var _remoteSyncRepository: com.example.data.remotesync.RemoteSyncRepository? = null
+
+    val remoteSyncRepository: com.example.data.remotesync.RemoteSyncRepository
+        get() = _remoteSyncRepository ?: error("AppServiceLocator chưa được initialize. Gọi initialize(context) trong onCreate().")
+
+    /** Singleton instance của [com.example.data.catalog.LocalJsonLoveCatalogStore] */
+    val localJsonLoveCatalogStore: com.example.data.catalog.LocalJsonLoveCatalogStore
+        get() = _localJsonLoveCatalogStore ?: error("AppServiceLocator chưa được initialize. Gọi initialize(context) trong onCreate().")
+
+    val loveCatalogStore: com.example.data.catalog.LocalJsonLoveCatalogStore
+        get() = localJsonLoveCatalogStore
+
+    /** Singleton instance của [com.example.data.catalog.RemoteCatalogSyncGateway] */
+    val remoteCatalogSyncGateway: com.example.data.catalog.RemoteCatalogSyncGateway
+        get() = _remoteCatalogSyncGateway ?: error("AppServiceLocator chưa được initialize. Gọi initialize(context) trong onCreate().")
+
+    /** Singleton instance của [com.example.data.catalog.LoveCatalogRepository] */
+    val loveCatalogRepository: com.example.data.catalog.LoveCatalogRepository
+        get() = _loveCatalogRepository ?: error("AppServiceLocator chưa được initialize. Gọi initialize(context) trong onCreate().")
+
+    /** Singleton instance của [com.example.data.ai.LocalGeminiApiKeyStore] */
+    val localGeminiApiKeyStore: com.example.data.ai.LocalGeminiApiKeyStore
+        get() = _localGeminiApiKeyStore ?: error("AppServiceLocator chưa được initialize. Gọi initialize(context) trong onCreate().")
+
+    /** Singleton instance của [com.example.data.ai.DirectGeminiApiClient] */
+    val directGeminiApiClient: com.example.data.ai.DirectGeminiApiClient
+        get() = _directGeminiApiClient ?: error("AppServiceLocator chưa được initialize. Gọi initialize(context) trong onCreate().")
 
     /** Singleton instance của [AdsManager] — throw [IllegalStateException] nếu chưa initialize */
     val adsManager: AdsManager
@@ -164,6 +196,11 @@ object AppServiceLocator {
                     _partnerDossierRepository = null
                     _cloudPartnerDossierSync = null
                     _aiGiftAdvisorRepository = null
+                    _localJsonLoveCatalogStore = null
+                    _remoteCatalogSyncGateway = null
+                    _loveCatalogRepository = null
+                    _localGeminiApiKeyStore = null
+                    _directGeminiApiClient = null
                     _syncCoordinator = null
                     _profileSync = null
                     _initializedContextId = appContextId
@@ -253,6 +290,22 @@ object AppServiceLocator {
             }
         }
 
+        if (_localGeminiApiKeyStore == null) {
+            synchronized(this) {
+                if (_localGeminiApiKeyStore == null) {
+                    _localGeminiApiKeyStore = com.example.data.ai.LocalGeminiApiKeyStore(appContext)
+                }
+            }
+        }
+
+        if (_directGeminiApiClient == null) {
+            synchronized(this) {
+                if (_directGeminiApiClient == null) {
+                    _directGeminiApiClient = com.example.data.ai.DirectGeminiApiClient()
+                }
+            }
+        }
+
         if (_aiGiftAdvisorRepository == null) {
             synchronized(this) {
                 if (_aiGiftAdvisorRepository == null) {
@@ -267,7 +320,63 @@ object AppServiceLocator {
                             }.getOrNull()
                         },
                         isOnlineProvider = { _networkMonitor?.isOnline?.value ?: true },
-                        isVipProvider = { _entitlementRepository?.isVipUser?.value ?: false }
+                        isVipProvider = { _entitlementRepository?.isVipUser?.value ?: false },
+                        byokKeyProvider = { _localGeminiApiKeyStore?.getApiKey() },
+                        byokModelProvider = { _localGeminiApiKeyStore?.getSelectedModel() ?: com.example.shared.ai.GeminiModelCatalog.DEFAULT_MODEL_ID },
+                        directGeminiGateway = _directGeminiApiClient
+                    )
+                }
+            }
+        }
+
+        if (_localJsonLoveCatalogStore == null) {
+            synchronized(this) {
+                if (_localJsonLoveCatalogStore == null) {
+                    _localJsonLoveCatalogStore = com.example.data.catalog.LocalJsonLoveCatalogStore(appContext)
+                }
+            }
+        }
+
+        if (_remoteCatalogSyncGateway == null) {
+            synchronized(this) {
+                if (_remoteCatalogSyncGateway == null) {
+                    _remoteCatalogSyncGateway = com.example.data.catalog.RemoteCatalogSyncGateway(
+                        firestoreProvider = {
+                            try {
+                                if (com.google.firebase.FirebaseApp.getApps(appContext).isNotEmpty()) {
+                                    com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                                } else null
+                            } catch (_: Exception) {
+                                null
+                            }
+                        },
+                        isOnlineProvider = { _networkMonitor?.isOnline?.value ?: true }
+                    )
+                }
+            }
+        }
+
+        if (_loveCatalogRepository == null) {
+            synchronized(this) {
+                if (_loveCatalogRepository == null) {
+                    com.example.data.catalog.LoveCatalogStoreHolder.storeOrNull = _localJsonLoveCatalogStore
+                    _loveCatalogRepository = com.example.data.catalog.LoveCatalogRepository(
+                        catalogStore = _localJsonLoveCatalogStore!!,
+                        remoteGateway = _remoteCatalogSyncGateway!!,
+                    )
+                }
+            }
+        }
+
+        if (_remoteSyncRepository == null) {
+            synchronized(this) {
+                if (_remoteSyncRepository == null) {
+                    _remoteSyncRepository = RemoteSyncServiceLocator.createRepository(
+                        appContext = appContext,
+                        adPolicyGate = _adPolicyGate!!,
+                        catalogRepository = _loveCatalogRepository!!,
+                        networkMonitor = _networkMonitor!!,
+                        entitlementRepository = _entitlementRepository,
                     )
                 }
             }

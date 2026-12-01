@@ -25,11 +25,20 @@ class EntitlementRepository(
   activeProductIdFlow: StateFlow<String?>,
   scope: CoroutineScope
 ) {
-  private val _isVipUser = MutableStateFlow(prefs.getBoolean(KEY_LAST_KNOWN_VIP, false))
+  @Volatile private var lastStoreVip: Boolean = prefs.getBoolean(KEY_LAST_KNOWN_VIP, false)
+  @Volatile private var lastStoreProductId: String? = prefs.getString(KEY_LAST_KNOWN_PRODUCT_ID, null)
+  @Volatile private var serverOverrideVip: Boolean = prefs.getBoolean(KEY_SERVER_VIP_OVERRIDE, false)
+  @Volatile private var serverOverrideProductId: String? = prefs.getString(KEY_SERVER_PRODUCT_ID, null)
+  @Volatile private var serverRevokedByAdmin: Boolean = prefs.getBoolean(KEY_SERVER_REVOKED, false)
+
+  private val _isVipUser = MutableStateFlow(computeEffectiveVip())
   val isVipUser: StateFlow<Boolean> = _isVipUser.asStateFlow()
 
-  private val _activeProductId = MutableStateFlow(prefs.getString(KEY_LAST_KNOWN_PRODUCT_ID, null))
+  private val _activeProductId = MutableStateFlow(computeEffectiveProductId())
   val activeProductId: StateFlow<String?> = _activeProductId.asStateFlow()
+
+  private val _isTestUser = MutableStateFlow(prefs.getBoolean(KEY_LAST_KNOWN_TESTER, false))
+  val isTestUser: StateFlow<Boolean> = _isTestUser.asStateFlow()
 
   init {
     scope.launch {
@@ -37,18 +46,57 @@ class EntitlementRepository(
         Triple(synced, vip, productId)
       }.collect { (synced, vip, productId) ->
         if (!synced) return@collect // keep showing the cached answer until a real one arrives
-        _isVipUser.value = vip
-        _activeProductId.value = productId
+        lastStoreVip = vip
+        lastStoreProductId = productId
         prefs.edit()
           .putBoolean(KEY_LAST_KNOWN_VIP, vip)
           .putString(KEY_LAST_KNOWN_PRODUCT_ID, productId)
           .apply()
+        recompute()
       }
     }
+  }
+
+  /**
+   * Applies server-issued QA Tester / Admin Plan Override / Admin Revoke status and persists it
+   * so offline restarts preserve full-feature tester or admin-granted Pro access.
+   */
+  fun applyServerEntitlementOverride(
+    isVip: Boolean,
+    productId: String?,
+    revokedByAdmin: Boolean,
+    isTestUser: Boolean = false,
+  ) {
+    serverOverrideVip = isVip
+    serverOverrideProductId = productId
+    serverRevokedByAdmin = revokedByAdmin
+    _isTestUser.value = isTestUser
+    prefs.edit()
+      .putBoolean(KEY_SERVER_VIP_OVERRIDE, isVip)
+      .putString(KEY_SERVER_PRODUCT_ID, productId)
+      .putBoolean(KEY_SERVER_REVOKED, revokedByAdmin)
+      .putBoolean(KEY_LAST_KNOWN_TESTER, isTestUser)
+      .apply()
+    recompute()
+  }
+
+  private fun computeEffectiveVip(): Boolean =
+    if (serverRevokedByAdmin) false else (serverOverrideVip || lastStoreVip)
+
+  private fun computeEffectiveProductId(): String? =
+    if (serverRevokedByAdmin) null else (if (serverOverrideVip) serverOverrideProductId else null) ?: lastStoreProductId
+
+  private fun recompute() {
+    _isVipUser.value = computeEffectiveVip()
+    _activeProductId.value = computeEffectiveProductId()
   }
 
   companion object {
     private const val KEY_LAST_KNOWN_VIP = "key_last_known_vip"
     private const val KEY_LAST_KNOWN_PRODUCT_ID = "key_last_known_product_id"
+    private const val KEY_SERVER_VIP_OVERRIDE = "key_server_vip_override"
+    private const val KEY_SERVER_PRODUCT_ID = "key_server_product_id"
+    private const val KEY_SERVER_REVOKED = "key_server_revoked"
+    private const val KEY_LAST_KNOWN_TESTER = "key_last_known_tester"
   }
 }

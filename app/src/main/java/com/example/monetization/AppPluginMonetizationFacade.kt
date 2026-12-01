@@ -174,8 +174,15 @@ class AppPluginMonetizationFacade(
         }
     }
 
-    fun grantAdFreeHourReward(durationMillis: Long = AdsHelper.DEFAULT_BANNER_HIDE_MILLIS) =
+    fun grantAdFreeHourReward(durationMillis: Long = AdsHelper.DEFAULT_BANNER_HIDE_MILLIS) {
         pluginBridge.grantBannerHideReward(durationMillis)
+        val hours = (durationMillis / 3_600_000L).toInt().coerceAtLeast(1)
+        adPolicyGate.grantRewardedAdFreeWindow(hours, clock())
+    }
+
+    fun applyRemoteAdPolicy(config: com.example.shared.monetization.RemoteAdPolicyConfig) {
+        adPolicyGate.updateRemoteAdPolicy(config)
+    }
 
     fun clearLocalData(context: Context) = pluginBridge.clearLocalData(context)
 }

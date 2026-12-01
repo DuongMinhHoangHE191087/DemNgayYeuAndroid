@@ -15,12 +15,16 @@ import com.example.alarm.plan.fakes.FakeReminderScheduler
 import com.example.data.db.AccountDataVault
 import com.example.data.db.AppDatabase
 import com.example.data.model.AnniversaryDateEntity
+import com.example.data.model.CoupleProfileEntity
 import com.example.data.model.CustomReminderEntity
 import com.example.data.model.MilestoneEntity
 import com.example.ui.util.AppLanguage
 import com.example.ui.util.LocaleManager
 import com.example.ui.viewmodel.InLoveViewModel
+import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 import java.util.TimeZone
 import java.util.concurrent.locks.LockSupport
 import kotlinx.coroutines.runBlocking
@@ -92,10 +96,12 @@ class ReminderWiringEntriesTest {
   @After
   fun tearDown() {
     stores.forEach { it.clear() }
+    val settled = settleRescheduleGate()
     AlarmNotificationScheduler.nowMillis = { System.currentTimeMillis() }
     injectDatabase(null)
     TimeZone.setDefault(originalZone)
     db.close()
+    check(settled) { "rescheduleLock still held after the test: a career row write never finished" }
   }
 
   // The VM calls AppDatabase.getDatabase(context); setting its INSTANCE field is how it gets the in-memory test database.
@@ -460,9 +466,19 @@ class ReminderWiringEntriesTest {
   // The runner is handed loveMilestoneArgs(): a resync must also re-arm the love milestone alarms (30 days: 3 days before, 1 day before, day of).
   @Test
   fun defaultSchedulerResyncArmsLoveMilestoneAlarms() {
+    // A guest profile whose start date is today, written before the ViewModel exists (setUp pins the guest scope, so nothing moves it).
+    runBlocking {
+      dao.insertCoupleProfile(
+        CoupleProfileEntity(
+          partner1Name = "", partner1Birthday = "", partner1ProfilePicture = "",
+          partner2Name = "", partner2Birthday = "", partner2ProfilePicture = "",
+          anniversaryDate = SimpleDateFormat("dd/MM/yyyy", Locale.ROOT).format(Date(System.currentTimeMillis()))
+        )
+      )
+    }
     val vm = newVm(null)
     val codes = intArrayOf(300030, 400030, 500030)
-    // The VM's own relationship collector arms them right after construction; the default text is not a date, so the start is the real now.
+    // The VM's own relationship collector arms them right after construction, from the seeded start date; without a date it arms nothing.
     await("the collector to arm the love milestone alarms") { alarmsWithCodes(*codes).size == codes.size }
     codes.forEach { AlarmNotificationScheduler.cancelAlarm(context, it.toLong(), ReminderAlarmReceiver.ACTION_ANNIVERSARY_ALARM) }
     assertEquals(emptyList<Pair<Int, Long>>(), alarmsWithCodes(*codes))

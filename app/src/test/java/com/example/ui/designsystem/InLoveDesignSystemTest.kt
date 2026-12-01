@@ -1,6 +1,9 @@
 package com.example.ui.designsystem
 
+import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -48,6 +51,22 @@ class InLoveDesignSystemTest {
       .performClick()
 
     assertEquals(1, clicks)
+  }
+
+  // Selected state is part of the semantics (screen readers say "selected"), not only a colour change.
+  @Test
+  fun choiceChip_exposesSelectedState() {
+    composeTestRule.setContent {
+      MyApplicationTheme {
+        Row {
+          InLoveChoiceChip(label = "Coffee", selected = true, onClick = {}, testTag = "ds_chip_on")
+          InLoveChoiceChip(label = "Tea", selected = false, onClick = {}, testTag = "ds_chip_off")
+        }
+      }
+    }
+
+    composeTestRule.onNodeWithTag("ds_chip_on").assertIsSelected()
+    composeTestRule.onNodeWithTag("ds_chip_off").assertIsNotSelected()
   }
 
   @Test

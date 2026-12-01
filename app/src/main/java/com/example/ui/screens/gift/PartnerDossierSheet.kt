@@ -20,10 +20,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.shared.calendar.CareerDayCatalog
 import com.example.shared.dossier.LoveLanguage
 import com.example.shared.dossier.PartnerDossier
 import com.example.shared.dossier.PartnerFoodAndCare
@@ -69,7 +71,8 @@ fun PartnerDossierSheet(
   var budgetText by remember(dossier) {
     mutableStateOf(if (dossier.budgetMaxVnd > 0L) dossier.budgetMaxVnd.toString() else "")
   }
-  var region by remember(dossier) { mutableStateOf(dossier.occasionRegion.ifBlank { "VN" }) }
+  var region by remember(dossier) { mutableStateOf(initialRegion(dossier.occasionRegion, dossier.updatedAtEpochMs, isEnglish)) }
+  var selectedOccupation by remember(dossier) { mutableStateOf(dossier.occupation) }
 
   fun splitCsv(raw: String): List<String> =
     raw.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
@@ -107,7 +110,8 @@ fun PartnerDossierSheet(
                 dislikesOrTaboos = splitCsv(taboosCsv)
               ),
               budgetMaxVnd = budgetText.toLongOrNull() ?: 0L,
-              occasionRegion = region
+              occasionRegion = region,
+              occupation = selectedOccupation
             )
           )
           onDismiss()
@@ -296,13 +300,42 @@ fun PartnerDossierSheet(
           label = if (isEnglish) "Vietnam" else "Việt Nam",
           selected = region == "VN",
           icon = Icons.Filled.Flag,
-          onClick = { region = "VN" }
+          onClick = { region = "VN" },
+          testTag = "dossier_region_vn"
         )
         InLoveChoiceChip(
           label = if (isEnglish) "International" else "Quốc tế",
           selected = region == "INTL",
           icon = Icons.Filled.Public,
-          onClick = { region = "INTL" }
+          onClick = { region = "INTL" },
+          testTag = "dossier_region_intl"
+        )
+      }
+      Text(
+        text = if (isEnglish) "Occupation" else "Nghề nghiệp",
+        fontSize = 13.sp,
+        fontWeight = FontWeight.Bold,
+        color = TextDarkPlum
+      )
+      FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+      ) {
+        CareerDayCatalog.occupations.forEach { occ ->
+          InLoveChoiceChip(
+            label = if (isEnglish) occ.labelEn else occ.labelVi,
+            selected = occ.key == selectedOccupation,
+            onClick = { selectedOccupation = if (selectedOccupation == occ.key) "" else occ.key },
+            testTag = "dossier_occupation_${occ.key}"
+          )
+        }
+      }
+      careerHint(selectedOccupation, region, isEnglish)?.let { hint ->
+        Text(
+          text = hint,
+          fontSize = 11.sp,
+          color = TextSubtlePlum,
+          modifier = Modifier.testTag("dossier_career_hint")
         )
       }
     }

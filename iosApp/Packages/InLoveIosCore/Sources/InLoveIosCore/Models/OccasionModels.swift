@@ -183,13 +183,14 @@ public struct NextOccasionReadiness: Codable, Equatable, Identifiable, Sendable 
 }
 
 public struct LoveMilestoneInfo: Codable, Equatable, Identifiable, Sendable {
-    public var id: String { "\(isMonthiversary ? "m" : "d")_\(value)" }
+    public var id: String { "\(isAnnual ? "y" : (isMonthiversary ? "m" : "d"))_\(value)" }
     public let value: Int
     public let titleVi: String
     public let titleEn: String
     public let targetDateIso: String
     public let daysRemaining: Int
     public let isMonthiversary: Bool
+    public let isAnnual: Bool
 
     public init(
         value: Int,
@@ -197,8 +198,10 @@ public struct LoveMilestoneInfo: Codable, Equatable, Identifiable, Sendable {
         titleEn: String,
         targetDateIso: String,
         daysRemaining: Int,
-        isMonthiversary: Bool = false
+        isMonthiversary: Bool = false,
+        isAnnual: Bool = false
     ) {
+        self.isAnnual = isAnnual
         self.value = value
         self.titleVi = titleVi
         self.titleEn = titleEn

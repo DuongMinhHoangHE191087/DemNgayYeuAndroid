@@ -214,7 +214,9 @@ class MainTabsScrollTest {
       composeTestRule.onRoot().performTouchInput {
         swipeUp(startY = centerY + 260f, endY = centerY - 260f)
       }
-      composeTestRule.waitForIdle()
+      // The calendar is a LazyColumn: under Robolectric Compose's prefetch scheduler re-posts a Choreographer
+      // frame forever, so waitForIdle spins 60 s. Advance the test clock instead on that tab.
+      if (tabIndex == 2) composeTestRule.mainClock.advanceTimeBy(1_000) else composeTestRule.waitForIdle()
       val after = verticalScrollValue(scrollNode)
       assertTrue(
         "Tab $tabIndex failed to scroll vertically inside InLoveApp Scaffold (before=$before, after=$after)",
@@ -234,7 +236,7 @@ class MainTabsScrollTest {
           maybeCapture("wave3_04_gift_dossier_concierge.png")
         }
         4 -> {
-          scrollNode.performScrollToNode(hasText("Tài khoản", ignoreCase = true))
+          scrollNode.performScrollToNode(hasTestTag("settings_legal_section"))
           maybeCapture("wave3_05_settings_compact.png")
         }
       }
@@ -302,14 +304,12 @@ class MainTabsScrollTest {
     }
 
     eventually { composeTestRule.onNode(hasVerticalScrollAction()).assertExists() }
-    val scrollNode = composeTestRule.onNode(hasVerticalScrollAction())
-    scrollNode.performScrollToNode(hasTestTag("settings_privacy_notice"))
-    composeTestRule.onNodeWithTag("btn_toggle_privacy_details").assertIsDisplayed()
-    composeTestRule.onNodeWithText("Show details").assertIsDisplayed()
-    composeTestRule.onNodeWithTag("btn_toggle_privacy_details").performClick()
-    composeTestRule.onNodeWithText("Hide").assertIsDisplayed()
-    scrollNode.performScrollToNode(hasText("Account"))
     composeTestRule.onNodeWithText("Account").assertIsDisplayed()
+    composeTestRule.onNodeWithTag("settings_login_sync_card").assertIsDisplayed()
+    composeTestRule.onNodeWithTag("settings_privacy_notice").assertDoesNotExist()
+    val scrollNode = composeTestRule.onNode(hasVerticalScrollAction())
+    scrollNode.performScrollToNode(hasTestTag("settings_legal_section"))
+    composeTestRule.onNodeWithTag("settings_legal_section").assertIsDisplayed()
   }
 
   @Test
@@ -348,6 +348,8 @@ class MainTabsScrollTest {
     eventually {
       composeTestRule.onNodeWithTag("inlove_user_guide_dialog").assertIsDisplayed()
     }
+    composeTestRule.onNodeWithTag("settings_privacy_notice").assertIsDisplayed()
+    composeTestRule.onNodeWithTag("btn_toggle_privacy_details").assertIsDisplayed()
     GuideChapterId.entries.forEach { chapterId ->
       composeTestRule.onNodeWithTag("guide_chapter_${chapterId.name}").assertIsDisplayed()
     }

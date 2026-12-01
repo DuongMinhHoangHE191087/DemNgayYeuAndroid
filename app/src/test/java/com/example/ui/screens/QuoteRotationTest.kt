@@ -45,16 +45,17 @@ class QuoteRotationTest {
   private lateinit var viewModel: InLoveViewModel
   private var language = AppLanguage.EN
 
+  // Mirrors HomeCoupleReflectionsCard: with no start date (0 days) the two quotes that carry the count are worded without it.
   private fun quotes(): List<String> {
     val days = viewModel.loveDays.value
     return if (language == AppLanguage.VI) {
       listOf(
         "Dù ngày mai có bận rộn đến đâu, anh vẫn chọn lắng nghe và yêu em như những ngày đầu tiên.",
-        "Cảm ơn em đã cùng anh đi qua $days ngày bình yên, qua những bữa cơm tối và cái ôm cuối ngày.",
+        if (days > 0) "Cảm ơn em đã cùng anh đi qua $days ngày bình yên, qua những bữa cơm tối và cái ôm cuối ngày." else "Cảm ơn em đã cùng anh đi qua những ngày bình yên, qua những bữa cơm tối và cái ôm cuối ngày.",
         "Tình yêu bền lâu không phải là không bao giờ giận hờn, mà là luôn tìm cách quay về bên nhau sau mỗi lần hiểu lầm.",
         "Bên cạnh em, những khoảnh khắc giản dị nhất như đi dạo cuối tuần cũng trở thành điều anh mong đợi.",
         "Cảm ơn em đã kiên nhẫn bước vào cuộc sống của anh bằng tất cả sự dịu dàng.",
-        "$days ngày bên nhau không chỉ là một con số, mà là từng bước nhỏ mình cùng giữ lời hứa với nhau.",
+        if (days > 0) "$days ngày bên nhau không chỉ là một con số, mà là từng bước nhỏ mình cùng giữ lời hứa với nhau." else "Thời gian bên nhau không chỉ là một con số, mà là từng bước nhỏ mình cùng giữ lời hứa với nhau.",
         "Không cần dịp thật lớn mới nói lời thương, chỉ cần mỗi sáng thức dậy vẫn thấy hai đứa còn nhớ về nhau.",
         "Anh thích cách hai đứa có thể im lặng ngồi cạnh nhau hàng giờ mà vẫn thấy lòng nhẹ tênh.",
         "Mỗi mùa đi qua, điều anh trân trọng nhất vẫn là được nhìn em cười trong những câu chuyện nhỏ hằng ngày.",
@@ -65,11 +66,11 @@ class QuoteRotationTest {
     } else {
       listOf(
         "No matter how busy tomorrow gets, I still choose to listen and care for you like day one.",
-        "Thank you for walking with me through $days quiet days, shared dinners, and warm evening talks.",
+        if (days > 0) "Thank you for walking with me through $days quiet days, shared dinners, and warm evening talks." else "Thank you for walking with me through quiet days, shared dinners, and warm evening talks.",
         "Lasting love is not the absence of small misunderstandings, but always finding our way back to kindness.",
         "Beside you, even an ordinary weekend walk feels like something worth remembering.",
         "Thank you for stepping into my life with patience, warmth, and quiet steadiness.",
-        "$days days together is not just a count on a screen, it is every promise we kept along the way.",
+        if (days > 0) "$days days together is not just a count on a screen, it is every promise we kept along the way." else "Time together is not just a count on a screen, it is every promise we kept along the way.",
         "We do not need a grand occasion to say we care, just remembering the small things each morning.",
         "I love that we can sit together in quiet company for hours and still feel completely at home.",
         "With every passing season, my favorite moments are still hearing you laugh over everyday stories.",

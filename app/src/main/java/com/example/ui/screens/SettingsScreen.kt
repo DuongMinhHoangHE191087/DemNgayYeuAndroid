@@ -65,7 +65,6 @@ import com.example.ui.components.animateDialogEntrance
 import com.example.ui.components.AppAlertDialog
 import com.example.ui.designsystem.InLoveTypography
 import com.example.ui.components.ProfileAvatar
-import com.example.ui.components.MemoryPrivacyNotice
 import com.example.ui.components.PrimaryGradientButton
 import com.example.ui.components.SecondaryButton
 import androidx.compose.material3.ButtonDefaults
@@ -163,6 +162,9 @@ fun SettingsScreen(viewModel: InLoveViewModel) {
   val notifEnabledToast = stringResource(R.string.settings_notif_enabled_toast)
   val notifDisabledToast = stringResource(R.string.settings_notif_disabled_toast)
 
+  val currentAccount = (authState as? com.example.data.repository.AuthState.Authenticated)?.account
+  val isPinActive = currentAccount?.isPinEnabled == true
+
   LazyColumn(
     modifier = Modifier
       .fillMaxSize()
@@ -170,62 +172,109 @@ fun SettingsScreen(viewModel: InLoveViewModel) {
     contentPadding = PaddingValues(top = 16.dp, bottom = 100.dp),
     verticalArrangement = Arrangement.spacedBy(16.dp)
   ) {
+    // 1. Settings Group: Tài Khoản & Đồng Bộ (Login & Sync — Top Priority)
     item {
       val isOnlineNow by viewModel.isOnline.collectAsState()
       val mode = com.example.domain.AppMode.resolve(
         signedIn = authState is com.example.data.repository.AuthState.Authenticated,
         paired = relationshipStatus == com.example.data.model.OnlineStatus.COUPLED
       )
-      Text(
-        text = com.example.domain.AppMode.describe(mode, isOnlineNow, isEnglish),
-        fontSize = 12.sp,
-        color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
-      )
-    }
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+      ) {
+        Text(
+          text = if (isEnglish) "Account" else "Tài Khoản",
+          style = InLoveTypography.SectionHeader.copy(fontSize = 15.5.sp, color = Primary)
+        )
+        Text(
+          text = com.example.domain.AppMode.describe(mode, isOnlineNow, isEnglish),
+          fontSize = 11.5.sp,
+          color = OnSurfaceVariant
+        )
+      }
+      Spacer(modifier = Modifier.height(8.dp))
 
-    // 2. Language Selection Toggle (Primary Feature Highlight)
-    item {
-      LanguageSelectionToggleCard(
-        currentLanguage = appLanguage,
-        onLanguageChanged = { newLang -> viewModel.setLanguage(newLang) }
-      )
-    }
-
-    // 2.1. Ad privacy options (GDPR/CCPA "manage consent" re-entry point)
-    item {
-      val context = androidx.compose.ui.platform.LocalContext.current
-      // NOT `context as? Activity` — MainActivity wraps LocalContext with
-      // createConfigurationContext() for locale support, so it is never an Activity here.
-      // LocalActivityResultRegistryOwner is provided once, directly around the real
-      // Activity, in the same MainActivity.onCreate setContent block, specifically usable
-      // for this.
-      val activity = androidx.activity.compose.LocalActivityResultRegistryOwner.current as? android.app.Activity
-      val showPrivacyRow by com.example.privacy.AppPrivacyCoordinator.privacyOptionsRequired.collectAsState()
-      AdPrivacyOptionsRow(
-        visible = showPrivacyRow && activity != null,
-        isEnglish = isEnglish,
-        onClick = {
-          val act = activity ?: return@AdPrivacyOptionsRow
-          com.example.privacy.AppPrivacyCoordinator.showPrivacyOptions(act)
-        }
-      )
-      Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        TextButton(
-          onClick = { uriHandler.openUri(com.example.config.LegalLinks.privacyPolicy) },
-          colors = ButtonDefaults.textButtonColors(contentColor = Primary)
-        ) {
-          Text(stringResource(R.string.settings_legal_privacy), fontSize = 13.sp, fontWeight = FontWeight.Medium)
-        }
-        TextButton(
-          onClick = { uriHandler.openUri(com.example.config.LegalLinks.termsOfService) },
-          colors = ButtonDefaults.textButtonColors(contentColor = Primary)
-        ) {
-          Text(stringResource(R.string.settings_legal_terms), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+      Card(
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = 0.96f)),
+        border = androidx.compose.foundation.BorderStroke(1.2.dp, Color(0xFFFFD1DC)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        modifier = Modifier.fillMaxWidth().testTag("settings_login_sync_card")
+      ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+          if (currentAccount != null) {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              modifier = Modifier.fillMaxWidth().heightIn(min = MinTouchBox).clickable(onClickLabel = if (isEnglish) "Edit profile" else "Sửa hồ sơ", role = Role.Button) { viewModel.openEditProfileDialog() }.testTag("settings_profile_row")
+            ) {
+              ProfileAvatar(url = currentUser.avatarUrl.ifBlank { boyAvatarUrl }, contentDescription = null, modifier = Modifier.size(44.dp))
+              Spacer(modifier = Modifier.width(12.dp))
+              Column(modifier = Modifier.weight(1f)) {
+                Text(
+                  text = currentUser.effectiveDisplayName.ifBlank { currentAccount.displayName },
+                  fontWeight = FontWeight.SemiBold,
+                  fontSize = 15.sp,
+                  color = OnSurface,
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                  text = currentAccount.email,
+                  fontSize = 12.sp,
+                  color = OnSurfaceVariant,
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis
+                )
+              }
+              Icon(imageVector = Icons.Filled.VerifiedUser, contentDescription = if (isEnglish) "Verified" else "Đã xác thực", tint = Color(0xFF2E7D32), modifier = Modifier.size(20.dp))
+              Icon(imageVector = Icons.Filled.ChevronRight, contentDescription = null, tint = OnSurfaceVariant, modifier = Modifier.size(18.dp))
+            }
+          } else {
+            Surface(
+              shape = RoundedCornerShape(16.dp),
+              color = Color(0xFFFFF0F5),
+              border = androidx.compose.foundation.BorderStroke(1.2.dp, Color(0xFFFF80AB)),
+              modifier = Modifier.fillMaxWidth()
+            ) {
+              Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                  Icon(
+                    imageVector = Icons.Filled.Person,
+                    contentDescription = null,
+                    tint = Color(0xFFC2185B),
+                    modifier = Modifier.size(20.dp)
+                  )
+                  Spacer(modifier = Modifier.width(8.dp))
+                  Text(
+                    text = if (isEnglish) "Guest mode" else "Chế độ khách",
+                    style = InLoveTypography.SectionHeader.copy(fontSize = 16.sp, color = Color(0xFF880E4F))
+                  )
+                }
+                Text(
+                  text = if (isEnglish) {
+                    "Sign in to back up your profile and pair 1-1 with your partner."
+                  } else {
+                    "Đăng nhập để đồng bộ hồ sơ và kết nối 1-1 cùng người ấy."
+                  },
+                  fontSize = 12.sp,
+                  color = OnSurfaceVariant
+                )
+                PrimaryGradientButton(
+                  text = if (isEnglish) "Sign In to Sync" else "Đăng nhập để đồng bộ",
+                  onClick = { viewModel.openAuthScreen() },
+                  icon = Icons.Filled.CloudSync,
+                  modifier = Modifier.fillMaxWidth().heightIn(min = MinTouchBox)
+                )
+              }
+            }
+          }
         }
       }
     }
 
-    // 2.5. VIP Subscription Banner & Entry Point to Paywall
+    // 2. VIP Subscription Banner & Entry Point to Paywall
     item {
       Column(modifier = Modifier.fillMaxWidth()) {
         Card(
@@ -312,13 +361,19 @@ fun SettingsScreen(viewModel: InLoveViewModel) {
       }
     }
 
-    // 4. Settings Group: Giao Diện & Hình Nền
+    // 3. Settings Group: Ngôn Ngữ & Giao Diện Cá Nhân Hóa
     item {
       Text(
         text = stringResource(R.string.settings_section_appearance),
         style = InLoveTypography.SectionHeader.copy(fontSize = 15.5.sp, color = Primary)
       )
       Spacer(modifier = Modifier.height(8.dp))
+
+      LanguageSelectionToggleCard(
+        currentLanguage = appLanguage,
+        onLanguageChanged = { newLang -> viewModel.setLanguage(newLang) }
+      )
+      Spacer(modifier = Modifier.height(10.dp))
 
       Card(
         shape = RoundedCornerShape(20.dp),
@@ -351,7 +406,7 @@ fun SettingsScreen(viewModel: InLoveViewModel) {
       }
     }
 
-    // 5. Settings Group: Thông Báo & Lời Nhắc
+    // 4. Settings Group: Thông Báo & Lời Nhắc
     item {
       Text(
         text = stringResource(R.string.settings_section_notifications),
@@ -434,105 +489,29 @@ fun SettingsScreen(viewModel: InLoveViewModel) {
       }
     }
 
-    // Thông báo riêng tư kỷ niệm (T17): rút gọn mặc định trên Cài đặt
-    item { MemoryPrivacyNotice(initiallyExpanded = false) }
+    item {
+      com.example.ui.screens.settings.ByokGeminiSettingsCard(
+        controller = viewModel.byokGeminiController,
+        catalogController = viewModel.dynamicCatalogController,
+        isEnglish = isEnglish
+      )
+    }
 
-    // 6. Settings Group: Dữ Liệu & Bảo Mật Nâng Cao (Security & Privacy Center)
+    // 5. Settings Group: Bảo Mật & Quản Lý Truy Cập (Security & Access Control)
     item {
       Text(
-        text = if (isEnglish) "Account" else "Tài Khoản",
+        text = stringResource(R.string.settings_section_security),
         style = InLoveTypography.SectionHeader.copy(fontSize = 15.5.sp, color = Primary)
       )
       Spacer(modifier = Modifier.height(8.dp))
 
-      val currentAccount = (authState as? com.example.data.repository.AuthState.Authenticated)?.account
-      val isPinActive = currentAccount?.isPinEnabled == true
-
       Card(
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = 0.96f)),
-        border = androidx.compose.foundation.BorderStroke(1.2.dp, Color(0xFFFFD1DC)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = 0.9f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = Modifier.fillMaxWidth()
       ) {
         Column(modifier = Modifier.padding(16.dp)) {
-
-          // --- Account Profile Header / Guest Mode Status ---
-          if (currentAccount != null) {
-            Row(
-              verticalAlignment = Alignment.CenterVertically,
-              modifier = Modifier.fillMaxWidth().heightIn(min = MinTouchBox).clickable(onClickLabel = if (isEnglish) "Edit profile" else "Sửa hồ sơ", role = Role.Button) { viewModel.openEditProfileDialog() }.testTag("settings_profile_row")
-            ) {
-              ProfileAvatar(url = currentUser.avatarUrl.ifBlank { boyAvatarUrl }, contentDescription = null, modifier = Modifier.size(44.dp))
-              Spacer(modifier = Modifier.width(12.dp))
-              Column(modifier = Modifier.weight(1f)) {
-                Text(
-                  text = currentUser.effectiveDisplayName.ifBlank { currentAccount.displayName },
-                  fontWeight = FontWeight.SemiBold,
-                  fontSize = 15.sp,
-                  color = OnSurface,
-                  maxLines = 1,
-                  overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                  text = currentAccount.email,
-                  fontSize = 12.sp,
-                  color = OnSurfaceVariant,
-                  maxLines = 1,
-                  overflow = TextOverflow.Ellipsis
-                )
-              }
-              Icon(
-                imageVector = Icons.Filled.VerifiedUser,
-                contentDescription = if (isEnglish) "Verified" else "Đã xác thực",
-                tint = Color(0xFF2E7D32),
-                modifier = Modifier.size(20.dp)
-              )
-              Icon(
-                imageVector = Icons.Filled.ChevronRight,
-                contentDescription = null,
-                tint = OnSurfaceVariant,
-                modifier = Modifier.size(18.dp)
-              )
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-            androidx.compose.material3.HorizontalDivider(color = Color(0xFFF0F0F0))
-            Spacer(modifier = Modifier.height(10.dp))
-          } else {
-            // Guest / Offline Mode Notice & Call-to-action
-            Surface(
-              shape = RoundedCornerShape(16.dp),
-              color = Color(0xFFFFF0F5),
-              border = androidx.compose.foundation.BorderStroke(1.2.dp, Color(0xFFFF80AB)),
-              modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp)
-            ) {
-              Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                  Icon(
-                    imageVector = Icons.Filled.Person,
-                    contentDescription = null,
-                    tint = Color(0xFFC2185B),
-                    modifier = Modifier.size(20.dp)
-                  )
-                  Spacer(modifier = Modifier.width(8.dp))
-                  Text(
-                    text = if (isEnglish) "Guest mode" else "Chế độ khách",
-                    style = InLoveTypography.SectionHeader.copy(fontSize = 16.sp, color = Color(0xFF880E4F))
-                  )
-                }
-                PrimaryGradientButton(
-                  text = if (isEnglish) "Sign In to Sync" else "Đăng nhập để đồng bộ",
-                  onClick = { viewModel.openAuthScreen() },
-                  icon = Icons.Filled.CloudSync,
-                  modifier = Modifier.fillMaxWidth().heightIn(min = MinTouchBox)
-                )
-              }
-            }
-          }
-
-          // --- Protection Controls: PIN, Biometrics, Vault ---
-          // 1. PIN Protection Switch
           SettingSwitchRow(
             icon = Icons.Filled.Lock,
             title = if (isEnglish) "App Lock with 4-Digit PIN" else "Khóa ứng dụng bằng PIN",
@@ -564,16 +543,10 @@ fun SettingsScreen(viewModel: InLoveViewModel) {
               onClick = { showSetPinDialog = true }
             )
           }
+          if (isPinActive) com.example.ui.screens.lock.DeviceUnlockSettingRow(isEnglish)
 
-          // Biometric Authentication toggle removed: this app has no biometric (fingerprint/
-          // face) integration anywhere — it only ever simulated turning one on, same false
-          // claim already stripped from the VIP paywall copy elsewhere in this app. Re-add a
-          // real toggle here only alongside an actual BiometricPrompt integration.
-
-          // Account-specific options (Change Password & Audit Logs)
           if (currentAccount != null) {
-            // Change Password Button (provider-only accounts have no local password)
-            if (currentAccount?.let { !viewModel.authRepo.isProviderOnly(it) } != false) {
+            if (!viewModel.authRepo.isProviderOnly(currentAccount)) {
               SettingClickableRow(
                 icon = Icons.Filled.Shield,
                 title = if (isEnglish) "Change Account Password" else "Đổi mật khẩu tài khoản",
@@ -582,7 +555,6 @@ fun SettingsScreen(viewModel: InLoveViewModel) {
               )
             }
 
-            // Facebook link: lets the user sign in / unlock / recover a forgotten PIN with Facebook
             SettingClickableRow(
               icon = Icons.Filled.Key,
               title = if (isEnglish) "Facebook sign-in & unlock" else "Đăng nhập & mở khóa bằng Facebook",
@@ -603,7 +575,6 @@ fun SettingsScreen(viewModel: InLoveViewModel) {
               }
             )
 
-            // Security Audit Logs
             SettingClickableRow(
               icon = Icons.Filled.History,
               title = if (isEnglish) "Security Audit Logs" else "Nhật ký bảo mật",
@@ -612,7 +583,6 @@ fun SettingsScreen(viewModel: InLoveViewModel) {
             )
           }
 
-          // Lock App Now (if PIN enabled)
           if (isPinActive) {
             SettingClickableRow(
               icon = Icons.Filled.LockOpen,
@@ -625,7 +595,6 @@ fun SettingsScreen(viewModel: InLoveViewModel) {
           if (currentAccount != null) {
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Logout Button
             SecondaryButton(
               text = if (isEnglish) "Sign out" else "Đăng xuất",
               onClick = { showLogoutConfirmDialog = true },
@@ -650,6 +619,47 @@ fun SettingsScreen(viewModel: InLoveViewModel) {
               testTag = "btn_delete_account"
             )
           }
+        }
+      }
+    }
+
+    // 6. Chính Sách Bảo Mật & Điều Khoản Người Dùng (Bottom Footer Section)
+    item {
+      // NOT `context as? Activity` — MainActivity wraps LocalContext with
+      // createConfigurationContext() for locale support, so it is never an Activity here.
+      // LocalActivityResultRegistryOwner is provided once, directly around the real
+      // Activity, in the same MainActivity.onCreate setContent block, specifically usable
+      // for this.
+      val activity = androidx.activity.compose.LocalActivityResultRegistryOwner.current as? android.app.Activity
+      val showPrivacyRow by com.example.privacy.AppPrivacyCoordinator.privacyOptionsRequired.collectAsState()
+      AdPrivacyOptionsRow(
+        visible = showPrivacyRow && activity != null,
+        isEnglish = isEnglish,
+        onClick = {
+          val act = activity ?: return@AdPrivacyOptionsRow
+          com.example.privacy.AppPrivacyCoordinator.showPrivacyOptions(act)
+        }
+      )
+
+      Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = 0.9f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        modifier = Modifier.fillMaxWidth().testTag("settings_legal_section")
+      ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+          SettingClickableRow(
+            icon = Icons.Filled.Shield,
+            title = stringResource(R.string.settings_legal_privacy),
+            subtitle = if (isEnglish) "How we protect your personal information" else "Cam kết bảo vệ quyền riêng tư của hai bạn",
+            onClick = { uriHandler.openUri(com.example.config.LegalLinks.privacyPolicy) }
+          )
+          SettingClickableRow(
+            icon = Icons.Filled.Info,
+            title = stringResource(R.string.settings_legal_terms),
+            subtitle = if (isEnglish) "Terms and user guidelines for InLove" else "Điều khoản và quy định dành cho người dùng",
+            onClick = { uriHandler.openUri(com.example.config.LegalLinks.termsOfService) }
+          )
         }
       }
     }

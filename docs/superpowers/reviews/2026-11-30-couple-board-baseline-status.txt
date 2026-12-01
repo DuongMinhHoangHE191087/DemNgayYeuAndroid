@@ -1,0 +1,638 @@
+ M .env.example
+ M .gitignore
+ M AGENTS.md
+ M app/build.gradle.kts
+ M app/src/main/AndroidManifest.xml
+ M app/src/main/java/com/example/InLoveApplication.kt
+ M app/src/main/java/com/example/MainActivity.kt
+ M app/src/main/java/com/example/alarm/AlarmNotificationScheduler.kt
+ M app/src/main/java/com/example/alarm/LoveAnniversaryMilestoneScheduler.kt
+ M app/src/main/java/com/example/alarm/ReminderAlarmReceiver.kt
+ M app/src/main/java/com/example/billing/EntitlementRepository.kt
+ M app/src/main/java/com/example/data/ai/HybridAiGiftAdvisorRepository.kt
+ M app/src/main/java/com/example/data/db/InLoveDao.kt
+ M app/src/main/java/com/example/data/dossier/LocalJsonPartnerDossierRepository.kt
+ M app/src/main/java/com/example/data/repository/AuthRepository.kt
+ M app/src/main/java/com/example/data/repository/InLoveRepository.kt
+ M app/src/main/java/com/example/di/AppServiceLocator.kt
+ M app/src/main/java/com/example/monetization/AppPluginMonetizationFacade.kt
+ M app/src/main/java/com/example/monetization/MonetizationGates.kt
+ M app/src/main/java/com/example/ui/components/LoveDaysCalculatorWidget.kt
+ M app/src/main/java/com/example/ui/designsystem/InLoveInputs.kt
+ M app/src/main/java/com/example/ui/screens/AppPinLockScreen.kt
+ M app/src/main/java/com/example/ui/screens/CalendarScreen.kt
+ M app/src/main/java/com/example/ui/screens/GiftScreen.kt
+ M app/src/main/java/com/example/ui/screens/LoveHomeScreen.kt
+ M app/src/main/java/com/example/ui/screens/PairingScreen.kt
+ M app/src/main/java/com/example/ui/screens/SettingsScreen.kt
+ M app/src/main/java/com/example/ui/screens/calendar/MilestoneEnrichmentBadges.kt
+ M app/src/main/java/com/example/ui/screens/gift/AiGiftConciergeSection.kt
+ M app/src/main/java/com/example/ui/screens/gift/PartnerDossierSheet.kt
+ M app/src/main/java/com/example/ui/screens/guide/InLoveUserGuideDialog.kt
+ M app/src/main/java/com/example/ui/screens/home/HomeCoupleReflectionsCard.kt
+ M app/src/main/java/com/example/ui/util/Localization.kt
+ M app/src/main/java/com/example/ui/viewmodel/InLoveViewModel.kt
+ M app/src/main/java/com/example/ui/viewmodel/controllers/CoupleProfileController.kt
+ M app/src/main/res/values-vi/strings.xml
+ M app/src/main/res/values/strings.xml
+ M app/src/test/java/com/example/ExampleRobolectricTest.kt
+ M app/src/test/java/com/example/alarm/ReminderWiringEntriesTest.kt
+ M app/src/test/java/com/example/alarm/ReminderWiringSettingsTest.kt
+ M app/src/test/java/com/example/data/ai/HybridAiGiftAdvisorRepositoryTest.kt
+ M app/src/test/java/com/example/data/repository/PinAndFacebookAuthTest.kt
+ M app/src/test/java/com/example/ui/designsystem/InLoveDesignSystemTest.kt
+ M app/src/test/java/com/example/ui/screens/HomePartnerBannerTest.kt
+ M app/src/test/java/com/example/ui/screens/MainTabsScrollTest.kt
+ M app/src/test/java/com/example/ui/screens/QuoteRotationTest.kt
+ M app/src/test/java/com/example/ui/viewmodel/ProfileSyncViewModelTest.kt
+ M firestore.rules
+ M gradle/libs.versions.toml
+ M iosApp/Config/Base.xcconfig
+ M iosApp/InLoveIos/AppEnvironment.swift
+ M iosApp/InLoveIos/Bridge/SharedKmpBridgeAdapter.swift
+ M iosApp/InLoveIos/InLoveIosApp.swift
+ M iosApp/InLoveIos/Info.plist
+ M iosApp/InLoveIos/Views/GiftConciergeView.swift
+ M iosApp/InLoveIos/Views/InLoveGuideSheet.swift
+ M iosApp/InLoveIos/Views/LoveHomeView.swift
+ M iosApp/InLoveIos/Views/SettingsView.swift
+ M iosApp/InLoveIos/en.lproj/InfoPlist.strings
+ M iosApp/InLoveIos/vi.lproj/InfoPlist.strings
+ M iosApp/InLoveWidget/InLoveWidget.swift
+ M iosApp/Packages/InLoveIosCore/Package.swift
+ M iosApp/Packages/InLoveIosCore/Sources/InLoveIosCore/Models/GiftConciergeModels.swift
+ M iosApp/Packages/InLoveIosCore/Sources/InLoveIosCore/Models/OccasionModels.swift
+ M iosApp/Packages/InLoveIosCore/Sources/InLoveIosCore/Services/IosAdPlacementManager.swift
+ M iosApp/Packages/InLoveIosCore/Sources/InLoveIosCore/Services/LoveDaysCalculator.swift
+ M iosApp/Packages/InLoveIosCore/Tests/InLoveIosCoreTests/LoveDaysAndOccasionTests.swift
+ M scripts/ios/check-platform-config.mjs
+ M scripts/ios/check-platform-config.test.mjs
+ M scripts/qa/run-all-gates.mjs
+ M shared/src/commonMain/kotlin/com/example/shared/ai/AiGiftAdvisorGateway.kt
+ M shared/src/commonMain/kotlin/com/example/shared/dossier/PartnerDossierModels.kt
+ M shared/src/commonMain/kotlin/com/example/shared/monetization/MonetizationPolicy.kt
+ M shared/src/commonTest/resources/golden/GV-023-locale-strings.json
+?? app/src/main/assets/catalog/inlove_catalog_v1.json
+?? app/src/main/java/com/example/alarm/CareerDisplayDate.kt
+?? app/src/main/java/com/example/data/ai/DirectGeminiApiClient.kt
+?? app/src/main/java/com/example/data/ai/LocalGeminiApiKeyStore.kt
+?? app/src/main/java/com/example/data/catalog/LocalJsonLoveCatalogStore.kt
+?? app/src/main/java/com/example/data/catalog/LoveCatalogRepository.kt
+?? app/src/main/java/com/example/data/catalog/LoveCatalogStoreHolder.kt
+?? app/src/main/java/com/example/data/catalog/RemoteCatalogSyncGateway.kt
+?? app/src/main/java/com/example/data/dossier/CareerDayReconciler.kt
+?? app/src/main/java/com/example/data/dossier/CareerDayRows.kt
+?? app/src/main/java/com/example/data/remotesync/DeviceLocaleTimezoneCollector.kt
+?? app/src/main/java/com/example/data/remotesync/LocalJsonRemoteSyncStore.kt
+?? app/src/main/java/com/example/data/remotesync/RemoteSyncRepository.kt
+?? app/src/main/java/com/example/data/remotesync/VercelRemoteSyncGateway.kt
+?? app/src/main/java/com/example/di/RemoteSyncServiceLocator.kt
+?? app/src/main/java/com/example/ui/screens/CoupledDaysLine.kt
+?? app/src/main/java/com/example/ui/screens/gift/CareerHint.kt
+?? app/src/main/java/com/example/ui/screens/gift/CareerNotificationAsk.kt
+?? app/src/main/java/com/example/ui/screens/gift/CustomCatalogItemDialog.kt
+?? app/src/main/java/com/example/ui/screens/gift/LoveCatalogDiscoverySection.kt
+?? app/src/main/java/com/example/ui/screens/home/HomeReleaseCards.kt
+?? app/src/main/java/com/example/ui/screens/home/UpdateNoticeCard.kt
+?? app/src/main/java/com/example/ui/screens/lock/DeviceUnlockButton.kt
+?? app/src/main/java/com/example/ui/screens/lock/DeviceUnlockPrefs.kt
+?? app/src/main/java/com/example/ui/screens/lock/DeviceUnlockSettingRow.kt
+?? app/src/main/java/com/example/ui/screens/settings/ByokGeminiSettingsCard.kt
+?? app/src/main/java/com/example/ui/screens/settings/GeminiAssistantSheet.kt
+?? app/src/main/java/com/example/ui/viewmodel/controllers/ByokGeminiController.kt
+?? app/src/main/java/com/example/ui/viewmodel/controllers/DynamicCatalogController.kt
+?? app/src/main/java/com/example/update/UpdateNoticeChecker.kt
+?? app/src/main/java/com/example/update/UpdateNoticeStore.kt
+?? app/src/main/java/com/example/update/UpdateNoticeViewModel.kt
+?? app/src/main/java/com/example/widget/CoupleWidgetProvider.kt
+?? app/src/main/res/layout/widget_couple.xml
+?? app/src/main/res/xml/couple_widget_info.xml
+?? app/src/test/java/com/example/alarm/CareerDayWiringTest.kt
+?? app/src/test/java/com/example/alarm/CareerNextYearTextTest.kt
+?? app/src/test/java/com/example/alarm/NoStartDateMilestoneTest.kt
+?? app/src/test/java/com/example/alarm/RescheduleGateSettle.kt
+?? app/src/test/java/com/example/data/ai/DirectGeminiApiClientTest.kt
+?? app/src/test/java/com/example/data/ai/LocalGeminiApiKeyStoreTest.kt
+?? app/src/test/java/com/example/data/catalog/LoveCatalogRepositoryTest.kt
+?? app/src/test/java/com/example/data/dossier/CareerDayRowsTest.kt
+?? app/src/test/java/com/example/data/dossier/GuestDossierAdoptionTest.kt
+?? app/src/test/java/com/example/data/remotesync/RemoteSyncRepositoryTest.kt
+?? app/src/test/java/com/example/data/repository/CareerRowLocalOnlyTest.kt
+?? app/src/test/java/com/example/ui/screens/CoupledDaysLineTest.kt
+?? app/src/test/java/com/example/ui/screens/GiftDossierNotificationAskTest.kt
+?? app/src/test/java/com/example/ui/screens/ZeroDaysDisplayTest.kt
+?? app/src/test/java/com/example/ui/screens/gift/CareerHintTest.kt
+?? app/src/test/java/com/example/ui/screens/gift/DossierOccupationPickerTest.kt
+?? app/src/test/java/com/example/ui/screens/home/UpdateNoticeCardTest.kt
+?? app/src/test/java/com/example/ui/screens/lock/DeviceUnlockTest.kt
+?? app/src/test/java/com/example/ui/viewmodel/controllers/ByokGeminiControllerTest.kt
+?? app/src/test/java/com/example/ui/viewmodel/controllers/DynamicCatalogControllerTest.kt
+?? app/src/test/java/com/example/update/UpdateNoticeCheckerTest.kt
+?? app/src/test/java/com/example/update/UpdateNoticeStoreTest.kt
+?? app/src/test/java/com/example/update/UpdateNoticeViewModelTest.kt
+?? app/src/test/java/com/example/widget/CoupleWidgetProviderTest.kt
+?? docs/architecture/DYNAMIC_CATALOG_AND_BYOK_GEMINI_SPEC.md
+?? docs/catalog/CATALOG_AUTHORING_AND_REMOTE_UPDATE_GUIDE.md
+?? docs/release/ANDROID_DEPLOY_GUIDE.md
+?? docs/release/APP_INTRODUCTION_AND_STORE_COPY.md
+?? docs/release/IOS_DEPLOY_GUIDE.md
+?? docs/release/STORE_LISTING_INLOVE_KY_NIEM_DOI.md
+?? docs/release/VERCEL_SUPABASE_DEPLOY_GUIDE.md
+?? docs/release/m1-snapshot/app/build.gradle.kts
+?? docs/release/m1-snapshot/app/src/main/java/com/example/ui/screens/LoveHomeScreen.kt
+?? docs/release/m1-snapshot/app/src/main/java/com/example/ui/screens/home/HomeReleaseCards.kt
+?? docs/release/m1-snapshot/app/src/main/java/com/example/ui/screens/home/UpdateNoticeCard.kt
+?? docs/release/m1-snapshot/app/src/main/java/com/example/update/UpdateNoticeChecker.kt
+?? docs/release/m1-snapshot/app/src/main/java/com/example/update/UpdateNoticeStore.kt
+?? docs/release/m1-snapshot/app/src/main/java/com/example/update/UpdateNoticeViewModel.kt
+?? docs/release/m1-snapshot/app/src/test/java/com/example/ui/screens/home/UpdateNoticeCardTest.kt
+?? docs/release/m1-snapshot/app/src/test/java/com/example/update/UpdateNoticeCheckerTest.kt
+?? docs/release/m1-snapshot/app/src/test/java/com/example/update/UpdateNoticeStoreTest.kt
+?? docs/release/m1-snapshot/app/src/test/java/com/example/update/UpdateNoticeViewModelTest.kt
+?? docs/release/m1-snapshot/gradle/libs.versions.toml
+?? docs/release/m1-snapshot/iosApp/Config/Base.xcconfig
+?? docs/release/m1-snapshot/iosApp/InLoveIos/Views/LoveHomeView.swift
+?? docs/release/m1-snapshot/iosApp/InLoveIos/Views/UpdateNoticeCard.swift
+?? docs/release/m1-snapshot/iosApp/Packages/InLoveIosCore/Sources/InLoveIosCore/Update/UpdateNoticeRules.swift
+?? docs/release/m1-snapshot/iosApp/Packages/InLoveIosCore/Sources/InLoveIosCore/Update/UpdateNoticeService.swift
+?? docs/release/m1-snapshot/iosApp/Packages/InLoveIosCore/Sources/InLoveIosCore/Update/VersionText.swift
+?? docs/release/m1-snapshot/iosApp/Packages/InLoveIosCore/Tests/InLoveIosCoreTests/UpdateNoticeServiceTests.swift
+?? docs/release/m1-snapshot/iosApp/Packages/InLoveIosCore/Tests/InLoveIosCoreTests/UpdateNoticeTests.swift
+?? docs/release/m1-snapshot/shared/src/commonMain/kotlin/com/example/shared/update/UpdateNoticeRules.kt
+?? docs/release/m1-snapshot/shared/src/commonTest/kotlin/com/example/shared/update/UpdateNoticeRulesTest.kt
+?? docs/research/LOVE_ANNIVERSARY_GIFT_DINING_TRENDS_2026.md
+?? docs/research/LOVE_CATALOG_RESEARCH_PLAN.md
+?? docs/superpowers/plans/2026-11-21-photo-party-store-release.md
+?? docs/superpowers/plans/2026-11-21-update-notice-rename.md
+?? docs/superpowers/plans/2026-11-23-career-anniversary.md
+?? docs/superpowers/plans/2026-11-30-couple-board.md
+?? docs/superpowers/reviews/2026-11-21-photo-party-store-release-log.md
+?? docs/superpowers/reviews/2026-11-21-update-notice-rename-log.md
+?? docs/superpowers/reviews/2026-11-23-career-anniversary-log.md
+?? docs/superpowers/reviews/2026-11-30-couple-board-log.md
+?? docs/superpowers/specs/2026-11-21-photo-party-store-release-design.md
+?? docs/superpowers/specs/2026-11-21-update-notice-rename-design.md
+?? docs/superpowers/specs/2026-11-30-couple-board-design.md
+?? iosApp/ExportOptions.plist
+?? iosApp/InLoveIos/InLoveLifecycleHooks.swift
+?? iosApp/InLoveIos/Services/CatalogAndGeminiState.swift
+?? iosApp/InLoveIos/Services/RemoteSyncState.swift
+?? iosApp/InLoveIos/Views/AppLockSettingsSection.swift
+?? iosApp/InLoveIos/Views/ByokGeminiSettingsSection.swift
+?? iosApp/InLoveIos/Views/CustomCatalogItemSheet.swift
+?? iosApp/InLoveIos/Views/GeminiAssistantSheetView.swift
+?? iosApp/InLoveIos/Views/LoveCatalogDiscoverySection.swift
+?? iosApp/InLoveIos/Views/UpdateNoticeCard.swift
+?? iosApp/InLoveIos/en.lproj/Localizable.strings
+?? iosApp/InLoveIos/vi.lproj/Localizable.strings
+?? iosApp/Packages/InLoveIosCore/Sources/InLoveIosCore/Lock/AppLock.swift
+?? iosApp/Packages/InLoveIosCore/Sources/InLoveIosCore/Models/ByokGeminiModels.swift
+?? iosApp/Packages/InLoveIosCore/Sources/InLoveIosCore/Models/LoveCatalogItemModels.swift
+?? iosApp/Packages/InLoveIosCore/Sources/InLoveIosCore/Models/LoveCatalogModels.swift
+?? iosApp/Packages/InLoveIosCore/Sources/InLoveIosCore/Models/RemoteSyncModels.swift
+?? iosApp/Packages/InLoveIosCore/Sources/InLoveIosCore/Reminders/ReminderPlanner.swift
+?? iosApp/Packages/InLoveIosCore/Sources/InLoveIosCore/Resources/inlove_catalog_v1.json
+?? iosApp/Packages/InLoveIosCore/Sources/InLoveIosCore/Services/DirectGeminiApiService.swift
+?? iosApp/Packages/InLoveIosCore/Sources/InLoveIosCore/Services/IosLoveCatalogService.swift
+?? iosApp/Packages/InLoveIosCore/Sources/InLoveIosCore/Services/IosRemoteSyncService.swift
+?? iosApp/Packages/InLoveIosCore/Sources/InLoveIosCore/Services/LocalGeminiKeychainStore.swift
+?? iosApp/Packages/InLoveIosCore/Sources/InLoveIosCore/Update/UpdateNoticeRules.swift
+?? iosApp/Packages/InLoveIosCore/Sources/InLoveIosCore/Update/UpdateNoticeService.swift
+?? iosApp/Packages/InLoveIosCore/Sources/InLoveIosCore/Update/VersionText.swift
+?? iosApp/Packages/InLoveIosCore/Tests/InLoveIosCoreTests/AppLockTests.swift
+?? iosApp/Packages/InLoveIosCore/Tests/InLoveIosCoreTests/ByokGeminiTests.swift
+?? iosApp/Packages/InLoveIosCore/Tests/InLoveIosCoreTests/LoveCatalogTests.swift
+?? iosApp/Packages/InLoveIosCore/Tests/InLoveIosCoreTests/ReminderPlannerTests.swift
+?? iosApp/Packages/InLoveIosCore/Tests/InLoveIosCoreTests/RemoteSyncAndAdPolicyTests.swift
+?? iosApp/Packages/InLoveIosCore/Tests/InLoveIosCoreTests/UpdateNoticeServiceTests.swift
+?? iosApp/Packages/InLoveIosCore/Tests/InLoveIosCoreTests/UpdateNoticeTests.swift
+?? iosApp/project.yml
+?? scripts/catalog/build-seed-catalog.mjs
+?? scripts/catalog/data/coupleItems.mjs
+?? scripts/catalog/data/diningAndOutings.mjs
+?? scripts/catalog/data/giftCombos.mjs
+?? scripts/catalog/data/milestones.mjs
+?? scripts/catalog/data/taxonomy.mjs
+?? scripts/catalog/validate-catalog.mjs
+?? scripts/qa/check-server-isolation.mjs
+?? scripts/qa/test/check-server-isolation.test.mjs
+?? scripts/qa/test/validate-catalog.test.mjs
+?? server/.env.example
+?? server/next-env.d.ts
+?? server/next.config.ts
+?? server/package-lock.json
+?? server/package.json
+?? server/postcss.config.mjs
+?? server/scripts/export-standalone-repo.mjs
+?? server/scripts/generate-entitlement-keys.mjs
+?? server/src/app/admin/page.tsx
+?? server/src/app/api/admin/abuse-alerts/[id]/route.ts
+?? server/src/app/api/admin/abuse-alerts/route.ts
+?? server/src/app/api/admin/analytics/ads-log/route.ts
+?? server/src/app/api/admin/analytics/route.ts
+?? server/src/app/api/admin/config/route.ts
+?? server/src/app/api/admin/couples/[id]/disconnect/route.ts
+?? server/src/app/api/admin/couples/route.ts
+?? server/src/app/api/admin/gifts/route.ts
+?? server/src/app/api/admin/holidays/route.ts
+?? server/src/app/api/admin/notifications/route.ts
+?? server/src/app/api/admin/notifications/send/route.ts
+?? server/src/app/api/admin/overview/route.ts
+?? server/src/app/api/admin/revenue/route.ts
+?? server/src/app/api/admin/users/[uid]/route.ts
+?? server/src/app/api/admin/users/route.ts
+?? server/src/app/api/cron/daily-love-reminders/route.ts
+?? server/src/app/api/v1/couple/accept/route.ts
+?? server/src/app/api/v1/couple/code/route.ts
+?? server/src/app/api/v1/couple/disconnect/route.ts
+?? server/src/app/api/v1/couple/invite/route.ts
+?? server/src/app/api/v1/couple/sync/route.ts
+?? server/src/app/api/v1/device/register/route.ts
+?? server/src/app/api/v1/entitlements/claim/route.ts
+?? server/src/app/api/v1/entitlements/restore/route.ts
+?? server/src/app/api/v1/entitlements/status/route.ts
+?? server/src/app/api/v1/health/route.ts
+?? server/src/app/api/v1/sync/bootstrap/route.ts
+?? server/src/app/api/v1/telemetry/ad-event/route.ts
+?? server/src/app/api/webhooks/apple-assn/route.ts
+?? server/src/app/api/webhooks/google-play/route.ts
+?? server/src/app/delete-account/page.tsx
+?? server/src/app/globals.css
+?? server/src/app/layout.tsx
+?? server/src/app/page.tsx
+?? server/src/app/privacy/page.tsx
+?? server/src/app/terms/page.tsx
+?? server/src/components/admin/AdminAnalyticsTab.tsx
+?? server/src/components/admin/AdminAuthPanel.tsx
+?? server/src/components/admin/AdminCharts.tsx
+?? server/src/components/admin/AdminContentTabs.tsx
+?? server/src/components/admin/AdminCouplesAndRevenueTab.tsx
+?? server/src/components/admin/AdminOpsTabs.tsx
+?? server/src/components/admin/AdminUserDetailModal.tsx
+?? server/src/components/admin/AdminUsersTab.tsx
+?? server/src/components/admin/adminTypes.ts
+?? server/src/lib/adminAnalytics.ts
+?? server/src/lib/authGuard.ts
+?? server/src/lib/catalogSerializer.ts
+?? server/src/lib/configVersion.ts
+?? server/src/lib/csvExport.ts
+?? server/src/lib/duolingoReminderEngine.ts
+?? server/src/lib/entitlementAntiAbuse.ts
+?? server/src/lib/entitlementService.ts
+?? server/src/lib/env.ts
+?? server/src/lib/firebaseAdmin.ts
+?? server/src/lib/storeVerifiers.ts
+?? server/src/lib/supabaseAdmin.ts
+?? server/supabase/migrations/001_inlove_schema.sql
+?? server/supabase/migrations/002_admin_analytics_and_user_controls.sql
+?? server/test/adminAnalytics.test.mjs
+?? server/test/authAndCatalog.test.mjs
+?? server/test/csvExport.test.mjs
+?? server/test/duolingoReminderEngine.test.mjs
+?? server/test/entitlementAntiAbuse.test.mjs
+?? server/tsconfig.json
+?? server/tsconfig.tsbuildinfo
+?? server/vercel.json
+?? shared/src/commonMain/kotlin/com/example/shared/ai/ByokGeminiModels.kt
+?? shared/src/commonMain/kotlin/com/example/shared/ai/GeminiRestWireCodec.kt
+?? shared/src/commonMain/kotlin/com/example/shared/ai/fakes/FakeDirectGeminiGateway.kt
+?? shared/src/commonMain/kotlin/com/example/shared/calendar/CareerDayCatalog.kt
+?? shared/src/commonMain/kotlin/com/example/shared/catalog/LoveCatalogMerger.kt
+?? shared/src/commonMain/kotlin/com/example/shared/catalog/LoveCatalogModels.kt
+?? shared/src/commonMain/kotlin/com/example/shared/catalog/LoveCatalogRecommendationEngine.kt
+?? shared/src/commonMain/kotlin/com/example/shared/catalog/LoveCatalogStore.kt
+?? shared/src/commonMain/kotlin/com/example/shared/catalog/fakes/FakeLoveCatalogStore.kt
+?? shared/src/commonMain/kotlin/com/example/shared/monetization/RemoteAdPolicy.kt
+?? shared/src/commonMain/kotlin/com/example/shared/sync/RemoteSyncModels.kt
+?? shared/src/commonMain/kotlin/com/example/shared/sync/fakes/FakeRemoteSyncGateway.kt
+?? shared/src/commonMain/kotlin/com/example/shared/sync/fakes/FakeRemoteSyncStore.kt
+?? shared/src/commonMain/kotlin/com/example/shared/update/UpdateNoticeRules.kt
+?? shared/src/commonTest/kotlin/com/example/shared/ai/GeminiRestWireCodecTest.kt
+?? shared/src/commonTest/kotlin/com/example/shared/calendar/CareerDayCatalogTest.kt
+?? shared/src/commonTest/kotlin/com/example/shared/catalog/LoveCatalogTest.kt
+?? shared/src/commonTest/kotlin/com/example/shared/dossier/PartnerDossierOccupationTest.kt
+?? shared/src/commonTest/kotlin/com/example/shared/monetization/RemoteAdPolicyTest.kt
+?? shared/src/commonTest/kotlin/com/example/shared/sync/RemoteSyncModelsTest.kt
+?? shared/src/commonTest/kotlin/com/example/shared/update/UpdateNoticeRulesTest.kt
+?? shared/src/iosMain/kotlin/com/example/ios/IosCatalogAndByokFacade.kt
+?? shared/src/iosMain/kotlin/com/example/ios/IosRemoteSyncFacade.kt
+
+# hashes
+8793b1deea56ab691dc1ca79e574d9a322ea71db .env.example
+ffe6ed8e0db620f665f2c774a43ef090f5581998 .gitignore
+56b12dadb8509a9e75f4566e7d256027feae5868 AGENTS.md
+54aba2d4b2e8d1d3ede2ad6511005ae9314b433e app/build.gradle.kts
+180f61974c232e1d33de716fa7cc109d826f0a14 app/src/main/AndroidManifest.xml
+9cd10345853f6c6069932a4825f9fbaf704a63c6 app/src/main/java/com/example/InLoveApplication.kt
+42d4f94b9593b46a8f86377efb423a92f2e0709a app/src/main/java/com/example/MainActivity.kt
+288c0925960af35453a7f4da3f5e2c23b741e280 app/src/main/java/com/example/alarm/AlarmNotificationScheduler.kt
+92c197bd856e8857f0785c2a3beb6a68b1ab2f16 app/src/main/java/com/example/alarm/LoveAnniversaryMilestoneScheduler.kt
+2c7f0f90a37fcfb696e412d92e1148805da60b27 app/src/main/java/com/example/alarm/ReminderAlarmReceiver.kt
+e2f8107eaedeab92b7662e11a9b9cfd7eb23e026 app/src/main/java/com/example/billing/EntitlementRepository.kt
+9aab7839c0e2cc36d27f37d664d0b3e177496c17 app/src/main/java/com/example/data/ai/HybridAiGiftAdvisorRepository.kt
+e308499f09d70f8ae65ef2bfd2e0a7a471817fea app/src/main/java/com/example/data/db/InLoveDao.kt
+add7c05b0f683c7aa98e7d2d599c236bf3f2557f app/src/main/java/com/example/data/dossier/LocalJsonPartnerDossierRepository.kt
+6d272f68324d4b0bf5881fecd9cb8fa5defce561 app/src/main/java/com/example/data/repository/AuthRepository.kt
+f6e45f35781983c8ca4fb3cc2e0fbfb290bdcc2d app/src/main/java/com/example/data/repository/InLoveRepository.kt
+418674023303b74cbadd664871bbe16fcac87b73 app/src/main/java/com/example/di/AppServiceLocator.kt
+dd430f88b7b382b7dc79a9890a9ecd6bf19cde2d app/src/main/java/com/example/monetization/AppPluginMonetizationFacade.kt
+5a01a5ab8cc6edd2dce5e3bad15098ecf6b8b293 app/src/main/java/com/example/monetization/MonetizationGates.kt
+c60de2dacce36fc18e9263c8bf719b25c5dc067f app/src/main/java/com/example/ui/components/LoveDaysCalculatorWidget.kt
+8e94898363d651ce74c2a76b9fb425166529fa68 app/src/main/java/com/example/ui/designsystem/InLoveInputs.kt
+b0a5aff4a384bc8f5e4d1879804e3f570f4f9796 app/src/main/java/com/example/ui/screens/AppPinLockScreen.kt
+257e79a84ca48c9bb64940345a78560d806e2fab app/src/main/java/com/example/ui/screens/CalendarScreen.kt
+5e987ae3d47929ed597e2cf53254855b7a5e7e77 app/src/main/java/com/example/ui/screens/GiftScreen.kt
+796e0f00f8b0493407d54079d2e9d034e35e52b8 app/src/main/java/com/example/ui/screens/LoveHomeScreen.kt
+ba385bc57fd881bb1572a48b4d252536b97a709f app/src/main/java/com/example/ui/screens/PairingScreen.kt
+b40b917ad8f6bb04cd2f215854cf53de2e6d9596 app/src/main/java/com/example/ui/screens/SettingsScreen.kt
+fb017e0a080e2351f90c7b1f8733cf9e0e1212c7 app/src/main/java/com/example/ui/screens/calendar/MilestoneEnrichmentBadges.kt
+c029c3b3261db205f26543b1f564a8115c8f755e app/src/main/java/com/example/ui/screens/gift/AiGiftConciergeSection.kt
+88d424c28f9a920a16051c32eec27f949adedebb app/src/main/java/com/example/ui/screens/gift/PartnerDossierSheet.kt
+5cf281e60c510676b5046cefe5ac345ffcdafca0 app/src/main/java/com/example/ui/screens/guide/InLoveUserGuideDialog.kt
+9644e99f08f0fabb44adf7d853d7787e0f624756 app/src/main/java/com/example/ui/screens/home/HomeCoupleReflectionsCard.kt
+c4c3d1fa0a1e9887d35902b44e482f78f2dd181a app/src/main/java/com/example/ui/util/Localization.kt
+51d7fde5a3710315efdeb4d7c919e577f8f0f889 app/src/main/java/com/example/ui/viewmodel/InLoveViewModel.kt
+e5b633f652efa3bef5e33fbc6187bba0e184651c app/src/main/java/com/example/ui/viewmodel/controllers/CoupleProfileController.kt
+a0ac5545d454e1bfacfa788ada4ef52f130a5534 app/src/main/res/values-vi/strings.xml
+341c4ee53a6a19bb1b9825f791262e70ea4b4159 app/src/main/res/values/strings.xml
+bb0112c14ece1be76bec3e47c99dee590568dc4c app/src/test/java/com/example/ExampleRobolectricTest.kt
+1f50bb77a2f02af9fc90630e1c3ce57f63cc4cd9 app/src/test/java/com/example/alarm/ReminderWiringEntriesTest.kt
+35c75df8bdd18be763690437748551521bd0145d app/src/test/java/com/example/alarm/ReminderWiringSettingsTest.kt
+fc5e4983ef96dbd5e58dcd54e81c6313cae1e3cb app/src/test/java/com/example/data/ai/HybridAiGiftAdvisorRepositoryTest.kt
+7f52f04f62733f8b1fc3abe3a3b6639060e062d6 app/src/test/java/com/example/data/repository/PinAndFacebookAuthTest.kt
+ee6ebe5f3c86cccaf6787617f76f8324742827f4 app/src/test/java/com/example/ui/designsystem/InLoveDesignSystemTest.kt
+0a142841575f3ef38276b2ca208278a53cbc33bd app/src/test/java/com/example/ui/screens/HomePartnerBannerTest.kt
+b83c6ba5a7d1f9aa6a02d137f0f0d26230a630e4 app/src/test/java/com/example/ui/screens/MainTabsScrollTest.kt
+0c2ff5288a814a66e546770f1c484701a04d8547 app/src/test/java/com/example/ui/screens/QuoteRotationTest.kt
+253c9d72460a545375350cccee468f1e92c9bb31 app/src/test/java/com/example/ui/viewmodel/ProfileSyncViewModelTest.kt
+77d194b2fd642f01f27b5df9464c96e3ab892dba firestore.rules
+b7cb9e67bf9e304ecb6aa08a59872842698dd2e4 gradle/libs.versions.toml
+6703988bce9d3f4d7eb5237d3cb1a47cdcdea4d0 iosApp/Config/Base.xcconfig
+4511f34ba04ffcb8409553d8d87c6858de1609b6 iosApp/InLoveIos/AppEnvironment.swift
+d6a477ba6bcb65814fbcd0169b1db26defc875a1 iosApp/InLoveIos/Bridge/SharedKmpBridgeAdapter.swift
+971a0782c31a9cb8d18683da7a8e4414a50d768b iosApp/InLoveIos/InLoveIosApp.swift
+6f5dc488932a343b90d27435b5443070b8cc3d65 iosApp/InLoveIos/Info.plist
+72bab43e3e5d0d55834b1a48c9c45018d997e3e9 iosApp/InLoveIos/Views/GiftConciergeView.swift
+df0940c7ae35a9c4670086ade8a03be9c32402cf iosApp/InLoveIos/Views/InLoveGuideSheet.swift
+83800a6adfb054defd3cd06ccfc91270fd646811 iosApp/InLoveIos/Views/LoveHomeView.swift
+539498c6849a2dd9384f14f5032c6d01469fb907 iosApp/InLoveIos/Views/SettingsView.swift
+a645db970bfe205b5806af4616386e579da47f7e iosApp/InLoveIos/en.lproj/InfoPlist.strings
+d26ffdd957dbd780b96e0b67ec940d19def5bda9 iosApp/InLoveIos/vi.lproj/InfoPlist.strings
+f013aa41e76ca003dc980a40ea9824c9417f070c iosApp/InLoveWidget/InLoveWidget.swift
+ead45d618d89d48c9bb5631aa1776d1a118681f6 iosApp/Packages/InLoveIosCore/Package.swift
+772ce4caf83667b48adbba2345934b65ecddfcac iosApp/Packages/InLoveIosCore/Sources/InLoveIosCore/Models/GiftConciergeModels.swift
+a06f0ab2364ec6973866f6ecb47bdb6d995150a4 iosApp/Packages/InLoveIosCore/Sources/InLoveIosCore/Models/OccasionModels.swift
+ee90a37997e768dd477816ec5aa9ddad506a3c26 iosApp/Packages/InLoveIosCore/Sources/InLoveIosCore/Services/IosAdPlacementManager.swift
+cbbca4b81ab389b9854f59870eed5a44784b371a iosApp/Packages/InLoveIosCore/Sources/InLoveIosCore/Services/LoveDaysCalculator.swift
+d10fc96b4e51464779ed598a6057ea2d5f1793a8 iosApp/Packages/InLoveIosCore/Tests/InLoveIosCoreTests/LoveDaysAndOccasionTests.swift
+6152eb7df34d95602952d8249adf3cf27af2edb2 scripts/ios/check-platform-config.mjs
+e525226886ab0691104faca490d2bd9d272d43df scripts/ios/check-platform-config.test.mjs
+3130f2f73fef278c8433d88992190f6f9e89e6de scripts/qa/run-all-gates.mjs
+a0ab90910f9fd57a06c102e6bb211a894a1b68d5 shared/src/commonMain/kotlin/com/example/shared/ai/AiGiftAdvisorGateway.kt
+5aa9dd49879455a0dbd02ee25c57365a3f2150a9 shared/src/commonMain/kotlin/com/example/shared/dossier/PartnerDossierModels.kt
+049fbd4d40590001a63cb2657fd70af25a381d79 shared/src/commonMain/kotlin/com/example/shared/monetization/MonetizationPolicy.kt
+cab7668fe860413901f1ed8073bbbd0088079ee3 shared/src/commonTest/resources/golden/GV-023-locale-strings.json
+9488eab07c0f7cdceefb5ccfcdabbc119a37bd17 app/src/main/assets/catalog/inlove_catalog_v1.json
+19180229b9f5aadf18187b2d24e25bb49264787b app/src/main/java/com/example/alarm/CareerDisplayDate.kt
+7aaa76d994719b76c689981ba4e23f73720df143 app/src/main/java/com/example/data/ai/DirectGeminiApiClient.kt
+bb57a1440a80489ec827f290dacf14765ab3d664 app/src/main/java/com/example/data/ai/LocalGeminiApiKeyStore.kt
+37a8ef4c8a35552a272cc7ed8cdb8501a06acedd app/src/main/java/com/example/data/catalog/LocalJsonLoveCatalogStore.kt
+5b0c4f4011261452a5e9c3c991202eac3190f37a app/src/main/java/com/example/data/catalog/LoveCatalogRepository.kt
+a367f2da9810e28cf17d8dd6901d9cb774913a6e app/src/main/java/com/example/data/catalog/LoveCatalogStoreHolder.kt
+4fafe5e75e28644c5a66c9ef0250b32759821252 app/src/main/java/com/example/data/catalog/RemoteCatalogSyncGateway.kt
+9108c00783550e5a945bbf1156fea962e0380901 app/src/main/java/com/example/data/dossier/CareerDayReconciler.kt
+4f1e83361f0fe5a16608178db3b3a54850eabd91 app/src/main/java/com/example/data/dossier/CareerDayRows.kt
+98e719d90a0d37476b45568326ffb5389a112462 app/src/main/java/com/example/data/remotesync/DeviceLocaleTimezoneCollector.kt
+50574c9930ba28a63ce894ac593793ed553daffc app/src/main/java/com/example/data/remotesync/LocalJsonRemoteSyncStore.kt
+5ba3d39f4e410911617f6653c1b39b1b208dc986 app/src/main/java/com/example/data/remotesync/RemoteSyncRepository.kt
+7506d180f1391099f264f3b60dd41890fc296f0a app/src/main/java/com/example/data/remotesync/VercelRemoteSyncGateway.kt
+5650beda2b3cc1e97937092568d5dbeea966a747 app/src/main/java/com/example/di/RemoteSyncServiceLocator.kt
+e399471e7b9d83f85089ecfe3df58edac28a546e app/src/main/java/com/example/ui/screens/CoupledDaysLine.kt
+85f61a88133ec5bf67edb45fe4c27d3eb4e035e2 app/src/main/java/com/example/ui/screens/gift/CareerHint.kt
+8c701bda0e180b9aafc3b21317b436fa71ee8358 app/src/main/java/com/example/ui/screens/gift/CareerNotificationAsk.kt
+8d219904655fb2621cd6caf2615e4bf0b9a58269 app/src/main/java/com/example/ui/screens/gift/CustomCatalogItemDialog.kt
+8ae1648bdd636c7c48b204e142c857b480963de1 app/src/main/java/com/example/ui/screens/gift/LoveCatalogDiscoverySection.kt
+b7d53046890b492e3ee500395b7f4dab713663a4 app/src/main/java/com/example/ui/screens/home/HomeReleaseCards.kt
+55aa43411f9599e745c142fd2a697f05b0f0fa47 app/src/main/java/com/example/ui/screens/home/UpdateNoticeCard.kt
+4811f57a3d5324c6e80f6594eb873b6fc0fa8b92 app/src/main/java/com/example/ui/screens/lock/DeviceUnlockButton.kt
+d37adac313a118b6c5d1c5c9cc5393ee8a05de80 app/src/main/java/com/example/ui/screens/lock/DeviceUnlockPrefs.kt
+d4cd2173bb9c41592fb94269d06e0efc70786e9d app/src/main/java/com/example/ui/screens/lock/DeviceUnlockSettingRow.kt
+ee788e46d82f9a4baa2e57b6319aa8b00680a035 app/src/main/java/com/example/ui/screens/settings/ByokGeminiSettingsCard.kt
+e9a521a0ee3f967359b5868e73403cfa93079ae5 app/src/main/java/com/example/ui/screens/settings/GeminiAssistantSheet.kt
+0df7e7fa7e72c2a970569c81a54c392ee038a6a7 app/src/main/java/com/example/ui/viewmodel/controllers/ByokGeminiController.kt
+a60d8a94f1121326496a8cf1e95b6d1f6ec4de93 app/src/main/java/com/example/ui/viewmodel/controllers/DynamicCatalogController.kt
+3a81d793f2a8eaebfdaef45059b257480021dc4f app/src/main/java/com/example/update/UpdateNoticeChecker.kt
+1668ca7c258b5e6ac1619148b254b05a16348c2f app/src/main/java/com/example/update/UpdateNoticeStore.kt
+d7469aab9e239c9b0bcc998228ccf99882ae5844 app/src/main/java/com/example/update/UpdateNoticeViewModel.kt
+ad837018f425b7d2146a791a4ef9646b356e9d1a app/src/main/java/com/example/widget/CoupleWidgetProvider.kt
+2e92a74ca95ef3469294900784016a2e1e2a02a7 app/src/main/res/layout/widget_couple.xml
+12c43a8f8e29b1248b54bc2a8f32405c383a3bdf app/src/main/res/xml/couple_widget_info.xml
+786bf1cf2e39d1b5ba7e257726f57ab03fe93d11 app/src/test/java/com/example/alarm/CareerDayWiringTest.kt
+2930ba04d07bf8f09188ababafe82f005b61599b app/src/test/java/com/example/alarm/CareerNextYearTextTest.kt
+580aaa9c4b4be52dce7a53a417980fe81cb03172 app/src/test/java/com/example/alarm/NoStartDateMilestoneTest.kt
+f56ff4ae351c15efea1068a0d2e5640b0ae38a9a app/src/test/java/com/example/alarm/RescheduleGateSettle.kt
+5f285692e9352bd968018d0a2809d7ccd9154541 app/src/test/java/com/example/data/ai/DirectGeminiApiClientTest.kt
+5fcc564e28121cb44c33b959495749d858230f63 app/src/test/java/com/example/data/ai/LocalGeminiApiKeyStoreTest.kt
+1ed0efcdadbd78480040ea2188d40e9741d352b0 app/src/test/java/com/example/data/catalog/LoveCatalogRepositoryTest.kt
+046a63ce647803b3d60592d93cc69bdf6503119c app/src/test/java/com/example/data/dossier/CareerDayRowsTest.kt
+950980cccee4257c90c72c30864da4425e4bc02f app/src/test/java/com/example/data/dossier/GuestDossierAdoptionTest.kt
+d4160782fcab0e77108ec7c02aa02e3323dbe92e app/src/test/java/com/example/data/remotesync/RemoteSyncRepositoryTest.kt
+90c69180a7c6af976cdcd8d5f57b8ae819b64bcb app/src/test/java/com/example/data/repository/CareerRowLocalOnlyTest.kt
+f1aec62052b335b3a1c23df920c3705fd47f9df9 app/src/test/java/com/example/ui/screens/CoupledDaysLineTest.kt
+f8c12db2be003f05939e5bf915a95d6d4b2ed723 app/src/test/java/com/example/ui/screens/GiftDossierNotificationAskTest.kt
+59d9c007b27b8c6809cc6f6be9e211252d017af0 app/src/test/java/com/example/ui/screens/ZeroDaysDisplayTest.kt
+ece3088adceb763fb5990b78b0e3bc1670ceb23a app/src/test/java/com/example/ui/screens/gift/CareerHintTest.kt
+dc21e5859f36c2ff0792b70877abdcf706b57b76 app/src/test/java/com/example/ui/screens/gift/DossierOccupationPickerTest.kt
+1f0acac9c0a4f7b453660e030c7a01eb255a5571 app/src/test/java/com/example/ui/screens/home/UpdateNoticeCardTest.kt
+ba47aa1e269e8fbd23bedd8b68f1e227e88dc9b2 app/src/test/java/com/example/ui/screens/lock/DeviceUnlockTest.kt
+d6867349f10636e326986483e67c82dd30750753 app/src/test/java/com/example/ui/viewmodel/controllers/ByokGeminiControllerTest.kt
+9c36abb1e57a04a004b94a05f4f25302c2089f30 app/src/test/java/com/example/ui/viewmodel/controllers/DynamicCatalogControllerTest.kt
+8fcd581e2f07c8c8ced64c812eee6324fe4cca12 app/src/test/java/com/example/update/UpdateNoticeCheckerTest.kt
+586366d74104e5857973dafa9672296838185181 app/src/test/java/com/example/update/UpdateNoticeStoreTest.kt
+51eabdcf7bac94088accf95057048394f80b0986 app/src/test/java/com/example/update/UpdateNoticeViewModelTest.kt
+821b807547ada21b972769ced9b5c9405a0a4b22 app/src/test/java/com/example/widget/CoupleWidgetProviderTest.kt
+3a876e949689a6e1c21c6c7d8cd630247e9d8be9 docs/architecture/DYNAMIC_CATALOG_AND_BYOK_GEMINI_SPEC.md
+c3c7c93b1192d0355dfe44b9ec31c98d5cdb842c docs/catalog/CATALOG_AUTHORING_AND_REMOTE_UPDATE_GUIDE.md
+8bde3896830d39207e2b2bc36a3b7c663c3c3793 docs/release/ANDROID_DEPLOY_GUIDE.md
+b91bd1d62f98a32cdf0dd0c9830635bddc71567b docs/release/APP_INTRODUCTION_AND_STORE_COPY.md
+0689e7ceee5d680b77828f7eb55810c6b35e164e docs/release/IOS_DEPLOY_GUIDE.md
+381d1066f618a55229d8d7bede133d7c5a4f7708 docs/release/STORE_LISTING_INLOVE_KY_NIEM_DOI.md
+4f8edc420495c0458a03999a731c13cbe3841d50 docs/release/VERCEL_SUPABASE_DEPLOY_GUIDE.md
+f5f4badd5cc5375193210bf20a6cbd13c2be6c5b docs/release/m1-snapshot/app/build.gradle.kts
+4a89fe1853aa86762badea9a6279ba33c3f95da9 docs/release/m1-snapshot/app/src/main/java/com/example/ui/screens/LoveHomeScreen.kt
+b7d53046890b492e3ee500395b7f4dab713663a4 docs/release/m1-snapshot/app/src/main/java/com/example/ui/screens/home/HomeReleaseCards.kt
+55aa43411f9599e745c142fd2a697f05b0f0fa47 docs/release/m1-snapshot/app/src/main/java/com/example/ui/screens/home/UpdateNoticeCard.kt
+3a81d793f2a8eaebfdaef45059b257480021dc4f docs/release/m1-snapshot/app/src/main/java/com/example/update/UpdateNoticeChecker.kt
+1668ca7c258b5e6ac1619148b254b05a16348c2f docs/release/m1-snapshot/app/src/main/java/com/example/update/UpdateNoticeStore.kt
+d7469aab9e239c9b0bcc998228ccf99882ae5844 docs/release/m1-snapshot/app/src/main/java/com/example/update/UpdateNoticeViewModel.kt
+1f0acac9c0a4f7b453660e030c7a01eb255a5571 docs/release/m1-snapshot/app/src/test/java/com/example/ui/screens/home/UpdateNoticeCardTest.kt
+8fcd581e2f07c8c8ced64c812eee6324fe4cca12 docs/release/m1-snapshot/app/src/test/java/com/example/update/UpdateNoticeCheckerTest.kt
+586366d74104e5857973dafa9672296838185181 docs/release/m1-snapshot/app/src/test/java/com/example/update/UpdateNoticeStoreTest.kt
+51eabdcf7bac94088accf95057048394f80b0986 docs/release/m1-snapshot/app/src/test/java/com/example/update/UpdateNoticeViewModelTest.kt
+889fd53c35e67d73af07c67549242ea1f82a2b38 docs/release/m1-snapshot/gradle/libs.versions.toml
+307a7628b2d4b438d208bae0fd8aa4772eea893f docs/release/m1-snapshot/iosApp/Config/Base.xcconfig
+c99769e4e541fc93a52aca1d19b5c3417d419e0a docs/release/m1-snapshot/iosApp/InLoveIos/Views/LoveHomeView.swift
+57d694601bc5916393d71eba56d29f1661dc509c docs/release/m1-snapshot/iosApp/InLoveIos/Views/UpdateNoticeCard.swift
+9bbdcc0818dc5143e1ef287f4ba3fb0a7324f396 docs/release/m1-snapshot/iosApp/Packages/InLoveIosCore/Sources/InLoveIosCore/Update/UpdateNoticeRules.swift
+0f84d1daf0e0116da385ebbaab1c9ee9cb697ce7 docs/release/m1-snapshot/iosApp/Packages/InLoveIosCore/Sources/InLoveIosCore/Update/UpdateNoticeService.swift
+5001805665adcc750dbc6e06a3b4a625d7cfc9f0 docs/release/m1-snapshot/iosApp/Packages/InLoveIosCore/Sources/InLoveIosCore/Update/VersionText.swift
+8d7c11eb10a45eaa256d57ba933d17a75a6d8ef6 docs/release/m1-snapshot/iosApp/Packages/InLoveIosCore/Tests/InLoveIosCoreTests/UpdateNoticeServiceTests.swift
+f42b0df5ada6c3a4fa02aea5bbf758c7c646862e docs/release/m1-snapshot/iosApp/Packages/InLoveIosCore/Tests/InLoveIosCoreTests/UpdateNoticeTests.swift
+88deb4f44184a1134a267f771e5e74a8c3790967 docs/release/m1-snapshot/shared/src/commonMain/kotlin/com/example/shared/update/UpdateNoticeRules.kt
+09bb48375bd0f25b448da2e6ba81d65770580863 docs/release/m1-snapshot/shared/src/commonTest/kotlin/com/example/shared/update/UpdateNoticeRulesTest.kt
+b405568f3ff76ad2f10420f2a54c91c9b891be87 docs/research/LOVE_ANNIVERSARY_GIFT_DINING_TRENDS_2026.md
+02e7cb451e516ba89c8b5d5db35a45e61628133f docs/research/LOVE_CATALOG_RESEARCH_PLAN.md
+da2013b85cb377f6e8e2128f456bacc99d7df3ae docs/superpowers/plans/2026-11-21-photo-party-store-release.md
+7c4b1f3dbaf6c6aa7a2254725df7f7eb30671231 docs/superpowers/plans/2026-11-21-update-notice-rename.md
+08ed1f6988639bf92030c0cf6098de89cc4345cf docs/superpowers/plans/2026-11-23-career-anniversary.md
+aba4366beadfd6d115bac0f26aa1509232624030 docs/superpowers/plans/2026-11-30-couple-board.md
+da68310350b407b55a90c10841ac6a0c893ebb7a docs/superpowers/reviews/2026-11-21-photo-party-store-release-log.md
+45ff17e431c8eb5f3273ca7648ccbfbe4798a62d docs/superpowers/reviews/2026-11-21-update-notice-rename-log.md
+9b3a3d38790f9c8c008dc194d4edae1226a31da8 docs/superpowers/reviews/2026-11-23-career-anniversary-log.md
+6808ccc4d4df89c115b59eae963f080434843498 docs/superpowers/reviews/2026-11-30-couple-board-log.md
+742f1b04e9c1e8bcfa9e73bdb3c02128945c0e17 docs/superpowers/specs/2026-11-21-photo-party-store-release-design.md
+2a00fe1f26cd9435818bb9794450bbe923372265 docs/superpowers/specs/2026-11-21-update-notice-rename-design.md
+4b2e80cc6a5bfc026e7f04ae00df4609090ba1d5 docs/superpowers/specs/2026-11-30-couple-board-design.md
+ec79d4e90461c2fa89884eb6cd203b1bfd54b352 iosApp/ExportOptions.plist
+d64708ddaa7230e665139db5e2cdfce5575ecef9 iosApp/InLoveIos/InLoveLifecycleHooks.swift
+ef3d340c873cbdaf5209354edf027859de4e0246 iosApp/InLoveIos/Services/CatalogAndGeminiState.swift
+cc992bad1c67fba11349cb828d8ad977fa1cf9b1 iosApp/InLoveIos/Services/RemoteSyncState.swift
+fd8f2186db19b545797bc3d187a9e31f9c186371 iosApp/InLoveIos/Views/AppLockSettingsSection.swift
+90351c72f27c66207c950d10c8ea0e49b38be43e iosApp/InLoveIos/Views/ByokGeminiSettingsSection.swift
+ffe8a0e74f354de269b1f9bd05b56bac09b443ce iosApp/InLoveIos/Views/CustomCatalogItemSheet.swift
+67015362562271c9bf7a792d752526ecf408c015 iosApp/InLoveIos/Views/GeminiAssistantSheetView.swift
+b5426a508972a21e7938710f2c42d413d3e84889 iosApp/InLoveIos/Views/LoveCatalogDiscoverySection.swift
+57d694601bc5916393d71eba56d29f1661dc509c iosApp/InLoveIos/Views/UpdateNoticeCard.swift
+7cb2210388b107d30ae8fa85295dc5f72038ac1f iosApp/InLoveIos/en.lproj/Localizable.strings
+9122d6884f5b86c927582d9c6440781d6876c136 iosApp/InLoveIos/vi.lproj/Localizable.strings
+2f51b21a9dbb108707baeaf511db2df649877fe6 iosApp/Packages/InLoveIosCore/Sources/InLoveIosCore/Lock/AppLock.swift
+15af733bd30394369eb0c15da6f472032b886b75 iosApp/Packages/InLoveIosCore/Sources/InLoveIosCore/Models/ByokGeminiModels.swift
+63bf126b79c305b22984436ff53a794ee4203a0d iosApp/Packages/InLoveIosCore/Sources/InLoveIosCore/Models/LoveCatalogItemModels.swift
+a54c11f7ce975e455e7cde222a424aa13cb95085 iosApp/Packages/InLoveIosCore/Sources/InLoveIosCore/Models/LoveCatalogModels.swift
+27d651e39400fc0d605b2235f9e679602e9de312 iosApp/Packages/InLoveIosCore/Sources/InLoveIosCore/Models/RemoteSyncModels.swift
+44bb1c3188d2e37d608be3868f9e8133a58131a2 iosApp/Packages/InLoveIosCore/Sources/InLoveIosCore/Reminders/ReminderPlanner.swift
+9488eab07c0f7cdceefb5ccfcdabbc119a37bd17 iosApp/Packages/InLoveIosCore/Sources/InLoveIosCore/Resources/inlove_catalog_v1.json
+4ce5df7f5c66444e4f6fe07bac1b2b9ebb2392f6 iosApp/Packages/InLoveIosCore/Sources/InLoveIosCore/Services/DirectGeminiApiService.swift
+b6741ba51d881558eb171ad4b493ff3fd83ddb63 iosApp/Packages/InLoveIosCore/Sources/InLoveIosCore/Services/IosLoveCatalogService.swift
+08713cbed5ed35c22618bf8a3f047f1085c270d5 iosApp/Packages/InLoveIosCore/Sources/InLoveIosCore/Services/IosRemoteSyncService.swift
+8936f481846075a113bf226e7b2cead7d8e46e9b iosApp/Packages/InLoveIosCore/Sources/InLoveIosCore/Services/LocalGeminiKeychainStore.swift
+9bbdcc0818dc5143e1ef287f4ba3fb0a7324f396 iosApp/Packages/InLoveIosCore/Sources/InLoveIosCore/Update/UpdateNoticeRules.swift
+0f84d1daf0e0116da385ebbaab1c9ee9cb697ce7 iosApp/Packages/InLoveIosCore/Sources/InLoveIosCore/Update/UpdateNoticeService.swift
+5001805665adcc750dbc6e06a3b4a625d7cfc9f0 iosApp/Packages/InLoveIosCore/Sources/InLoveIosCore/Update/VersionText.swift
+7706c62001c8f51f1063511d8e7e19c46713d0d5 iosApp/Packages/InLoveIosCore/Tests/InLoveIosCoreTests/AppLockTests.swift
+38721fe4de64e5ae127ae1cb5509844fc9d8e151 iosApp/Packages/InLoveIosCore/Tests/InLoveIosCoreTests/ByokGeminiTests.swift
+c123e8f96949ea95c38fd24aaa449fc0058c9ffd iosApp/Packages/InLoveIosCore/Tests/InLoveIosCoreTests/LoveCatalogTests.swift
+d2a69252d73cc059afac3468a095f4bd1fe08f32 iosApp/Packages/InLoveIosCore/Tests/InLoveIosCoreTests/ReminderPlannerTests.swift
+97858b76bf780f933c1573479fded8f01f2d2442 iosApp/Packages/InLoveIosCore/Tests/InLoveIosCoreTests/RemoteSyncAndAdPolicyTests.swift
+8d7c11eb10a45eaa256d57ba933d17a75a6d8ef6 iosApp/Packages/InLoveIosCore/Tests/InLoveIosCoreTests/UpdateNoticeServiceTests.swift
+f42b0df5ada6c3a4fa02aea5bbf758c7c646862e iosApp/Packages/InLoveIosCore/Tests/InLoveIosCoreTests/UpdateNoticeTests.swift
+f082e030348a950beb2e2bb910d0015182a33adf iosApp/project.yml
+38742e955735677c396ea04fd4513dbee342b131 scripts/catalog/build-seed-catalog.mjs
+19f0b94c4f8964dccde04529fb4b2ba2dd543556 scripts/catalog/data/coupleItems.mjs
+dd96d86e30ba8c38fbbb66fcfd6fd429887e6179 scripts/catalog/data/diningAndOutings.mjs
+7167c057728877f8244f21b313a95bb95843e3ed scripts/catalog/data/giftCombos.mjs
+4938e2162f3d833b6d12f7ef37a63786f322932f scripts/catalog/data/milestones.mjs
+f6f05e3be4a5a7f5b16e8859dae0de86eca5d270 scripts/catalog/data/taxonomy.mjs
+6cb40acfe96c2fdca707e17243c200549e4a8dec scripts/catalog/validate-catalog.mjs
+3fca787284a9506b778bd51d8c097bc9bc43c63e scripts/qa/check-server-isolation.mjs
+0c51cc1db9a3a29cf6dc8bc72769f024f2aa6ae5 scripts/qa/test/check-server-isolation.test.mjs
+1f02599bd843ff64d946885125bef9bb9de9a9e9 scripts/qa/test/validate-catalog.test.mjs
+357ba15eb92b2ef47b221f46d3a3f824c4845b5d server/.env.example
+830fb594ca2970a827555c28a253b097367e08d8 server/next-env.d.ts
+2e43e2de1f6d5e05e31d62fb269009042e51beae server/next.config.ts
+643f4700b4b1692d77ad6e50c2c5552d84427e8b server/package-lock.json
+3643bdedfb5245afcd81c3f2399bca3faa1f6c8d server/package.json
+a34a3d560dc9b4387f995bc4692208c8a1f2381f server/postcss.config.mjs
+b025e09bd75de6690f661a14cae83b3ba5c9c212 server/scripts/export-standalone-repo.mjs
+7743e71724de1b7e587d0c958f16a290c01c946d server/scripts/generate-entitlement-keys.mjs
+15abb085f339a4337d3eef4586ec414971fd9158 server/src/app/admin/page.tsx
+92faad8da0314981f6f223d854b819c050bfd755 server/src/app/api/admin/abuse-alerts/[id]/route.ts
+72079f53db027980365c2524e6ece69e8eaf179b server/src/app/api/admin/abuse-alerts/route.ts
+663cc075b2c532b642b494d0cd80b737be96d552 server/src/app/api/admin/analytics/ads-log/route.ts
+4f3e7a23c460032450437bd6bb486bdd4ef76fc2 server/src/app/api/admin/analytics/route.ts
+46361497ff51169b84dc9bb05b35d32c51152a4b server/src/app/api/admin/config/route.ts
+cec22b43e463ee0ce88cc23edd7a03213dc939e5 server/src/app/api/admin/couples/[id]/disconnect/route.ts
+0e53df0953043b0c47ee31c52aa9ff16e7db77c1 server/src/app/api/admin/couples/route.ts
+7956ce404167edcbc1557b3dfd669787979b52ea server/src/app/api/admin/gifts/route.ts
+2b1fc8c7d3345f7545a0fad096c01727eeea37cc server/src/app/api/admin/holidays/route.ts
+9f9889e787c7924206c9ccb97ccac78d491553fb server/src/app/api/admin/notifications/route.ts
+caf450dafdf69877164286bb170a4492b9caa0c9 server/src/app/api/admin/notifications/send/route.ts
+22d66adc5ce0d20942e239e78f201f7185f68fbb server/src/app/api/admin/overview/route.ts
+68fca131e7c1154f9abf38db3ef0f3eaa989b732 server/src/app/api/admin/revenue/route.ts
+1baab7b5dd9657fe9c7b93a043a96ac4288f99c7 server/src/app/api/admin/users/[uid]/route.ts
+55be4d408be7c319bf676fd1c7b841e46a359072 server/src/app/api/admin/users/route.ts
+8e4d3b2c725fbf50d5d50f2cb76170314eee045e server/src/app/api/cron/daily-love-reminders/route.ts
+593b9055d550e1801a057c5f58992e6345abf404 server/src/app/api/v1/couple/accept/route.ts
+ebe74fec84017309a5c82ce07ad663e4007778e6 server/src/app/api/v1/couple/code/route.ts
+80e7d233e4b8b3ad09df70a1bf3db6dbe68cc868 server/src/app/api/v1/couple/disconnect/route.ts
+478695ce8346668475777d5c3253295c1f146b1b server/src/app/api/v1/couple/invite/route.ts
+9b80c81f48a49d7d607d7537ddd5bd7d123e60c9 server/src/app/api/v1/couple/sync/route.ts
+3579b17a5f1e49cba373e760fa9d605e3b40e3a0 server/src/app/api/v1/device/register/route.ts
+bfe8d3195587032586d9c5e900f6de6ce8c61424 server/src/app/api/v1/entitlements/claim/route.ts
+0a65bb0a5578f8077a0a689fd347c9d173ad70ce server/src/app/api/v1/entitlements/restore/route.ts
+b9c62599e2e0dc330a500d573c21f32ccf100c68 server/src/app/api/v1/entitlements/status/route.ts
+eed92c5125b4125eea49ed3411b7cc638bbcfd7c server/src/app/api/v1/health/route.ts
+45a9fcde60ef1c87187150e24526ae2c9cdc89c5 server/src/app/api/v1/sync/bootstrap/route.ts
+80664d37c367a04a8422487bbecaaea2b786cab6 server/src/app/api/v1/telemetry/ad-event/route.ts
+9c9b493c53fec18777567ebd19aebd76257ee24f server/src/app/api/webhooks/apple-assn/route.ts
+fe038b9fb7bb5bbd69ff5bb085c15ea35e7542ba server/src/app/api/webhooks/google-play/route.ts
+563ce9720dc0cbf0b431e1e9be8353fd521a5f55 server/src/app/delete-account/page.tsx
+18a80dcfc5748b3e3388c318dec5a59fb1695911 server/src/app/globals.css
+e8540471634e41b97a3738cf42a2fdf80edce652 server/src/app/layout.tsx
+e2e21decd4e6b99d62eea145864f2b92419f9f5a server/src/app/page.tsx
+e552ed88811aa610c09da08e74808bc2e601d555 server/src/app/privacy/page.tsx
+80f093495a2ba5a8bb1eea06bfab474d37f6c631 server/src/app/terms/page.tsx
+3865e0f4fe443d003791e8dba2facb4604a0899d server/src/components/admin/AdminAnalyticsTab.tsx
+567edb03a3fc3473d89e91fad02054303a477fda server/src/components/admin/AdminAuthPanel.tsx
+bfe0e9e923ddffcc30b8d991d6b0c5afbc8549c5 server/src/components/admin/AdminCharts.tsx
+7e05a0c64f11b14e63daa6d324ddc14e336f8717 server/src/components/admin/AdminContentTabs.tsx
+0d5206363767dc3dd0ec1336a4760eccc07b9f00 server/src/components/admin/AdminCouplesAndRevenueTab.tsx
+73a4e52956b3502e86d83b4369b5698fa3c0428a server/src/components/admin/AdminOpsTabs.tsx
+317f2bc2c1c1d901018f0fb1a4a42c5d9ca90497 server/src/components/admin/AdminUserDetailModal.tsx
+98d6e93f90d10ea702b0d11a599b6e2dc98af072 server/src/components/admin/AdminUsersTab.tsx
+936b2a741f8a1d7bac3b2bd8ff0f656ac8536dca server/src/components/admin/adminTypes.ts
+ee97734e952f3f719daa4c06ad00f5e2878e9aa2 server/src/lib/adminAnalytics.ts
+e24f013fd59f73c824db528f67a1e0341cba62cf server/src/lib/authGuard.ts
+02fe90af4019b357bfa2a2dc2da407d54602352a server/src/lib/catalogSerializer.ts
+17244f7ddab8010d2de34247434ff53b016f8a90 server/src/lib/configVersion.ts
+703fc64349551740e331074ce4c31bc1102dd107 server/src/lib/csvExport.ts
+cb98c40207c70898639a5aa77bca21b1dd68adca server/src/lib/duolingoReminderEngine.ts
+75f2ca372deed311042b046afc2cac40c0c47d7f server/src/lib/entitlementAntiAbuse.ts
+5537964fc03a0864b8c1dff3a86aba9640fa694d server/src/lib/entitlementService.ts
+32f639b97189474b941f07ccaa7d494cdf8531e4 server/src/lib/env.ts
+ac79cfe31b1456754e870c881e99d9bd629d2727 server/src/lib/firebaseAdmin.ts
+4219dfc097a312c20b3542455fe8b4c6e0a6e34a server/src/lib/storeVerifiers.ts
+54afa0cd6cf4a702abb5433c088ed7cbc27b327e server/src/lib/supabaseAdmin.ts
+22623f7339a5dfb243e444f3a5b0760257b50ad1 server/supabase/migrations/001_inlove_schema.sql
+8133181a9fe2f3aee35416582fb52d966ab8ce88 server/supabase/migrations/002_admin_analytics_and_user_controls.sql
+eb931437fd26fb0355f066f089b706cebe8727fd server/test/adminAnalytics.test.mjs
+a8651beb32efa8f2db8967d141127f549926dc66 server/test/authAndCatalog.test.mjs
+625379fa69f8aee760873c0e1fb5ebcc12c93402 server/test/csvExport.test.mjs
+c36f7dad9b768df59ea431c304ea5e661f97791a server/test/duolingoReminderEngine.test.mjs
+0b1fe11b56e63ab4dd6fce3f272e5fd849935c8c server/test/entitlementAntiAbuse.test.mjs
+b1b5eab392be587919c58c2fb0bc46d8f9b346c8 server/tsconfig.json
+7ee360ad6c8234267f5baa88e030d33b6fc98731 server/tsconfig.tsbuildinfo
+11099fda78d5985d3dc1df36bd58701e331a6905 server/vercel.json
+ae2bb0e299b750d08c0b88b064f167092e98856c shared/src/commonMain/kotlin/com/example/shared/ai/ByokGeminiModels.kt
+94c8f1071477b12896f5593da2e872c8c7a8c81d shared/src/commonMain/kotlin/com/example/shared/ai/GeminiRestWireCodec.kt
+193f4249778c38909c9b4bed2c1c66d323dbc904 shared/src/commonMain/kotlin/com/example/shared/ai/fakes/FakeDirectGeminiGateway.kt
+9692cb5e73cb38a837e82c553ecc608e45f83991 shared/src/commonMain/kotlin/com/example/shared/calendar/CareerDayCatalog.kt
+bf209b19a38713c9204583bc82a73cd4a9095743 shared/src/commonMain/kotlin/com/example/shared/catalog/LoveCatalogMerger.kt
+0bd09cf9b4f73edd354437db7883997cc9bb10d9 shared/src/commonMain/kotlin/com/example/shared/catalog/LoveCatalogModels.kt
+da74ccf68df3bdad71b94ddbe6fc5c607e598d1d shared/src/commonMain/kotlin/com/example/shared/catalog/LoveCatalogRecommendationEngine.kt
+ca7ccfc6df7f7bb9293c1ed48babd127a0708cff shared/src/commonMain/kotlin/com/example/shared/catalog/LoveCatalogStore.kt
+de52db35372f7e4a5a1af781751616d12cb2cf23 shared/src/commonMain/kotlin/com/example/shared/catalog/fakes/FakeLoveCatalogStore.kt
+fc0c6a18267ddb395c0f8d5f4bfb6b2e2b46874a shared/src/commonMain/kotlin/com/example/shared/monetization/RemoteAdPolicy.kt
+f010095d093e67a0b0d45143c6503ff73d908325 shared/src/commonMain/kotlin/com/example/shared/sync/RemoteSyncModels.kt
+f090c11d368674ee1c5f48ca543f77250e74c4d3 shared/src/commonMain/kotlin/com/example/shared/sync/fakes/FakeRemoteSyncGateway.kt
+6cc9dc62ee2564223e0d1e8958c0b095b9bb7341 shared/src/commonMain/kotlin/com/example/shared/sync/fakes/FakeRemoteSyncStore.kt
+88deb4f44184a1134a267f771e5e74a8c3790967 shared/src/commonMain/kotlin/com/example/shared/update/UpdateNoticeRules.kt
+282068e066c2f20c63afebbb420e968382776e5b shared/src/commonTest/kotlin/com/example/shared/ai/GeminiRestWireCodecTest.kt
+6ddb1c267acf434a0952cb8b7c853add04994034 shared/src/commonTest/kotlin/com/example/shared/calendar/CareerDayCatalogTest.kt
+02d255264c903c41921505751dcddd9eb29b7ba2 shared/src/commonTest/kotlin/com/example/shared/catalog/LoveCatalogTest.kt
+138c2a0a1b9b66d902df89edbb8c71527329cb3d shared/src/commonTest/kotlin/com/example/shared/dossier/PartnerDossierOccupationTest.kt
+77a19e071d753ea92360664d5d298cefe555805a shared/src/commonTest/kotlin/com/example/shared/monetization/RemoteAdPolicyTest.kt
+d60667f32a82ef3cca775efef9173bb7cac5bc6b shared/src/commonTest/kotlin/com/example/shared/sync/RemoteSyncModelsTest.kt
+09bb48375bd0f25b448da2e6ba81d65770580863 shared/src/commonTest/kotlin/com/example/shared/update/UpdateNoticeRulesTest.kt
+733035d07e6a02e21b860fff002b175e7012f985 shared/src/iosMain/kotlin/com/example/ios/IosCatalogAndByokFacade.kt
+e300a5033fc1bfc1f8c32316dca081307a096250 shared/src/iosMain/kotlin/com/example/ios/IosRemoteSyncFacade.kt

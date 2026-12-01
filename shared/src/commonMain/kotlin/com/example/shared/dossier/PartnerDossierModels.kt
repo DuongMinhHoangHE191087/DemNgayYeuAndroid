@@ -68,6 +68,7 @@ data class PartnerDossier(
     val giftHistory: List<GivenGiftRecord> = emptyList(),
     val budgetMaxVnd: Long = 0L,
     val occasionRegion: String = "VN",
+    val occupation: String = "",
     val updatedAtEpochMs: Long = 0L,
 )
 

@@ -54,3 +54,12 @@ DerivedData/
 *.xcworkspace/xcuserdata/
 iosApp/Config/Secrets.xcconfig
 *.bundle
+
+# Standalone Vercel server (never bundled in APK/IPA, never commit secrets/artifacts)
+server/.env
+server/.env.local
+server/.env.*.local
+server/.next/
+server/.vercel/
+server/node_modules/
+server/out/

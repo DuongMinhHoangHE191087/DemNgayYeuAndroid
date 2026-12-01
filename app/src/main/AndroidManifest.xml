@@ -75,6 +75,34 @@
                 <action android:name="com.example.inlove.ACTION_SNOOZE" />
             </intent-filter>
         </receiver>
+        <receiver
+            android:name=".widget.CoupleWidgetProvider"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/couple_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.CoupleBoardWidgetProvider"
+            android:exported="false"
+            android:label="@string/couple_board_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/couple_board_widget_info" />
+        </receiver>
+        <service
+            android:name=".push.InLoveMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
         <!-- WorkManager khởi tạo theo yêu cầu qua InLoveApplication (Configuration.Provider) -->
         <provider
             android:name="androidx.startup.InitializationProvider"

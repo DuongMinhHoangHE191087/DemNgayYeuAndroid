@@ -34,8 +34,8 @@ android {
     applicationId = "com.aistudio.inlove.kmrv"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0.0"
+    versionCode = 3
+    versionName = "1.1.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -45,6 +45,8 @@ android {
 
     // Owner-controlled HTTPS site hosting /privacy, /terms and /delete-account (see docs/release/PLAY_RELEASE_CHECKLIST.md)
     buildConfigField("String", "LEGAL_BASE_URL", "\"${getEnv("LEGAL_BASE_URL", "https://inloveapp.com")}\"")
+    buildConfigField("String", "INLOVE_API_BASE_URL", "\"${getEnv("INLOVE_API_BASE_URL", "")}\"")
+    buildConfigField("String", "ENTITLEMENT_VERIFY_PUBLIC_KEY", "\"${getEnv("ENTITLEMENT_VERIFY_PUBLIC_KEY", "")}\"")
   }
 
   packaging {
@@ -162,7 +164,23 @@ secrets {
       "SEED_TESTER_PARTNER_PASSWORD",
       "SEED_TESTER_VIP_PASSWORD",
       "SEED_TESTER_FREE_PASSWORD",
-      "SEED_ADMIN_PASSWORD"
+      "SEED_ADMIN_PASSWORD",
+      // Explicit buildConfigField("String", ...) above handles quoting; prevent Secrets Plugin from generating unquoted empty literals
+      "INLOVE_API_BASE_URL",
+      "ENTITLEMENT_VERIFY_PUBLIC_KEY",
+      // Server-only secrets (Vercel + Supabase + Store Server APIs): NEVER expose in APK BuildConfig
+      "SUPABASE_URL",
+      "SUPABASE_ANON_KEY",
+      "SUPABASE_SERVICE_ROLE_KEY",
+      "FIREBASE_CLIENT_EMAIL",
+      "FIREBASE_PRIVATE_KEY",
+      "ADMIN_ALLOWLIST_EMAILS",
+      "CRON_SECRET",
+      "ENTITLEMENT_SIGNING_PRIVATE_KEY_PEM",
+      "ENTITLEMENT_SIGNING_KEY_ID",
+      "GOOGLE_PLAY_SERVICE_ACCOUNT_JSON",
+      "GOOGLE_RTDN_VERIFICATION_TOKEN",
+      "APPLE_IAP_PRIVATE_KEY_P8"
     )
   )
 }
@@ -179,6 +197,7 @@ dependencies {
   implementation(platform(libs.firebase.bom))
   // implementation(libs.accompanist.permissions)
   implementation(libs.androidx.activity.compose)
+  implementation(libs.androidx.biometric)
   // implementation(libs.androidx.camera.camera2)
   // implementation(libs.androidx.camera.core)
   // implementation(libs.androidx.camera.lifecycle)
@@ -212,6 +231,7 @@ dependencies {
   implementation(libs.firebase.auth)
   implementation(libs.firebase.appcheck.playintegrity)
   implementation(libs.firebase.appcheck.recaptcha)
+  implementation(libs.firebase.messaging)
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.kotlinx.coroutines.core)
   implementation(libs.kotlinx.datetime)
@@ -234,6 +254,7 @@ dependencies {
 
   // Google Play Billing Client KTX — Subscriptions & In-App Purchases (version: libs.versions.toml `billingKtx`)
   implementation(libs.google.play.billing.ktx)
+  implementation(libs.play.app.update)
 
   // WorkManager — offline sync outbox (data-sync-and-real-pairing plan, Task 6)
   implementation(libs.androidx.work.runtime.ktx)

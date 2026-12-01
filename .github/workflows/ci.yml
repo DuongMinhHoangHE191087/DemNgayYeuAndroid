@@ -40,6 +40,27 @@ jobs:
       - name: Verify Kotlin-Swift iOS bridge rules
         run: bash scripts/kmp/check-ios-bridge.sh
 
+  firestore-rules:
+    name: Firestore Rules (emulator)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: actions/setup-node@v4.2.0
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: 'scripts/package-lock.json'
+      - uses: actions/setup-java@v4.7.0
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - name: Install rules-test dependencies
+        run: npm ci --prefix scripts
+      - name: Run Firestore rules emulator tests
+        run: npm run test:rules
+        working-directory: scripts
+
   android-and-shared:
     name: Android & KMP Shared Tests
     runs-on: ubuntu-24.04

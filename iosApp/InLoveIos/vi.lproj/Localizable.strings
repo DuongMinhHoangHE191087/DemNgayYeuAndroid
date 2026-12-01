@@ -1,0 +1,74 @@
+/* InLove iOS Vietnamese Localization */
+"app.name" = "InLove: Kỷ Niệm Đôi";
+"tab.home" = "Trang Chủ";
+"tab.calendar" = "Lịch";
+"tab.gifts" = "Gợi Ý Quà";
+"tab.memories" = "Kỷ Niệm";
+"tab.settings" = "Cài Đặt";
+
+"home.days_in_love" = "ngày yêu nhau";
+"home.upcoming_anniversary" = "KỶ NIỆM SẮP TỚI";
+"home.days_remaining" = "Còn %d ngày";
+"home.gift_ideas" = "Gợi Ý Quà Tặng";
+"home.anniversary_calendar" = "Lịch Kỷ Niệm";
+
+"pairing.title" = "Ghép Đôi Trực Tuyến";
+"pairing.subtitle" = "Kết nối với người ấy để đồng bộ ngày yêu và cột mốc kỷ niệm";
+"pairing.my_code" = "Mã Kết Nối Của Bạn";
+"pairing.enter_code" = "Nhập Mã Của Người Ấy";
+"pairing.send_request" = "Gửi Lời Mời Kết Nối";
+"pairing.connected" = "Đã Kết Đôi";
+"pairing.disconnect" = "Hủy Kết Đôi";
+
+"sync.offline_ready" = "Lưu sẵn trên máy khi mất mạng; tự đồng bộ khi có Internet";
+"sync.up_to_date" = "Dữ liệu của hai bạn đã được đồng bộ";
+"sync.pending_count" = "Đang chờ đồng bộ %d thay đổi khi có mạng";
+
+"gifts.title" = "Gợi Ý Quà Tặng";
+"gifts.dossier_title" = "Hồ Sơ Người Thương";
+"gifts.allergy_safe" = "Đã lọc dị ứng an toàn";
+
+"paywall.title" = "InLove Pro";
+"paywall.subtitle" = "Không gian riêng không quảng cáo cùng nhắc hẹn & gợi ý quà thông minh";
+"paywall.restore" = "Khôi phục gói mua";
+"paywall.ad_free_note" = "Trải nghiệm không quảng cáo với gói InLove Pro";
+
+"settings.title" = "Cài Đặt";
+"settings.language" = "Ngôn Ngữ Ứng Dụng";
+"settings.reminders" = "Nhắc Hẹn Hằng Ngày & Cột Mốc";
+"settings.privacy_policy" = "Chính Sách Quyền Riêng Tư";
+"settings.terms" = "Điều Khoản Sử Dụng";
+"settings.delete_account" = "Yêu Cầu Xóa Tài Khoản & Dữ Liệu";
+
+/* Couple board */
+"board.title" = "Bảng Đen Đôi";
+"board.send" = "Gửi";
+"board.sending" = "Đang gửi…";
+"board.undo" = "Hoàn tác";
+"board.redo" = "Làm lại";
+"board.pen" = "Bút";
+"board.eraser" = "Tẩy";
+"board.text" = "Chữ";
+"board.icon" = "Biểu tượng";
+"board.move" = "Di chuyển";
+"board.frame" = "Khung";
+"board.background" = "Nền";
+"board.text_hint" = "Viết vài lời thương…";
+"board.keepsake" = "Lưu kỷ niệm";
+"board.keepsake_saved" = "Đã lưu vào kỷ niệm";
+"board.keepsake_empty" = "Bảng đang trống, chưa có gì để lưu";
+"board.keepsake_failed" = "Chưa lưu được, thử lại sau nhé";
+"board.pro_only" = "Dành cho Pro";
+"board.empty" = "Bảng đang trống. Viết điều gì đó cho người ấy nhé!";
+"board.expiry_note" = "Nội dung tự biến mất sau 24 giờ";
+"board.partner_reacted" = "Người ấy đã thả %@";
+"board.queued" = "Chưa có mạng, bảng sẽ tự gửi khi có kết nối";
+"board.send_failed" = "Chưa gửi được, thử lại nhé";
+"board.full" = "Bảng đã đầy, hãy tẩy bớt trước khi thêm";
+"board.not_paired" = "Ghép đôi online để dùng Bảng Đen";
+"board.open" = "Mở bảng đen";
+"board.close" = "Đóng";
+"board.ok" = "Xong";
+"board.add" = "Thêm";
+"BOARD_PUSH_BODY" = "Người ấy vừa viết lên bảng đen";
+"BOARD_REACTION_PUSH" = "Người ấy vừa thả cảm xúc lên bảng đen";

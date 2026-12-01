@@ -70,7 +70,8 @@ class AuthRepository(
   private val vault: com.example.data.db.AccountDataVault? = null,
   private val facebook: com.example.data.auth.FacebookAuthGateway = com.example.data.auth.FirebaseFacebookGateway(),
   // Test truyền bản giả để kiểm thứ tự xoá (AccountDeletionOrderTest) và không đụng Firebase.
-  private val remoteCleanup: RemoteAccountCleanup = FirebaseRemoteAccountCleanup()
+  private val remoteCleanup: RemoteAccountCleanup = FirebaseRemoteAccountCleanup(),
+  private val dossierFiles: com.example.data.dossier.LocalJsonPartnerDossierRepository? = null
 ) {
   private val mediaFilesDir: java.io.File = context.filesDir
   private val prefs: SharedPreferences =
@@ -604,10 +605,9 @@ class AuthRepository(
       .putString(KEY_SAVED_EMAIL, email)
       .apply()
 
-    // Đăng ký từ chế độ khách: người dùng chọn giữ dữ liệu khách cho tài khoản mới (mặc định) hoặc bắt đầu mới.
-    // Bắt đầu mới: enterScope cất dữ liệu khách vào ngăn của khách, tài khoản mới trống, không gán ngầm.
+    // Đăng ký từ chế độ khách: người dùng chọn giữ dữ liệu khách (mặc định) hoặc bắt đầu mới (enterScope cất dữ liệu khách, tài khoản mới trống).
     if (keepGuestData && vault != null && vault.currentScope == com.example.data.db.AccountDataVault.GUEST) {
-      vault.adoptCurrentInto(com.example.data.db.AccountDataVault.scopeOf(email))
+      val t = com.example.data.db.AccountDataVault.scopeOf(email); dossierFiles?.adoptWithGuestDossier(t, { vault.currentScope == t }) { vault.adoptCurrentInto(t) } ?: vault.adoptCurrentInto(t)
     } else {
       enterScope(email)
     }
@@ -873,7 +873,7 @@ class AuthRepository(
       UnlockResult.Error(e.reason)
     }
   }
-
+  suspend fun unlockWithDeviceAuth(): UnlockResult = lockedAccount()?.let { dao.insertSecurityLog(SecurityAuditLogEntity(accountEmail = it.email, action = "UNLOCK_DEVICE", detail = "Mở khóa bằng khóa thiết bị")); unlockSucceeded(it); UnlockResult.Success } ?: UnlockResult.NoSession
   val isFacebookLinked: Boolean get() = facebook.isLinked()
 
   /** Accounts created through Facebook have no password the user knows. */

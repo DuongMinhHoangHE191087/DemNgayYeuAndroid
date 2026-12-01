@@ -71,7 +71,9 @@ fun AiGiftConciergeSection(
   onSaveGiftReminder: (RichGiftRecommendation) -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  val isByok = adviceBundle?.source == com.example.shared.ai.AdviceSource.BYOK_DIRECT_GEMINI
   val quotaBadge = when {
+    isByok -> if (isEnglish) "Personal Gemini (Unlimited)" else "Gemini cá nhân (Không giới hạn)"
     isVip -> "Pro · $remainingAllowance/${ProTierCatalog.VIP_AI_GENERATIONS_PER_MONTH}"
     remainingAllowance > 0 -> if (isEnglish) "$remainingAllowance free left" else "Còn $remainingAllowance lượt miễn phí"
     else -> if (isEnglish) "Free quota used" else "Đã dùng hết lượt miễn phí"
@@ -90,9 +92,9 @@ fun AiGiftConciergeSection(
       trailing = {
         InLoveStatusPill(
           text = quotaBadge,
-          containerColor = if (isVip) InLoveColors.SuccessBg else InLoveColors.RoseTint,
-          contentColor = if (isVip) InLoveColors.SuccessText else InLoveColors.RoseHighlight,
-          borderColor = if (isVip) InLoveColors.SuccessBorder else CardBorder
+          containerColor = if (isByok || isVip) InLoveColors.SuccessBg else InLoveColors.RoseTint,
+          contentColor = if (isByok || isVip) InLoveColors.SuccessText else InLoveColors.RoseHighlight,
+          borderColor = if (isByok || isVip) InLoveColors.SuccessBorder else CardBorder
         )
       }
     )

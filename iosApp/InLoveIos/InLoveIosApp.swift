@@ -3,12 +3,14 @@ import SwiftUI
 
 @main
 struct InLoveIosApp: App {
+    @UIApplicationDelegateAdaptor(BoardAppDelegate.self) private var appDelegate
     @StateObject private var env = AppEnvironment()
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
             MainTabRootView()
+                .modifier(InLoveLifecycleHooks())
                 .environmentObject(env)
                 .preferredColorScheme(.light)
                 .task {
@@ -73,6 +75,10 @@ private struct MainTabRootView: View {
         }
         .sheet(isPresented: $env.showGuideSheet) {
             InLoveGuideSheet()
+                .environmentObject(env)
+        }
+        .sheet(isPresented: $env.showBoard) {
+            CoupleBoardView(relIdProvider: { env.boardRelId })
                 .environmentObject(env)
         }
         .overlay(alignment: .top) {

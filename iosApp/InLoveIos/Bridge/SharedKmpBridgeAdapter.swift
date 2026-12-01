@@ -21,6 +21,8 @@ public final class SharedKmpBridgeAdapter: Sendable {
     private let kmpWidgetCodec = IosWidgetSnapshotCodec()
     private let kmpOnlineSync = IosOnlineSyncFacade()
     private let kmpGuide = IosGuideFacade()
+    private let kmpCatalog = IosLoveCatalogFacade()
+    private let kmpByok = IosByokGeminiCodecFacade()
     #endif
 
     public init() {}
@@ -225,5 +227,21 @@ public final class SharedKmpBridgeAdapter: Sendable {
         }
         #endif
         return InLoveGuideCatalog.chapters
+    }
+
+    public func defaultGeminiModelId() -> String {
+        #if canImport(Shared)
+        return kmpByok.defaultModelId()
+        #else
+        return GeminiModelCatalog.defaultModelId
+        #endif
+    }
+
+    public func maskGeminiApiKey(_ raw: String) -> String {
+        #if canImport(Shared)
+        return kmpByok.maskApiKey(rawKey: raw)
+        #else
+        return GeminiModelCatalog.maskApiKey(raw)
+        #endif
     }
 }

@@ -231,6 +231,10 @@ interface InLoveDao {
   @Update
   suspend fun updateAnniversaryDate(item: AnniversaryDateEntity)
 
+  /** Title-only write for a live CAREER row: leaves notificationEnabled alone so a concurrent mute is not undone. */
+  @Query("UPDATE anniversary_dates SET title = :title, updatedAt = :updatedAt WHERE id = :id AND type = 'CAREER' AND deleted = 0")
+  suspend fun updateCareerTitle(id: Long, title: String, updatedAt: Long): Int
+
   // Soft delete, not DELETE FROM: see softDeleteSharedMemoryById for why.
   @Query("UPDATE anniversary_dates SET deleted = 1, updatedAt = :deletedAt WHERE id = :id")
   suspend fun softDeleteAnniversaryDateById(id: Long, deletedAt: Long)

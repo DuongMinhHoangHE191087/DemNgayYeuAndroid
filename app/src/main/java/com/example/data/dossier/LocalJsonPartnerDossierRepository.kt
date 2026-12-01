@@ -11,6 +11,7 @@ import com.example.shared.dossier.SecretHintNote
 import com.example.shared.dossier.effectiveLikesCsv
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -154,6 +155,39 @@ class LocalJsonPartnerDossierRepository(
             return _dossier.value
         }
         return loadLocked(activeScope)
+    }
+
+    /** Copies the guest dossier file to [toScope] when the guest has one and the target does not. True if copied. */
+    suspend fun copyGuestDossierIfMissing(toScope: String): Boolean = mutex.withLock {
+        withContext(ioDispatcher) {
+            val from = fileForScope(normalizeScope(AccountDataVault.GUEST))
+            val to = fileForScope(normalizeScope(toScope))
+            if (!from.isFile || to.exists()) return@withContext false
+            writeAtomicFile(to, from.readText(Charsets.UTF_8))
+            true
+        }
+    }
+
+    /** Deletes [scope]'s dossier file (rollback of [copyGuestDossierIfMissing]); the guest file is never touched here. */
+    suspend fun discardDossierFile(scope: String): Unit = mutex.withLock {
+        withContext(ioDispatcher) {
+            fileForScope(normalizeScope(scope)).delete()
+            Unit
+        }
+    }
+
+    /**
+     * Registration adoption: copy the guest dossier, run [adopt], and undo the copy if [adopt] threw before
+     * [isCommitted] became true (the account only owns the copy once the scope flip committed).
+     */
+    suspend fun adoptWithGuestDossier(target: String, isCommitted: () -> Boolean, adopt: suspend () -> Unit) {
+        val copied = copyGuestDossierIfMissing(target)
+        try {
+            adopt()
+        } catch (e: Throwable) {
+            if (copied && !isCommitted()) withContext(NonCancellable) { discardDossierFile(target) }
+            throw e
+        }
     }
 
     private suspend fun loadLocked(scopeId: String): PartnerDossier {

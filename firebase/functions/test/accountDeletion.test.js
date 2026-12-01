@@ -30,12 +30,14 @@ test('relationships_terminatedWithAccountDeletedReason', async () => {
   await db.collection('relationships').doc('b').set({ partnerBId: UID, status: 'ACTIVE' });
   await db.collection('relationships').doc('c').set({ user1: UID, status: 'ACTIVE' });
   await db.collection('relationships').doc('d').set({ user2: UID, status: 'ACTIVE' });
+  await db.collection('relationships').doc('e').set({ user1Uid: UID, status: 'ACTIVE' });
+  await db.collection('relationships').doc('f').set({ user2Uid: UID, status: 'ACTIVE' });
   await db.collection('relationships').doc('done').set({ partnerAId: UID, status: 'TERMINATED', terminatedReason: 'BREAKUP', updatedAt: 1 });
   await db.collection('relationships').doc('other').set({ partnerAId: 'x', partnerBId: 'y', status: 'ACTIVE' });
 
   await run(db);
 
-  for (const id of ['a', 'b', 'c', 'd']) {
+  for (const id of ['a', 'b', 'c', 'd', 'e', 'f']) {
     assert.deepEqual(db.read(`relationships/${id}`).status, 'TERMINATED', id);
     assert.equal(db.read(`relationships/${id}`).terminatedReason, 'ACCOUNT_DELETED', id);
     assert.equal(db.read(`relationships/${id}`).updatedAt, NOW, id);
@@ -312,4 +314,68 @@ test('requestAccountDeletion_writesPendingOnlyAfterRecentLogin', async () => {
   // Đăng nhập gần đây: ghi pending kiểu merge (giữ trường cũ, xoá lastError) để kích hoạt lại trigger.
   assert.deepEqual(await requestAccountDeletion({ db, uid: UID, authTimeSec: NOW / 1000, nowMs: NOW }), { accepted: true });
   assert.deepEqual(db.read(`accountDeletions/${UID}`), { state: 'pending', keep: 1, requestedAt: NOW, lastError: null });
+});
+
+test('boardAndPushTokens_wholeBoardRemoved_keepsakesByOwnerRemoved_idempotent', async () => {
+  const db = createFakeFirestore();
+  const rel = db.collection('relationships').doc('r');
+  await rel.set({ partnerAId: UID, partnerBId: 'p', status: 'ACTIVE' });
+  await rel.collection('board').doc('current').set({
+    elements: { e1: { by: UID, at: 1 }, e2: { by: 'p', at: 2 } },
+    reactions: { [UID]: { at: 3 }, p: { at: 4 } },
+  });
+  await rel.collection('board').doc('meta').set({ prov: { e1: { by: UID, at: 1, pro: '[]' } } });
+  await rel.collection('boardKeepsakes').doc('mine').set({ savedBy: UID });
+  await rel.collection('boardKeepsakes').doc('theirs').set({ savedBy: 'p' });
+  await db.collection('users').doc(UID).set({ name: 'a' });
+  await db.collection('users').doc(UID).collection('pushTokens').doc('t1').set({ token: 'x' });
+  await db.collection('users').doc('p').collection('pushTokens').doc('t2').set({ token: 'y' });
+
+  const check = () => {
+    assert.equal(db.read('relationships/r').status, 'TERMINATED');
+    // Cả hai bên mất quyền vào bảng khi ngắt liên kết nên xoá hẳn current + meta.
+    assert.equal(db.read('relationships/r/board/current'), undefined);
+    assert.equal(db.read('relationships/r/board/meta'), undefined);
+    assert.equal(db.read('relationships/r/boardKeepsakes/mine'), undefined);
+    assert.deepEqual(db.read('relationships/r/boardKeepsakes/theirs'), { savedBy: 'p' });
+    assert.equal(db.read(`users/${UID}/pushTokens/t1`), undefined);
+    assert.deepEqual(db.read('users/p/pushTokens/t2'), { token: 'y' });
+  };
+  await run(db);
+  check();
+  await run(db); // chạy lại: không lỗi, không đổi gì
+  check();
+});
+
+test('relationshipTerminatedBeforeBoardDocsAreDeleted', async () => {
+  const db = createFakeFirestore();
+  const rel = db.collection('relationships').doc('r');
+  await rel.set({ partnerAId: UID, partnerBId: 'p', status: 'ACTIVE' });
+  await rel.collection('board').doc('current').set({ elements: { e1: { by: 'p', at: 1 } } });
+  await rel.collection('board').doc('meta').set({ prov: {} });
+  // Commit đầu tiên (xoá board) lỗi: cặp phải ĐÃ bị ngắt để ghi chen vào giữa không còn qua được rules.
+  db.failNextCommit(new Error('boom'));
+  await assert.rejects(run(db), /boom/);
+  assert.equal(db.read('relationships/r').status, 'TERMINATED');
+  assert.notEqual(db.read('relationships/r/board/current'), undefined);
+  await run(db); // retry hoàn tất việc xoá
+  assert.equal(db.read('relationships/r/board/current'), undefined);
+});
+
+test('missingBoardDocs_isNoOp_andTerminates', async () => {
+  const db = createFakeFirestore();
+  await db.collection('relationships').doc('r').set({ partnerAId: UID, status: 'ACTIVE' });
+  await run(db);
+  assert.equal(db.read('relationships/r/board/current'), undefined);
+  assert.equal(db.read('relationships/r').status, 'TERMINATED');
+});
+
+test('boardContent_removedForRelationshipWithOnlyUser1UidUser2Uid', async () => {
+  const db = createFakeFirestore();
+  const rel = db.collection('relationships').doc('r');
+  await rel.set({ user1Uid: UID, user2Uid: 'p', status: 'ACTIVE' });
+  await rel.collection('board').doc('current').set({ elements: { e1: { by: UID, at: 1 }, e2: { by: 'p', at: 2 } }, reactions: {} });
+  await run(db);
+  assert.equal(db.read('relationships/r/board/current'), undefined);
+  assert.equal(db.read('relationships/r').status, 'TERMINATED');
 });

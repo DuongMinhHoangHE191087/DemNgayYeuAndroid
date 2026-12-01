@@ -204,6 +204,13 @@ struct InLoveWidgetEntryView: View {
 }
 
 @main
+struct InLoveWidgetBundle: WidgetBundle {
+    var body: some Widget {
+        InLoveWidget()
+        InLoveBoardWidget()
+    }
+}
+
 struct InLoveWidget: Widget {
     let kind: String = "InLoveWidget"
 
@@ -211,8 +218,8 @@ struct InLoveWidget: Widget {
         StaticConfiguration(kind: kind, provider: InLoveWidgetProvider()) { entry in
             InLoveWidgetEntryView(entry: entry)
         }
-        .configurationDisplayName("InLove — Đếm Ngày Yêu")
-        .description("Theo dõi số ngày yêu và đếm ngược dịp kỷ niệm sắp tới.")
+        .configurationDisplayName(Locale.preferredLanguages.first?.hasPrefix("vi") == true ? "Ngày bên nhau" : "Days together")
+        .description(Locale.preferredLanguages.first?.hasPrefix("vi") == true ? "Số ngày yêu của hai bạn, ngay trên màn hình chính." : "Your day count, right on your home screen.")
         .supportedFamilies([
             .systemSmall,
             .systemMedium,

@@ -124,7 +124,8 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
           if (day != today.dayOfMonth || month != today.monthValue) continue
           // A one-off date from another year is not today's occurrence.
           if (!ann.isAnnual && year != null && year != today.year) continue
-          val (title, message) = AlarmNotificationScheduler.dayOfTexts(ann.title, ann.dateText, AlarmNotificationScheduler.isEnglish(context))
+          val shownDate = CareerDisplayDate.onOccurrence(ann, today)
+          val (title, message) = AlarmNotificationScheduler.dayOfTexts(ann.title, shownDate, AlarmNotificationScheduler.isEnglish(context))
           showNotification(
             context = context,
             title = title,

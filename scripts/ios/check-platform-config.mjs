@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const GROUP = 'group.com.aistudio.inlove.kmrv';
 const PROTECTION = 'NSFileProtectionCompleteUntilFirstUserAuthentication';
 const REFRESH_ID = 'com.aistudio.inlove.kmrv.refresh';
-const FORBIDDEN_INFO_KEYS = [/^NSLocation/, /^NSMicrophoneUsageDescription$/, /^NSPhotoLibraryAddUsageDescription$/, /^NSFaceIDUsageDescription$/];
+const FORBIDDEN_INFO_KEYS = [/^NSLocation/, /^NSMicrophoneUsageDescription$/, /^NSPhotoLibraryAddUsageDescription$/];
 // Danh sách mã lý do cho phép theo nhóm API (r1). Mã lạ hoặc sai nhóm là FAIL.
 const ALLOWED_REASONS = {
   NSPrivacyAccessedAPICategoryUserDefaults: ['CA92.1', '1C8F.1'],

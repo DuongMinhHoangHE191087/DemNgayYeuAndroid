@@ -5,6 +5,8 @@ public enum AdSuppressionReason: Equatable, Sendable {
     case allowed
     case proEntitlement
     case noConsent
+    case remoteDisabled
+    case rewardedAdFreeActive
     case sacredZone(SacredZone)
     case celebrationDay
     case warmupActive
@@ -19,6 +21,8 @@ public final class IosAdPlacementManager: ObservableObject {
     @Published public private(set) var lastInterstitialEpochMs: Int64 = 0
     @Published public private(set) var hasConsent: Bool
     @Published public private(set) var isCelebrationDay: Bool
+    @Published public private(set) var remoteConfig: RemoteAdPolicyConfig = RemoteAdPolicyConfig()
+    @Published public private(set) var rewardedAdFreeUntilEpochMs: Int64 = 0
 
     public let sessionStartEpochMs: Int64
     private var isPro: Bool
@@ -47,6 +51,16 @@ public final class IosAdPlacementManager: ObservableObject {
         self.isCelebrationDay = active
     }
 
+    public func applyRemoteConfig(_ config: RemoteAdPolicyConfig) {
+        self.remoteConfig = config.clamped()
+    }
+
+    public func grantRewardedAdFree(hours: Int, nowEpochMs: Int64 = Int64(Date().timeIntervalSince1970 * 1000)) {
+        let clampedHours = min(max(hours, 1), 72)
+        let until = nowEpochMs + Int64(clampedHours) * 3_600_000
+        self.rewardedAdFreeUntilEpochMs = max(self.rewardedAdFreeUntilEpochMs, until)
+    }
+
     public func enterSacredZone(_ zone: SacredZone) {
         activeSacredZones.insert(zone)
     }
@@ -59,25 +73,31 @@ public final class IosAdPlacementManager: ObservableObject {
         isCelebrationDay || !activeSacredZones.isEmpty
     }
 
-    public func shouldShowBanner() -> Bool {
+    public func shouldShowBanner(nowEpochMs: Int64 = Int64(Date().timeIntervalSince1970 * 1000)) -> Bool {
         if isPro || !hasConsent || isInSacredZone() { return false }
+        if !remoteConfig.iosAdsEnabled || !remoteConfig.bannerEnabled { return false }
+        if rewardedAdFreeUntilEpochMs > 0 && nowEpochMs < rewardedAdFreeUntilEpochMs { return false }
         return true
     }
 
     public func evaluateInterstitial(nowEpochMs: Int64 = Int64(Date().timeIntervalSince1970 * 1000)) -> AdSuppressionReason {
         if isPro { return .proEntitlement }
         if !hasConsent { return .noConsent }
+        if !remoteConfig.iosAdsEnabled { return .remoteDisabled }
+        if rewardedAdFreeUntilEpochMs > 0 && nowEpochMs < rewardedAdFreeUntilEpochMs {
+            return .rewardedAdFreeActive
+        }
         if isCelebrationDay { return .celebrationDay }
         if let firstZone = activeSacredZones.sorted(by: { $0.rawValue < $1.rawValue }).first {
             return .sacredZone(firstZone)
         }
-        if nowEpochMs - sessionStartEpochMs < MonetizationLimits.warmupMs {
+        if nowEpochMs - sessionStartEpochMs < remoteConfig.sessionWarmupMs {
             return .warmupActive
         }
-        if interstitialsShownThisSession >= MonetizationLimits.maxInterstitialsPerSession {
+        if interstitialsShownThisSession >= remoteConfig.maxInterstitialsPerSession {
             return .sessionCapReached
         }
-        if lastInterstitialEpochMs > 0 && (nowEpochMs - lastInterstitialEpochMs < MonetizationLimits.interstitialCooldownMs) {
+        if lastInterstitialEpochMs > 0 && (nowEpochMs - lastInterstitialEpochMs < remoteConfig.interstitialCooldownMs) {
             return .cooldownActive
         }
         return .allowed

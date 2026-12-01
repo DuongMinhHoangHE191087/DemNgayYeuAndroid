@@ -42,6 +42,7 @@ public enum SacredZone: String, Codable, CaseIterable, Sendable, Hashable {
     case milestoneCelebrationDay = "MILESTONE_CELEBRATION_DAY"
     case memoryCaptureFlow = "MEMORY_CAPTURE_FLOW"
     case pairingAcceptFlow = "PAIRING_ACCEPT_FLOW"
+    case coupleBoard = "COUPLE_BOARD"
 }
 
 public enum MonetizationLimits {

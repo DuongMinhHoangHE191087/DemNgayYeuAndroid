@@ -335,6 +335,7 @@ fun AppPinLockScreen(
             testTag = "btn_pin_use_facebook"
           )
         }
+        com.example.ui.screens.lock.DeviceUnlockButton(isEnglish, viewModel)
 
         if (!viewModel.authRepo.isProviderOnly(account)) TextButton(
           onClick = { showPasswordFallbackDialog = true },

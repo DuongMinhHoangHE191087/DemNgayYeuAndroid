@@ -577,7 +577,7 @@ fun PairingScreen(
                     }
 
                     Text(
-                      text = (if (isEnglish) "$loveDays days" else "$loveDays ngày") + " • $anniversaryDate 💕",
+                      text = coupledDaysLine(loveDays, anniversaryDate, isEnglish),
                       fontSize = 15.sp,
                       fontWeight = FontWeight.ExtraBold,
                       color = Color(0xFFD81B60)

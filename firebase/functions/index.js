@@ -2,7 +2,7 @@
 
 // Điểm vào Cloud Functions. Logic nằm trong src/; file này chỉ nối callable, trigger, lịch dọn và secret.
 const { initializeApp, getApps } = require('firebase-admin/app');
-const { getFirestore } = require('firebase-admin/firestore');
+const { getFirestore, FieldPath, FieldValue } = require('firebase-admin/firestore');
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { onDocumentWritten } = require('firebase-functions/v2/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
@@ -16,6 +16,8 @@ const accountDeletion = require('./src/accountDeletion');
 const avatar = require('./src/avatar');
 const aiAdvisor = require('./src/aiAdvisor');
 const rateLimit = require('./src/rateLimit');
+// Nạp lười: các test nạp index.js trong vm chỉ giả danh sách module cũ, và firebase-admin/messaging chỉ cần khi gửi push.
+const board = new Proxy({}, { get: (_, k) => require('./src/board/boardRuntime')[k] });
 const { getAuth } = require('firebase-admin/auth');
 const { createObjectStore } = require('./src/objectStore');
 const { STORE_SECRETS } = require('./src/entitlement/options');
@@ -224,5 +226,87 @@ exports.sweepMediaAssets = onSchedule({
 }, async () => {
   const summary = await media.sweep({ db: db(), cloud: cloud(), nowMs: Date.now() });
   logger.info('sweepMediaAssets', summary);
+});
+
+// Bảng vẽ đôi: trigger làm sạch mọi lần ghi từ client (updatedBy khác 'server') trong transaction rồi đẩy thông báo cho người kia.
+// secrets: isProUser tra store entitlement nên cần cùng secret như các callable có gate. retry: patch tính lại từ doc đang commit nên chạy lại an toàn.
+exports.onBoardWritten = onDocumentWritten({
+  document: 'relationships/{relId}/board/{docId}',
+  region: cfg.region,
+  retry: true,
+  secrets: [...STORE_SECRETS],
+}, async (event) => {
+  const { relId, docId } = event.params;
+  const afterSnap = event.data?.after;
+  if (docId !== 'current' || !afterSnap?.exists) return;
+  const after = afterSnap.data();
+  if (after.updatedBy === 'server') return; // chống vòng lặp: chính trigger này ghi lại
+  const before = event.data.before?.exists ? event.data.before.data() : undefined;
+  const sender = after.updatedBy;
+  const senderIsPro = typeof sender === 'string' && sender !== '' && await board.isProUser(sender, (uid) => gateFor('saveBoardKeepsake', uid));
+  const nowMs = Date.now();
+  const { pushKind } = await board.handleBoardWrite({
+    db: db(), FieldPath, FieldValue, relId, before, after, senderIsPro, nowMs, limits: cfg.board,
+  });
+  if (!pushKind) return;
+  const rel = await db().doc(`relationships/${relId}`).get();
+  if (!rel.exists || rel.get('status') !== 'ACTIVE') return;
+  await board.sendBoardPush({
+    relId,
+    relData: rel.data(),
+    senderUid: sender,
+    kind: pushKind,
+    rev: after.rev ?? 0,
+    listTokens: async (uid) => (await db().collection(`users/${uid}/pushTokens`).limit(10).get()).docs
+      .map((d) => ({ docId: d.id, token: d.get('token'), platform: d.get('platform') })),
+    deleteToken: (uid, tokenDocId) => db().doc(`users/${uid}/pushTokens/${tokenDocId}`).delete(),
+    tryConsume: (key) => rateLimit.tryConsume({ db: db(), key, max: 1, windowMs: cfg.board.pushCoalesceMs, nowMs }),
+    sendEach: (messages) => require('firebase-admin/messaging').getMessaging().sendEach(messages),
+  });
+});
+
+// Dọn bảng hết hạn mỗi giờ, từng doc một transaction.
+// ponytail: full scan of every board each hour; add an oldestAt field + index when boards > ~10k
+exports.sweepBoards = onSchedule({
+  schedule: '0 * * * *',
+  timeZone: 'Etc/UTC',
+  region: cfg.region,
+  retryCount: 2,
+  timeoutSeconds: 540,
+}, async () => {
+  let last = null;
+  let swept = 0;
+  for (;;) {
+    let q = db().collectionGroup('board').limit(300);
+    if (last) q = q.startAfter(last);
+    const snap = await q.get();
+    for (const doc of snap.docs) {
+      if (doc.id !== 'current') continue;
+      await board.sweepDoc({ db: db(), FieldPath, FieldValue, ref: doc.ref, nowMs: Date.now(), ttlMs: cfg.board.ttlMs });
+      swept += 1;
+    }
+    if (snap.docs.length < 300) break;
+    last = snap.docs[snap.docs.length - 1];
+  }
+  logger.info('sweepBoards', { swept });
+});
+
+// Lưu bảng hiện tại thành kỷ niệm (chỉ VIP, chỉ thành viên đang ghép đôi).
+exports.saveBoardKeepsake = onCall({
+  region: cfg.region,
+  enforceAppCheck: true,
+  maxInstances: 10,
+  secrets: [...STORE_SECRETS],
+}, async (request) => {
+  const uid = requireUid(request);
+  await limit('saveBoardKeepsake', uid);
+  const { tier } = await gateFor('saveBoardKeepsake', uid);
+  const relId = request.data?.relId;
+  if (typeof relId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(relId)) throw new HttpsError('invalid-argument', 'relId không hợp lệ');
+  // Một transaction: đọc relationship + board + meta rồi tạo keepsake (không lưu được sau khi cặp bị ngắt).
+  const res = await board.saveKeepsake({ db: db(), FieldValue, relId, uid, nowMs: Date.now(), ttlMs: cfg.board.ttlMs });
+  if (res.error === 'not-member') throw new HttpsError('permission-denied', 'Bạn không thuộc cặp đôi này');
+  if (res.error === 'empty') throw new HttpsError('failed-precondition', 'Bảng đang trống');
+  return { id: res.id };
 });
 Object.assign(exports, require('./src/entitlement'));

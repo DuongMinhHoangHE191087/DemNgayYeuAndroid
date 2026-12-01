@@ -205,4 +205,61 @@ class HybridAiGiftAdvisorRepositoryTest {
         assertNull(bundle.remainingFreeAllowance)
         assertEquals(0, r.readCurrentMonthUsedCount())
     }
+
+    @Test
+    fun byokConfiguredCallsDirectGeminiAndDoesNotCallCloudFunctions() = runBlocking {
+        val fakeDirectGateway = com.example.shared.ai.fakes.FakeDirectGeminiGateway()
+        var byokKey: String? = "AIzaSyD-customKey"
+
+        val r = HybridAiGiftAdvisorRepository(
+            cloudFunctions = cloudClient,
+            prefs = prefs,
+            currentUidProvider = { uid },
+            isOnlineProvider = { online },
+            isVipProvider = { vip },
+            clock = { nowMs },
+            byokKeyProvider = { byokKey },
+            directGeminiGateway = fakeDirectGateway,
+        )
+
+        assertTrue(r.isByokActive())
+
+        val bundle = r.advise(sampleRequest())
+        assertEquals(AdviceSource.BYOK_DIRECT_GEMINI, bundle.source)
+        assertFalse(bundle.usedFreeAllowance)
+        assertNull(bundle.remainingFreeAllowance)
+        assertTrue(bundle.recommendations.any { it.id == "byok_rec_1" })
+        // Cloud functions client must NOT have received any calls
+        assertEquals(0, cloudClient.calls.size)
+    }
+
+    @Test
+    fun byokFailureFallsBackToLocalWithoutConsumingFreeQuota() = runBlocking {
+        val failingGateway = object : com.example.shared.ai.DirectGeminiGateway {
+            override suspend fun testConnection(apiKey: String, modelId: String): com.example.shared.ai.ByokTestResult =
+                throw java.io.IOException("Quota exceeded")
+            override suspend fun generateGiftAdvice(apiKey: String, modelId: String, request: AiGiftRequest): com.example.shared.ai.AiGiftAdviceBundle =
+                throw java.io.IOException("API error 429")
+            override suspend fun askLoveAssistant(apiKey: String, modelId: String, request: com.example.shared.ai.GeminiQaRequest): com.example.shared.ai.GeminiQaResponse =
+                throw java.io.IOException("API error 429")
+        }
+
+        val r = HybridAiGiftAdvisorRepository(
+            cloudFunctions = cloudClient,
+            prefs = prefs,
+            currentUidProvider = { uid },
+            isOnlineProvider = { online },
+            isVipProvider = { vip },
+            clock = { nowMs },
+            byokKeyProvider = { "AIzaSyD-key" },
+            directGeminiGateway = failingGateway,
+        )
+
+        val bundle = r.advise(sampleRequest())
+        assertEquals(AdviceSource.SMART_LOCAL_ENGINE, bundle.source)
+        assertFalse(bundle.usedFreeAllowance)
+        assertNull(bundle.remainingFreeAllowance)
+        assertEquals(0, cloudClient.calls.size)
+        assertEquals(0, r.readCurrentMonthUsedCount())
+    }
 }

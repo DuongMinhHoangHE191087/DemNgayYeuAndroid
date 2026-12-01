@@ -39,13 +39,16 @@ public struct LoveHomeView: View {
                     if let readiness = env.nextReadiness {
                         nextOccasionReadinessCard(readiness)
                     }
+                    UpdateNoticeCard()
                     quickActionsRow
+                    coupleBoardCard
                     coupleQuoteCard
                 }
                 .padding(.horizontal, InLoveMetrics.screenMargin)
                 .padding(.vertical, 12)
             }
             .background(InLoveColors.softBlush.ignoresSafeArea())
+            .updateNoticeHost()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -168,10 +171,10 @@ public struct LoveHomeView: View {
 
     private var sacredCelebrationBanner: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(env.isEnglish ? "Special celebration day" : "Hôm nay là ngày kỷ niệm")
+            Text(env.isEnglish ? "Today is a special day" : "Hôm nay là ngày đặc biệt của hai bạn")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(InLoveColors.deepPlum)
-            Text(env.isEnglish ? "Quiet ad-free space enabled for the two of you today." : "Không gian hôm nay được giữ yên tĩnh, không quảng cáo làm phiền.")
+            Text(env.isEnglish ? "Today is a quiet, ad-free day for the two of you." : "Hôm nay là một ngày yên tĩnh dành riêng cho hai bạn, không có quảng cáo làm phiền.")
                 .font(.caption)
                 .foregroundStyle(InLoveColors.subtlePlum)
         }
@@ -277,6 +280,29 @@ public struct LoveHomeView: View {
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
                     .stroke(InLoveColors.cardBorder, lineWidth: 1.0)
             )
+        }
+        .inLoveTapTarget()
+    }
+
+    private var coupleBoardCard: some View {
+        let l10n = BoardL10n(isEnglish: env.isEnglish)
+        return Button {
+            env.showBoard = true
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "pencil.tip")
+                    .font(.title3)
+                    .foregroundStyle(InLoveColors.rose)
+                Text(l10n("board.title"))
+                    .font(InLoveTypography.serifHeadline)
+                    .foregroundStyle(InLoveColors.deepPlum)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(InLoveColors.subtlePlum)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .inLoveCard()
         }
         .inLoveTapTarget()
     }

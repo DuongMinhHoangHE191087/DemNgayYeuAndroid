@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.android.billingclient.api.ProductDetails
 import com.example.alarm.AlarmNotificationScheduler
 import com.example.alarm.AndroidReminderScheduler
+import com.example.alarm.CareerDisplayDate
 import com.example.alarm.LoveAnniversaryMilestoneScheduler
 import com.example.alarm.LoveMilestoneArgs
 import com.example.alarm.LoveMilestoneInfo
@@ -16,6 +17,7 @@ import com.example.alarm.plan.ReminderKey
 import com.example.alarm.plan.ReminderScheduler
 import com.example.data.auth.AndroidAuthGateway
 import com.example.data.db.AccountDataVault
+import com.example.data.dossier.CareerDayReconciler
 import com.example.data.db.AppDatabase
 import com.example.data.db.InLoveDao
 import com.example.data.model.AnniversaryDateEntity
@@ -65,8 +67,10 @@ import com.example.ui.util.LocaleManager
 import com.example.ui.util.ProfileUtils
 import com.example.ui.viewmodel.controllers.AiGiftConciergeController
 import com.example.ui.viewmodel.controllers.AnniversaryReadinessController
+import com.example.ui.viewmodel.controllers.ByokGeminiController
 import com.example.ui.viewmodel.controllers.CoupleProfileController
 import com.example.ui.viewmodel.controllers.DialogUiStateController
+import com.example.ui.viewmodel.controllers.DynamicCatalogController
 import com.example.ui.viewmodel.controllers.PairingAndAccountController
 import com.example.ui.viewmodel.controllers.PartnerDossierController
 import com.example.ui.viewmodel.controllers.SecretNoteOutcome
@@ -113,6 +117,8 @@ class InLoveViewModel @JvmOverloads constructor(
   private val readinessController = AnniversaryReadinessController()
   private val dossierController: PartnerDossierController
   private val conciergeController: AiGiftConciergeController
+  val dynamicCatalogController: DynamicCatalogController
+  val byokGeminiController: ByokGeminiController
 
   private val saveSharedMemoryUseCase by lazy {
     SaveSharedMemoryUseCase(UploadMemoryMediaUseCase(AppServiceLocator.memoryMediaRepository))
@@ -241,6 +247,7 @@ class InLoveViewModel @JvmOverloads constructor(
   val aiSoftPaywallPrompt: StateFlow<SoftPaywallPrompt?>
 
   private val dao: InLoveDao get() = AppDatabase.getDatabase(getApplication()).inLoveDao()
+  private val reconciler: CareerDayReconciler
 
   // Android keeps its AlarmManager path behind ReminderScheduler; tests inject a fake via constructor.
   private val scheduler: ReminderScheduler by lazy {
@@ -267,6 +274,10 @@ class InLoveViewModel @JvmOverloads constructor(
     onlineRepo = OnlineCoupleRepository(database.inLoveDao(), application, viewModelScope)
     AppServiceLocator.initialize(application)
 
+    reconciler = CareerDayReconciler(
+      viewModelScope, database.inLoveDao(), scheduler, AppServiceLocator.partnerDossierRepository, appLanguage,
+      { CareerDayReconciler.activeScope(application) }
+    )
     authRepo = AuthRepository(
       database.inLoveDao(), onlineRepo, application, viewModelScope,
       auth = AndroidAuthGateway(),
@@ -277,6 +288,7 @@ class InLoveViewModel @JvmOverloads constructor(
       vault = AccountDataVault(
         application, database,
         beforeSwitch = {
+          reconciler.drain()
           val s = scheduler
           if (s is AndroidReminderScheduler) s.cancelAllNow()
         },
@@ -287,6 +299,7 @@ class InLoveViewModel @JvmOverloads constructor(
           viewModelScope.launch {
             runCatching {
               AppServiceLocator.partnerDossierRepository.loadCurrentScope()
+              reconciler.start(AccountDataVault.epoch.get())
               AppServiceLocator.cloudPartnerDossierSync.syncNow()
               AppServiceLocator.aiGiftAdvisorRepository.refreshQuotaState()
               conciergeController.syncAllowance(isVip.value)
@@ -295,11 +308,15 @@ class InLoveViewModel @JvmOverloads constructor(
         },
         afterAdopt = { before, after ->
           if (loveStateEpoch == before) loveStateEpoch = after
-          scheduler.requestResync()
+          reconciler.drain(belowEpoch = after)
+          reconciler.start(after)
+          reconciler.requestResyncIfCurrent(after) { scheduler.requestResync() }
         }
-      )
+      ),
+      dossierFiles = AppServiceLocator.partnerDossierRepository as? com.example.data.dossier.LocalJsonPartnerDossierRepository
     )
     authState = authRepo.authState
+    viewModelScope.launch { reconciler.start(AccountDataVault.epoch.get()) }
 
     currentOnlineUser = onlineRepo.currentUser
     partnerOnlineUser = onlineRepo.partnerUser
@@ -352,6 +369,15 @@ class InLoveViewModel @JvmOverloads constructor(
     aiAdviceBundle = conciergeController.adviceBundle
     aiRemainingAllowance = conciergeController.remainingAllowance
     aiSoftPaywallPrompt = conciergeController.softPaywallPrompt
+
+    dynamicCatalogController = DynamicCatalogController(
+      repository = AppServiceLocator.loveCatalogRepository,
+    )
+    byokGeminiController = ByokGeminiController(
+      keyStore = AppServiceLocator.localGeminiApiKeyStore,
+      directGateway = AppServiceLocator.directGeminiApiClient,
+      onSaveIdeaToCatalog = { item -> dynamicCatalogController.saveAiSuggestedItem(item) },
+    )
 
     userRole = combine(currentOnlineUser, authState) { user, auth ->
       if (auth is AuthState.Authenticated) auth.account.userRole else user.userRole
@@ -507,6 +533,7 @@ class InLoveViewModel @JvmOverloads constructor(
 
     viewModelScope.launch {
       var milestonesCancelled = false
+      var noDateSwept = false
       combine(
         activeRelationship,
         anniversaryDate,
@@ -531,12 +558,16 @@ class InLoveViewModel @JvmOverloads constructor(
         val startDateText = if (rel?.startDateText.isNullOrBlank()) annDate else rel.startDateText
         val partnerName = partner?.effectiveDisplayName.orEmpty()
         _upcomingMilestones.value = LoveAnniversaryMilestoneScheduler.getUpcomingMilestones(startMillis, startDateText)
+        val hasDate = LoveAnniversaryMilestoneScheduler.hasStartDate(startMillis, startDateText)
+        // Without a date the call below only sweeps every milestone alarm: once is enough until a date appears.
+        if (!hasDate && noDateSwept) return@collect
         LoveAnniversaryMilestoneScheduler.scheduleMilestonesFromFirestore(
           context = application,
           startDateMillis = startMillis,
           startDateText = startDateText,
           partnerName = partnerName
         )
+        noDateSwept = !hasDate
       }
     }
   }
@@ -1195,7 +1226,7 @@ class InLoveViewModel @JvmOverloads constructor(
         ReminderAlarmReceiver.showNotification(
           context = context,
           title = "🎉 Thử nghiệm Kỷ Niệm: ${firstAnn.title} ❤️",
-          message = "Còn ít ngày nữa là đến '${firstAnn.title}' (${firstAnn.dateText}). Đừng quên chuẩn bị món quà bất ngờ và một buổi tối lãng mạn cho người ấy nhé! 🎁✨",
+          message = "Còn ít ngày nữa là đến '${firstAnn.title}' (${CareerDisplayDate.upcoming(firstAnn)}). Đừng quên chuẩn bị món quà bất ngờ và một buổi tối lãng mạn cho người ấy nhé! 🎁✨",
           notificationId = 8888,
           channelId = ReminderAlarmReceiver.CHANNEL_ANNIVERSARIES_ID,
           targetTab = "calendar"
@@ -1220,6 +1251,10 @@ class InLoveViewModel @JvmOverloads constructor(
     val partnerName = partnerOnlineUser.value?.effectiveDisplayName.orEmpty()
     val count = LoveAnniversaryMilestoneScheduler.scheduleMilestonesFromFirestore(getApplication(), startMillis, startDateText, partnerName)
     _upcomingMilestones.value = LoveAnniversaryMilestoneScheduler.getUpcomingMilestones(startMillis, startDateText)
+    if (!LoveAnniversaryMilestoneScheduler.hasStartDate(startMillis, startDateText)) {
+      showToast(tr("Chưa có ngày bắt đầu yêu nên chưa có cột mốc nào để nhắc.", "No start date yet, so there are no milestones to remind you of."))
+      return
+    }
     showToast(tr("Đã đồng bộ và đặt $count thông báo cột mốc", "Synced and scheduled $count milestone notifications"))
   }
 

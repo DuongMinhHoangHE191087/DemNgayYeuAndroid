@@ -2,7 +2,7 @@
 package com.example
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
@@ -45,6 +45,8 @@ import com.example.ui.components.InLoveTopBar
 import com.example.ui.components.MilestoneBadgeShowcaseDialog
 import com.example.ui.components.NotificationsSheet
 import com.example.ui.components.rememberHasUnreadNotifications
+import com.example.ui.screens.board.CoupleBoardHost
+import com.example.ui.screens.board.HomeCoupleBoardCard
 import com.example.ui.screens.AddAnniversaryDateDialog
 import com.example.ui.screens.AddChecklistDialog
 import com.example.ui.screens.AddGiftReminderDialog
@@ -78,7 +80,7 @@ import com.example.ui.util.LocalizedStrings
 import com.example.ui.util.withCardFallback
 import com.example.ui.viewmodel.InLoveViewModel
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     // Giao diện v1 chỉ có chế độ sáng: ép thanh hệ thống kiểu sáng để icon không bị trắng-trên-trắng khi máy ở dark mode.
@@ -243,13 +245,21 @@ fun InLoveApp(viewModel: InLoveViewModel = viewModel()) {
 
     // Handle deep navigation when opened from an anniversary or reminder notification
     val activity = rawContext as? androidx.activity.ComponentActivity
+    var showBoard by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(activity?.intent) {
       val targetTab = activity?.intent?.getStringExtra("target_tab")
       if (targetTab == "calendar") {
         viewModel.setTab(2)
       } else if (targetTab == "home") {
         viewModel.setTab(0)
+      } else if (targetTab == "board") {
+        showBoard = true
       }
+    }
+    val boardRelId = viewModel.activeRelationship.collectAsState().value?.relationshipId
+    LaunchedEffect(boardRelId) {
+      // BoardAuthSync (application scope) remembers the last relationship, so unpair survives recreation.
+      (context.applicationContext as? InLoveApplication)?.boardAuthSync?.onRelationship(boardRelId)
     }
 
     // Trigger floating hearts on first open
@@ -391,7 +401,8 @@ fun InLoveApp(viewModel: InLoveViewModel = viewModel()) {
               viewModel = viewModel,
               onNavigateToCalendar = { viewModel.setTab(2) },
               onNavigateToGifts = { viewModel.setTab(3) },
-              onNavigateToMemories = { viewModel.setTab(1) }
+              onNavigateToMemories = { viewModel.setTab(1) },
+              coupleBoardCard = { HomeCoupleBoardCard(viewModel, onOpen = { showBoard = true }) }
             )
             1 -> MemoriesGridScreen(viewModel = viewModel)
             2 -> CalendarScreen(
@@ -404,7 +415,8 @@ fun InLoveApp(viewModel: InLoveViewModel = viewModel()) {
               viewModel = viewModel,
               onNavigateToCalendar = { viewModel.setTab(2) },
               onNavigateToGifts = { viewModel.setTab(3) },
-              onNavigateToMemories = { viewModel.setTab(1) }
+              onNavigateToMemories = { viewModel.setTab(1) },
+              coupleBoardCard = { HomeCoupleBoardCard(viewModel, onOpen = { showBoard = true }) }
             )
           }
         }
@@ -618,6 +630,8 @@ fun InLoveApp(viewModel: InLoveViewModel = viewModel()) {
         onSave = { name, birth, avatar, gender, bio, clearBirthday -> viewModel.updateMyProfile(name, birth, avatar, gender, bio, clearBirthday) }
       )
     }
+
+    if (showBoard) CoupleBoardHost(viewModel, onDismiss = { showBoard = false })
 
     if (showVipDialog) {
       com.example.ui.components.AppDialog(

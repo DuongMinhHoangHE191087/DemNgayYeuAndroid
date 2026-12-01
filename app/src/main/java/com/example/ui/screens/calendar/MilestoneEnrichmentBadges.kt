@@ -97,8 +97,9 @@ fun SpecialMilestonesHighlightStrip(
   isEnglish: Boolean,
   modifier: Modifier = Modifier,
 ) {
+  // No start date = 0 days: no key day countdown pills (a countdown from nothing is fiction); the Qixi pill stays.
   val keyDayMilestones = remember(loveDays) {
-    listOf(520, 1000, 1314).map { target ->
+    (if (loveDays > 0) listOf(520, 1000, 1314) else emptyList()).map { target ->
       val delta = (target - loveDays).coerceAtLeast(0)
       target to delta
     }

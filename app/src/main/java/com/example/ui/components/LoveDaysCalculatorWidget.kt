@@ -392,7 +392,8 @@ fun LoveDaysCalculatorWidget(
       }
 
       // 5. Next Milestone Progression inside widget
-      Surface(
+      // No start date (or a future one) reads as 0 days: a 100-day countdown would be fiction.
+      if (breakdown.totalDays > 0L) Surface(
         shape = RoundedCornerShape(16.dp),
         color = Color(0xFFFFF7FA),
         border = BorderStroke(1.dp, Color(0xFFFFD1DF)),

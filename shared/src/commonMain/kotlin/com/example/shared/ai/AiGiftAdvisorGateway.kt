@@ -20,6 +20,7 @@ enum class RelationshipTone(
 enum class AdviceSource {
     CLOUD_AI,
     SMART_LOCAL_ENGINE,
+    BYOK_DIRECT_GEMINI,
 }
 
 @Serializable

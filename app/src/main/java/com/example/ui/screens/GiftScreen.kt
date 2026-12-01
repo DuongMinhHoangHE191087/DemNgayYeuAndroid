@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import com.example.data.model.ChecklistItemEntity
 import com.example.data.model.GiftIdeaEntity
 import com.example.data.model.GiftReminderEntity
@@ -67,6 +68,7 @@ import com.example.ui.screens.gift.PartnerPreferencesEditorContent
 import com.example.ui.screens.gift.PersonalizedGiftCardContent
 import com.example.ui.screens.gift.PersonalizedGiftListContent
 import com.example.ui.screens.gift.WishlistNotebookDialogContent
+import com.example.ui.screens.gift.rememberAskNotificationAfterSave
 import com.example.ui.theme.InLoveFonts
 import com.example.ui.theme.MinTouchBox
 import com.example.ui.theme.OnSurface
@@ -101,11 +103,14 @@ fun GiftScreen(
   val aiAllowance by viewModel.aiRemainingAllowance.collectAsState()
   val aiSoftPaywall by viewModel.aiSoftPaywallPrompt.collectAsState()
   val context = LocalContext.current
+  val askNotificationAfterSave = rememberAskNotificationAfterSave()
 
   var giftItemToDelete by remember { mutableStateOf<ChecklistItemEntity?>(null) }
   var reminderToDelete by remember { mutableStateOf<GiftReminderEntity?>(null) }
   var showWishlistDialog by remember { mutableStateOf(false) }
   var sharePreview by remember { mutableStateOf<String?>(null) }
+  val coroutineScope = androidx.compose.runtime.rememberCoroutineScope()
+  var showCustomCatalogDialog by remember { mutableStateOf(false) }
 
   sharePreview?.let { text ->
     AppAlertDialog(
@@ -194,6 +199,16 @@ fun GiftScreen(
         giftItemToDelete = null
       },
       onDismiss = { giftItemToDelete = null }
+    )
+  }
+
+  if (showCustomCatalogDialog) {
+    com.example.ui.screens.gift.CustomCatalogItemDialog(
+      isEnglish = isEnglish,
+      onDismiss = { showCustomCatalogDialog = false },
+      onSaveItem = { item ->
+        coroutineScope.launch { viewModel.dynamicCatalogController.addCustomItem(item) }
+      }
     )
   }
 
@@ -327,6 +342,16 @@ fun GiftScreen(
       )
     }
 
+    // 1e. Dynamic Love Catalog Discovery
+    item(contentType = "love_catalog_discovery") {
+      com.example.ui.screens.gift.LoveCatalogDiscoverySection(
+        controller = viewModel.dynamicCatalogController,
+        dossier = partnerDossier,
+        isEnglish = isEnglish,
+        onOpenCustomItemDialog = { showCustomCatalogDialog = true },
+      )
+    }
+
     // 2. Category Filter Tabs
     item(contentType = "gift_category_tabs") {
       GiftCategoryFilterRow(
@@ -429,7 +454,10 @@ fun GiftScreen(
       isVip = isVip,
       isEnglish = isEnglish,
       onDismiss = { viewModel.closePartnerDossierSheet() },
-      onSaveDossier = { viewModel.savePartnerDossier(it) },
+      onSaveDossier = {
+        viewModel.savePartnerDossier(it)
+        askNotificationAfterSave(it)
+      },
       onAddSecretNote = { note, hint -> viewModel.addSecretSurpriseNote(note, hint) },
       onToggleSecretNotePurchased = { id, purchased -> viewModel.toggleSecretNotePurchased(id, purchased) },
       onRemoveSecretNote = { id -> viewModel.removeSecretNote(id) },

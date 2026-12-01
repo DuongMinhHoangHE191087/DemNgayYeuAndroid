@@ -13,6 +13,8 @@ const GROUP = 'group.com.aistudio.inlove.kmrv';
 const PROTECTION = 'NSFileProtectionCompleteUntilFirstUserAuthentication';
 const REFRESH = 'com.aistudio.inlove.kmrv.refresh';
 const CAMERA_VI = 'InLove cần dùng máy ảnh để bạn chụp ảnh đại diện và ảnh kỷ niệm.';
+const FACE_VI = 'InLove dùng Face ID để mở khóa app của bạn.';
+const FACE_EN = 'InLove uses Face ID to unlock your app.';
 
 // ---- fixture helpers -------------------------------------------------------
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -171,6 +173,26 @@ test('appInfoFailsWhenCameraDescriptionEmptyOrForbiddenKeyPresent', () => {
   fx = good();
   fx.appInfo.NSPhotoLibraryAddUsageDescription = 'x';
   failsWith(fx, { section: 'app-info' }, /NSPhotoLibraryAddUsageDescription/);
+});
+
+test('appInfoAndStringsAcceptFaceIdWhenBothTranslationsExist', () => {
+  const fx = good();
+  fx.appInfo.NSFaceIDUsageDescription = FACE_EN;
+  fx.strings.vi += `"NSFaceIDUsageDescription" = "${FACE_VI}";\n`;
+  fx.strings.en += `"NSFaceIDUsageDescription" = "${FACE_EN}";\n`;
+  passes(fx, { section: 'app-info' });
+  passes(fx, { section: 'strings' });
+});
+
+test('stringsFailWhenFaceIdTranslationMissing', () => {
+  let fx = good();
+  fx.appInfo.NSFaceIDUsageDescription = FACE_EN;
+  fx.strings.vi += `"NSFaceIDUsageDescription" = "${FACE_VI}";\n`;
+  failsWith(fx, { section: 'strings' }, /NSFaceIDUsageDescription not localized in en\.lproj/);
+  fx = good();
+  fx.appInfo.NSFaceIDUsageDescription = FACE_EN;
+  fx.strings.en += `"NSFaceIDUsageDescription" = "${FACE_EN}";\n`;
+  failsWith(fx, { section: 'strings' }, /NSFaceIDUsageDescription not localized in vi\.lproj/);
 });
 
 test('appInfoFailsOnWrongScalarsAndUrlScheme', () => {

@@ -1,0 +1,75 @@
+import Foundation
+import InLoveIosCore
+
+@MainActor
+public final class RemoteSyncState: ObservableObject {
+    @Published public private(set) var cachedHolidays: [RemoteHolidayItem] = []
+    @Published public private(set) var pendingMutationsCount: Int = 0
+    @Published public private(set) var lastSyncedAtMs: Int64 = 0
+    @Published public private(set) var serverIsVip: Bool = false
+    @Published public private(set) var serverIsTestUser: Bool = false
+    @Published public private(set) var serverRevokedByAdmin: Bool = false
+
+    private let service = IosRemoteSyncService()
+
+    public init() {}
+
+    public func bootstrap(isEnglish: Bool, isOnline: Bool, adManager: IosAdPlacementManager) async {
+        let cached = await service.loadCache()
+        apply(cached, adManager: adManager)
+        guard isOnline else { return }
+        let baseUrl = (Bundle.main.object(forInfoDictionaryKey: "INLOVE_API_BASE_URL") as? String) ?? ""
+        let country = Locale.current.region?.identifier ?? "GLOBAL"
+        let locale = isEnglish ? "en" : "vi"
+        let outcome = await service.syncNow(
+            apiBaseUrl: baseUrl,
+            countryCode: country,
+            locale: locale,
+            isOnline: isOnline,
+            idToken: nil
+        )
+        if case let .updated(updated) = outcome {
+            apply(updated, adManager: adManager)
+        }
+    }
+
+    public func enqueueOfflineMutation(kind: String, payloadJson: String) async {
+        let mut = PendingServerMutation(
+            mutationId: UUID().uuidString,
+            kind: kind,
+            payloadJson: payloadJson,
+            createdAtMs: Int64(Date().timeIntervalSince1970 * 1000)
+        )
+        let updated = await service.enqueueOfflineMutation(mut)
+        pendingMutationsCount = updated.pendingMutations.count
+    }
+
+    public func reportAdEvent(adFormat: String, event: String) async {
+        let baseUrl = (Bundle.main.object(forInfoDictionaryKey: "INLOVE_API_BASE_URL") as? String) ?? ""
+        let country = Locale.current.region?.identifier ?? "GLOBAL"
+        _ = await service.reportAdEvent(
+            apiBaseUrl: baseUrl,
+            countryCode: country,
+            adFormat: adFormat,
+            event: event,
+            idToken: nil
+        )
+    }
+
+    private func apply(_ cache: LocalRemoteSyncCache, adManager: IosAdPlacementManager) {
+        cachedHolidays = cache.holidays
+        pendingMutationsCount = cache.pendingMutations.count
+        lastSyncedAtMs = cache.lastSyncedAtMs
+        adManager.applyRemoteConfig(cache.adPolicy)
+        if let ent = cache.entitlement {
+            serverIsVip = ent.isVip
+            serverIsTestUser = ent.isTestUser
+            serverRevokedByAdmin = ent.revokedByAdmin
+            if ent.revokedByAdmin {
+                adManager.updateProStatus(false)
+            } else if ent.isVip || ent.isTestUser {
+                adManager.updateProStatus(true)
+            }
+        }
+    }
+}

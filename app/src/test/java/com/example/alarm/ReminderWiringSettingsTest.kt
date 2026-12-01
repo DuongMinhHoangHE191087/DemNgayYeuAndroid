@@ -19,6 +19,7 @@ import com.example.alarm.plan.fakes.FakeReminderScheduler
 import com.example.data.db.AccountDataVault
 import com.example.data.db.AppDatabase
 import com.example.data.model.AnniversaryDateEntity
+import com.example.data.model.CoupleProfileEntity
 import com.example.data.model.CustomReminderEntity
 import com.example.data.model.OnlineRelationshipEntity
 import com.example.data.model.OnlineStatus
@@ -110,10 +111,12 @@ class ReminderWiringSettingsTest {
   @After
   fun tearDown() {
     stores.forEach { it.clear() }
+    val settled = settleRescheduleGate()
     AlarmNotificationScheduler.nowMillis = { System.currentTimeMillis() }
     injectDatabase(null)
     TimeZone.setDefault(originalZone)
     db.close()
+    check(settled) { "rescheduleLock still held after the test: a career row write never finished" }
   }
 
   // The VM calls AppDatabase.getDatabase(context); setting its INSTANCE field is how it gets the in-memory test database.
@@ -236,6 +239,18 @@ class ReminderWiringSettingsTest {
 
   private fun switchAccount(vault: AccountDataVault, scope: String) = finishSwitch(startSwitch(vault, scope))
 
+  // Pumps the looper only while the switch runs and stops the moment it returns: the caller asserts on the state the switch left, and an idle after it could let the collector re-stamp that state.
+  private fun finishSwitchWithoutIdling(switching: Switching) {
+    val deadline = System.nanoTime() + 10_000_000_000L
+    while (switching.thread.isAlive) {
+      if (System.nanoTime() > deadline) fail("timed out waiting for the account switch to finish")
+      shadowOf(Looper.getMainLooper()).idle()
+      LockSupport.parkNanos(1_000_000L)
+    }
+    switching.thread.join()
+    switching.failure?.let { throw it }
+  }
+
   // ---- rows and alarms ----
 
   private fun insertAnniversary(title: String) = runBlocking {
@@ -275,8 +290,45 @@ class ReminderWiringSettingsTest {
 
   private fun dayOfCode(id: Long) = (100000 + id * 10 + 2).toInt()
 
-  // The three codes of the 30-day love milestone, armed by the VM's own relationship collector right after construction.
+  // The three codes of the 30-day love milestone. The VM's relationship collector arms them only once a real start date exists:
+  // a paired couple (pairCouple) or a guest profile seeded before the VM is built (seedStartDateToday).
   private val loveCodes = intArrayOf(300030, 400030, 500030)
+
+  private fun dayText(millis: Long): String = SimpleDateFormat("dd/MM/yyyy", Locale.ROOT).format(Date(millis))
+
+  // A guest profile whose start date is today, written BEFORE the ViewModel exists. Adopting the guest data moves nothing, so it survives.
+  private fun seedStartDateToday() = runBlocking {
+    dao.insertCoupleProfile(
+      CoupleProfileEntity(
+        partner1Name = "", partner1Birthday = "", partner1ProfilePicture = "",
+        partner2Name = "", partner2Birthday = "", partner2ProfilePicture = "",
+        anniversaryDate = dayText(System.currentTimeMillis())
+      )
+    )
+  }
+
+  // A paired couple. Its rows live in online_users / online_relationships, which an account switch never moves, so the date stays
+  // in the ViewModel's state while the couple profile stays empty (no "Hôm nay" reset, no Room-collector emission after a switch).
+  // The restore job must be finished first: its last step resets the online repository to the guest and would undo this seed.
+  private fun pairCouple(vm: InLoveViewModel, uid: String = "uid_gate", startOffsetDays: Long = 10): Pair<Long, String> {
+    await("the session restore") { vm.authRepo.restoreJob.isCompleted }
+    val start = System.currentTimeMillis() - startOffsetDays * 86_400_000L
+    val startText = dayText(start)
+    runBlocking {
+      dao.insertOnlineUser(
+        OnlineUserEntity(
+          uid = uid, displayName = "Me", coupleCode = "MMMM-1111", partnerId = "uid_p", relationshipId = "rel1",
+          status = OnlineStatus.COUPLED, isProfileSetup = true
+        )
+      )
+      dao.insertOnlineUser(OnlineUserEntity(uid = "uid_p", displayName = "Pat", coupleCode = "PPPP-2222", isProfileSetup = true))
+      dao.insertOnlineRelationship(
+        OnlineRelationshipEntity(relationshipId = "rel1", user1 = uid, user2 = "uid_p", startDate = start, startDateText = startText)
+      )
+      vm.onlineRepo.setCurrentUserId(uid)
+    }
+    return start to startText
+  }
 
   private fun assertSwitchCalls(token: String, present: List<String>, absent: List<String>) {
     assertEquals("order of scheduler calls", listOf("cancelAll", "resync"), events.map { it.name })
@@ -345,16 +397,16 @@ class ReminderWiringSettingsTest {
     awaitSessionRestored()
     val vault = vaultOf(vm)
 
-    runBlocking { vault.switchTo(scopeOfBob) }
+    runWhilePumping { vault.switchTo(scopeOfBob) }
     assertSwitchCalls(AccountDataVault.tokenOf(scopeOfBob), emptyList(), listOf(guestTitle))
 
     insertReminder(bobTitle, atSec(2026, 10, 9, 11, 0, 0))
     events.clear()
-    runBlocking { vault.switchTo(guestScope) }
+    runWhilePumping { vault.switchTo(guestScope) }
     assertSwitchCalls(AccountDataVault.tokenOf(guestScope), listOf(guestTitle), listOf(bobTitle))
 
     events.clear()
-    runBlocking { vault.switchTo(scopeOfBob) }
+    runWhilePumping { vault.switchTo(scopeOfBob) }
     assertSwitchCalls(AccountDataVault.tokenOf(scopeOfBob), listOf(bobTitle), listOf(guestTitle))
 
     assertEquals("cancelAll calls", 3, spy.inner.cancelAllCalls)
@@ -367,13 +419,14 @@ class ReminderWiringSettingsTest {
   @Test
   fun loveArgsGoStaleAfterAnAccountSwitch() {
     val vm = newVm(newSpy())
+    pairCouple(vm)
     await("the love milestone collector") { alarmsWithCodes(*loveCodes).size == loveCodes.size }
     awaitSessionRestored()
     val fresh = vm.loveMilestoneArgsIfFresh()
     assertNotNull("the relationship state is fresh before any switch", fresh)
     assertEquals(vm.loveMilestoneArgs(), fresh)
 
-    runBlocking { vaultOf(vm).switchTo(scopeOfBob) }
+    finishSwitchWithoutIdling(startSwitch(vaultOf(vm), scopeOfBob))
 
     // Asserted straight after the switch: nothing may idle the looper in between.
     assertNull("the relationship state belongs to the previous account after a switch", vm.loveMilestoneArgsIfFresh())
@@ -382,15 +435,24 @@ class ReminderWiringSettingsTest {
   @Test
   fun loveArgsAreFreshAgainOnceTheCollectorSeesTheNewState() {
     val vm = newVm(newSpy())
+    pairCouple(vm, uid = "uid_gate")
     await("the love milestone collector") { alarmsWithCodes(*loveCodes).size == loveCodes.size }
     awaitSessionRestored()
-    runBlocking { vaultOf(vm).switchTo(scopeOfBob) }
+    finishSwitchWithoutIdling(startSwitch(vaultOf(vm), scopeOfBob))
     assertNull(vm.loveMilestoneArgsIfFresh())
 
-    vm.setAnniversaryAndRecalculateDays("01/01/2025")
+    // The couple moves its start date: the collector sees a new relationship and stamps the state with the current account again.
+    val newerStart = System.currentTimeMillis() - 12 * 86_400_000L
+    val newerText = dayText(newerStart)
+    runBlocking {
+      dao.insertOnlineRelationship(
+        OnlineRelationshipEntity(relationshipId = "rel1", user1 = "uid_gate", user2 = "uid_p", startDate = newerStart, startDateText = newerText)
+      )
+      vm.onlineRepo.refreshState()
+    }
 
-    await("the collector to re-stamp") { vm.loveMilestoneArgsIfFresh() != null }
-    assertEquals("01/01/2025", vm.loveMilestoneArgsIfFresh()!!.startDateText)
+    await("the collector to re-stamp") { vm.loveMilestoneArgsIfFresh()?.startDateText == newerText }
+    assertEquals(newerText, vm.loveMilestoneArgsIfFresh()!!.startDateText)
   }
 
   // ---- C. real Android scheduler: the AlarmManager outcome must not change (K2) ----
@@ -491,6 +553,8 @@ class ReminderWiringSettingsTest {
     assertEquals(emptyList<Pair<Int, Long>>(), alarmsWithCodes(guestId))
     val bobAt = atSec(2026, 10, 9, 11, 0, 0)
     val bobId = insertReminder("n07b round bob", bobAt).toInt()
+    // The switch's collector may still hold the gate on the main looper; runBlocking would freeze that looper, so pump it free first.
+    check(settleRescheduleGate()) { "the reschedule gate stayed held before the blocking scheduling call" }
     runBlocking { AlarmNotificationScheduler.scheduleAllAnniversariesFromDb(context, dao) }
     assertEquals(listOf(bobId to bobAt), alarmsWithCodes(bobId))
 
@@ -504,6 +568,7 @@ class ReminderWiringSettingsTest {
   @Test
   fun androidSwitchDoesNotRearmLoveMilestonesFromStaleState() {
     val vm = androidVm()
+    pairCouple(vm)
     awaitArmed("the love milestone collector", *loveCodes)
     val before = androidScheduler(vm).completedRuns.value
 
@@ -518,6 +583,7 @@ class ReminderWiringSettingsTest {
   // yet the alarms and the boot copy armed under the guest token would be dropped by the receiver once the owner is the new account.
   @Test
   fun androidAdoptionRearmsTheLoveMilestonesUnderTheNewOwner() {
+    seedStartDateToday()
     val vm = androidVm()
     awaitArmed("the love milestone collector", *loveCodes)
     val guestToken = AccountDataVault.tokenOf(guestScope)
@@ -525,7 +591,7 @@ class ReminderWiringSettingsTest {
     assertEquals("positive control: armed under the guest token", guestToken, ownerOfAlarm(loveCodes.first()))
     val before = androidScheduler(vm).completedRuns.value
 
-    runBlocking { vaultOf(vm).adoptCurrentInto(scopeOfBob) }
+    runWhilePumping { vaultOf(vm).adoptCurrentInto(scopeOfBob) }
 
     assertNotNull("the adopted data is still the current account's relationship state", vm.loveMilestoneArgsIfFresh())
     await("the resync command to finish") { androidScheduler(vm).completedRuns.value >= before + 1 }
@@ -539,12 +605,13 @@ class ReminderWiringSettingsTest {
   @Test
   fun androidAdoptionKeepsStaleLoveStateStale() {
     val vm = androidVm()
+    pairCouple(vm)
     awaitArmed("the love milestone collector", *loveCodes)
     val vault = vaultOf(vm)
     switchAccount(vault, scopeOfBob)
     assertNull("precondition: the relationship state is stale after the switch", vm.loveMilestoneArgsIfFresh())
 
-    runBlocking { vault.adoptCurrentInto(AccountDataVault.scopeOf("carol@x.com")) }
+    runWhilePumping { vault.adoptCurrentInto(AccountDataVault.scopeOf("carol@x.com")) }
 
     assertNull(vm.loveMilestoneArgsIfFresh())
   }
@@ -552,6 +619,7 @@ class ReminderWiringSettingsTest {
   @Test
   fun androidSwitchClearsTheBootCopyThroughTheProductionWiring() {
     val vm = androidVm()
+    pairCouple(vm)
     awaitArmed("the love milestone collector", *loveCodes)
     val guestToken = AccountDataVault.tokenOf(guestScope)
     assertEquals(
@@ -681,8 +749,9 @@ class ReminderWiringSettingsTest {
 
   @Test
   fun androidEnglishDayAndAnnualMilestonesCarryEnglishNames() {
+    seedStartDateToday()
     androidVm()
-    // 510001 is the day-of alarm of the 1-year anniversary, armed because the default start date is today.
+    // 510001 is the day-of alarm of the 1-year anniversary, armed because the seeded start date is today.
     awaitArmed("the love milestone collector", 500030, 510001)
 
     val day = expectedLoveText(ReminderKind.LOVE_MILESTONE_DAY_OF, true, dayName30(true), dateOfAlarm(500030)!!)
@@ -693,6 +762,7 @@ class ReminderWiringSettingsTest {
 
   @Test
   fun androidLanguageSwitchRearmsTheLoveMilestonesInTheNewLanguage() {
+    seedStartDateToday()
     val vm = androidVm()
     vm.setLanguage(AppLanguage.VI)
     await("the love milestones to be armed with a Vietnamese day-of text") {
@@ -715,6 +785,7 @@ class ReminderWiringSettingsTest {
 
   @Test
   fun androidEnglishLoveMilestoneWithoutPartnerSaysYourPartner() {
+    seedStartDateToday()
     androidVm()
     awaitArmed("the love milestone collector", *loveCodes)
 

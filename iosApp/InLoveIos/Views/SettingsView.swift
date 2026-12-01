@@ -13,12 +13,14 @@ public struct SettingsView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: InLoveMetrics.sectionGap) {
-                    proStatusCard
-                    guideQuickEntryCard
-                    coupleProfileCard
-                    languageCard
                     couplePairingCard
+                    coupleProfileCard
+                    proStatusCard
+                    languageCard
+                    guideQuickEntryCard
                     notificationsCard
+                    AppLockSettingsSection()
+                    ByokGeminiSettingsSection()
                     legalLinksCard
                 }
                 .padding(.horizontal, InLoveMetrics.screenMargin)
@@ -257,15 +259,6 @@ public struct SettingsView: View {
     private var legalLinksCard: some View {
         DisclosureGroup(isExpanded: $showPrivacyDisclosure) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(
-                    env.isEnglish
-                        ? "Couple photos and private partner notes stay protected on your device and in your personal encrypted backup when signed in."
-                        : "Ảnh kỷ niệm và ghi chú người thương được bảo vệ riêng tư trên thiết bị và bản sao lưu cá nhân của bạn."
-                )
-                .font(.caption)
-                .foregroundStyle(InLoveColors.subtlePlum)
-                .padding(.vertical, 4)
-
                 if let privacy = URL(string: "https://inloveapp.com/privacy") {
                     Link(env.isEnglish ? "Privacy Policy" : "Chính sách bảo mật", destination: privacy)
                         .frame(maxWidth: .infinity, minHeight: InLoveMetrics.minTapTarget, alignment: .leading)
@@ -283,7 +276,7 @@ public struct SettingsView: View {
             .foregroundStyle(InLoveColors.rose)
         } label: {
             Label(
-                env.isEnglish ? "Privacy notice & legal links" : "Quyền riêng tư & điều khoản",
+                env.isEnglish ? "Privacy Policy & Terms" : "Chính sách bảo mật & Điều khoản",
                 systemImage: "lock.shield"
             )
             .font(.subheadline.weight(.semibold))

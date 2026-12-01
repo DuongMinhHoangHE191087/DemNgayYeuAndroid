@@ -75,7 +75,7 @@ class CoupleProfileController(
   private val _loveTitle = MutableStateFlow(DEFAULT_LOVE_TITLE)
   val loveTitle: StateFlow<String> = _loveTitle.asStateFlow()
 
-  private val _loveDays = MutableStateFlow(1)
+  private val _loveDays = MutableStateFlow(0)
   val loveDays: StateFlow<Int> = _loveDays.asStateFlow()
 
   private val _anniversaryDate = MutableStateFlow("Hôm nay")
@@ -118,7 +118,7 @@ class CoupleProfileController(
           val ownsDate = onlineRepo.activeRelationship.value == null && rels.isEmpty()
 
           if (ended && onlineRepo.activeRelationship.value == null) {
-            _loveDays.value = 1
+            _loveDays.value = 0
             _anniversaryDate.value = "Hôm nay"
             if (onlineRepo.partnerUser.value == null) resetGirlCard(null)
           }
@@ -129,7 +129,7 @@ class CoupleProfileController(
             if (ownsGirl) resetGirlCard()
             _loveTitle.value = DEFAULT_LOVE_TITLE
             if (ownsDate) {
-              _loveDays.value = 1
+              _loveDays.value = 0
               _anniversaryDate.value = "Hôm nay"
             }
           } else {
@@ -150,7 +150,8 @@ class CoupleProfileController(
             }
             _loveTitle.value = profile.loveTitle
             if (ownsDate) {
-              _loveDays.value = ProfileUtils.loveDaysOn(profile.anniversaryDate) ?: profile.loveDays
+              // No readable date means no counter: a stale stored loveDays (older builds left 1) must not show.
+              _loveDays.value = ProfileUtils.loveDaysOn(profile.anniversaryDate) ?: 0
               _anniversaryDate.value = profile.anniversaryDate
             }
           }

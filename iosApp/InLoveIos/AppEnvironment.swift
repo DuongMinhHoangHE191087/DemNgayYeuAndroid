@@ -80,6 +80,7 @@ public final class AppEnvironment: ObservableObject {
     @Published public var paywallHighlightFeature: ProFeature?
     @Published public var showCouplePairingSheet: Bool = false
     @Published public var showGuideSheet: Bool = false
+    @Published public var showBoard: Bool = false
     @Published public var openDossierRequested: Bool = false
     @Published public private(set) var pairingState: CouplePairingState = CouplePairingState()
     @Published public var toastBannerMessage: String?
@@ -89,6 +90,8 @@ public final class AppEnvironment: ObservableObject {
     public let adManager = IosAdPlacementManager()
     public let monetizationBootstrap: IosMonetizationBrainBootstrap
     public let coupleCoordinator: IosOnlineCoupleCoordinator
+    public let catalogState = CatalogAndGeminiState()
+    public let remoteSyncState = RemoteSyncState()
     private let cloudAdapter = FirebaseCoupleCloudAdapter()
     private let networkObserver = NetworkReachabilityObserver()
     private let dossierStore: any PartnerDossierStoring
@@ -96,7 +99,15 @@ public final class AppEnvironment: ObservableObject {
     private let defaults: UserDefaults
     private var cancellables: Set<AnyCancellable> = []
 
-    public var isPro: Bool { storeKit.isPro || monetizationBootstrap.isProEffective() }
+    /// Owner step C1: real iOS online pairing is not wired yet, so the board opens in its not-paired state.
+    public var boardRelId: String? { nil }
+
+    /// Tells the push handler which pair is active; leaving a pair clears its widget copy even with the board closed.
+    private func syncBoardRelationship() { BoardActiveRelationship.update(boardRelId) }
+
+    public var isPro: Bool {
+        (!remoteSyncState.serverRevokedByAdmin) && (storeKit.isPro || monetizationBootstrap.isProEffective() || remoteSyncState.serverIsVip)
+    }
 
     public var remainingFreeAiRuns: Int {
         max(0, MonetizationLimits.freeAiGenerationsPerMonth - freeAiUsedThisMonth)
@@ -122,6 +133,7 @@ public final class AppEnvironment: ObservableObject {
             .sink { [weak self] updated in
                 self?.pairingState = updated
                 self?.pairedPartnerName = updated.partnerName
+                self?.syncBoardRelationship()
             }
             .store(in: &cancellables)
         restoreSettings()
@@ -133,7 +145,10 @@ public final class AppEnvironment: ObservableObject {
     public func bootstrap() async {
         await monetizationBootstrap.configureAll()
         adManager.updateProStatus(isPro)
+        await catalogState.bootstrap()
+        await remoteSyncState.bootstrap(isEnglish: isEnglish, isOnline: networkObserver.isOnline, adManager: adManager)
         dossier = await dossierStore.loadDossier(scopeId: "ios_local")
+        catalogState.refreshRecommendations(dossier: dossier, isEnglish: isEnglish)
         if let uid = pairingState.userUid, pairingState.isSignedIn {
             if let remote = try? await cloudAdapter.loadPrivateDossierBackup(uid: uid) {
                 let merged = bridge.mergeDossier(local: dossier, remote: remote)
@@ -239,6 +254,10 @@ public final class AppEnvironment: ObservableObject {
             isEnglish: isEnglish,
             maxRecommendations: 5
         )
+        if let direct = await catalogState.directGeminiAdviceIfConfigured(request: req) {
+            adviceBundle = direct
+            return
+        }
         let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
         let bundle = bridge.generateLocalAdvice(request: req, nowEpochMs: nowMs)
         adviceBundle = bundle
@@ -373,6 +392,7 @@ public final class AppEnvironment: ObservableObject {
         case "gifts": selectedTab = .gifts
         case "memories": selectedTab = .memories
         case "settings": selectedTab = .settings
+        case "board": showBoard = true
         default: selectedTab = .home
         }
     }

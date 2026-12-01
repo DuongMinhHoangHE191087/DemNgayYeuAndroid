@@ -19,4 +19,15 @@ async function enforce({ db, uid, name, nowMs }) {
   });
 }
 
-module.exports = { enforce };
+// Như enforce nhưng không ném khi đầy: true = đã trừ một lượt, false = cửa sổ đã đầy.
+async function tryConsume({ db, key, max, windowMs, nowMs }) {
+  const ref = db.collection('mediaQuota').doc(`rl_${key}_${Math.floor(nowMs / windowMs)}`);
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if ((snap.get('count') ?? 0) >= max) return false;
+    tx.set(ref, { count: FieldValue.increment(1), expiresAt: new Date(nowMs + cfg.timing.dailyCounterTtlMs) }, { merge: true });
+    return true;
+  });
+}
+
+module.exports = { enforce, tryConsume };

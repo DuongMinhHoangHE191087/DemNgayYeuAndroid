@@ -8,6 +8,7 @@ import com.example.shared.monetization.AdPlacementType
 import com.example.shared.monetization.AdSessionState
 import com.example.shared.monetization.ProFeature
 import com.example.shared.monetization.ProPlanSpec
+import com.example.shared.monetization.RemoteAdPolicyConfig
 import com.example.shared.monetization.SacredZone
 import com.example.shared.monetization.SoftPaywallPrompt
 import com.example.shared.monetization.UpsellTrigger
@@ -45,6 +46,10 @@ interface AdPolicyGate {
     fun recordInterstitialShown(shownAtMs: Long)
 
     fun resetSession(startedAtMs: Long)
+
+    fun updateRemoteAdPolicy(config: RemoteAdPolicyConfig)
+
+    fun grantRewardedAdFreeWindow(hours: Int, nowMs: Long = System.currentTimeMillis())
 }
 
 /**
@@ -102,6 +107,18 @@ class AdPlacementPolicyGate(
     private val _sessionState = MutableStateFlow(AdSessionState(sessionStartedAtMs = clock()))
     override val sessionState: StateFlow<AdSessionState> = _sessionState.asStateFlow()
 
+    private val _remotePolicy = MutableStateFlow(RemoteAdPolicyConfig())
+
+    override fun updateRemoteAdPolicy(config: RemoteAdPolicyConfig) {
+        _remotePolicy.value = config.clamped()
+    }
+
+    override fun grantRewardedAdFreeWindow(hours: Int, nowMs: Long) {
+        val safeHours = hours.coerceIn(1, 72)
+        val until = nowMs + safeHours * 3_600_000L
+        _sessionState.update { it.copy(rewardedAdFreeUntilMs = maxOf(it.rewardedAdFreeUntilMs, until)) }
+    }
+
     override fun updateVip(isVip: Boolean) {
         _sessionState.update { it.copy(isVip = isVip) }
     }
@@ -125,16 +142,16 @@ class AdPlacementPolicyGate(
     override fun isInSacredZone(): Boolean = AdPlacementPolicy.isInSacredZone(_sessionState.value)
 
     override fun evaluate(type: AdPlacementType, nowMs: Long): AdDecision =
-        AdPlacementPolicy.evaluate(type, _sessionState.value, nowMs)
+        AdPlacementPolicy.evaluate(type, _sessionState.value, nowMs, _remotePolicy.value, isAndroid = true)
 
     override fun canShowBanner(nowMs: Long): Boolean =
-        AdPlacementPolicy.canShowBanner(_sessionState.value, nowMs)
+        AdPlacementPolicy.evaluate(AdPlacementType.BANNER, _sessionState.value, nowMs, _remotePolicy.value, isAndroid = true).allowed
 
     override fun canShowInterstitial(nowMs: Long): Boolean =
-        AdPlacementPolicy.canShowInterstitial(_sessionState.value, nowMs)
+        AdPlacementPolicy.evaluate(AdPlacementType.INTERSTITIAL, _sessionState.value, nowMs, _remotePolicy.value, isAndroid = true).allowed
 
     override fun canShowAppOpen(nowMs: Long): Boolean =
-        AdPlacementPolicy.canShowAppOpen(_sessionState.value, nowMs)
+        AdPlacementPolicy.evaluate(AdPlacementType.APP_OPEN, _sessionState.value, nowMs, _remotePolicy.value, isAndroid = true).allowed
 
     override fun recordInterstitialShown(shownAtMs: Long) {
         _sessionState.update { AdPlacementPolicy.recordInterstitialShown(it, shownAtMs) }

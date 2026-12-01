@@ -16,6 +16,7 @@ import com.example.data.db.InLoveDao
 import com.example.data.model.RelationshipStatus
 import com.example.ui.util.AppLanguage
 import com.example.ui.util.LocaleManager
+import java.text.ParsePosition
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -68,25 +69,40 @@ object LoveAnniversaryMilestoneScheduler {
    */
   val STANDARD_DAY_MILESTONES = LoveMilestoneRules.DAY_MILESTONES.map { it.days to it.vi }
 
+  private val START_DATE_FORMATS = listOf("dd/MM/yyyy", "dd-MM-yyyy", "yyyy-MM-dd", "d/M/yyyy")
+
+  // Ngày đọc từ chữ theo đúng các dạng được nhận; null khi chữ trống hoặc không phải ngày.
+  // strict = false giữ đúng bản cũ của GV-007 (giống parseAnniversaryMillis): parse(chữ) một đối số chấp nhận chữ thừa phía sau và đọc "1/1/24" thành năm 24.
+  // strict = true (cho hasStartDate) còn đòi chữ khớp trọn một dạng và năm từ 1900, để chữ rác không bị tính là ngày yêu nhau.
+  private fun parseStartText(startDateText: String, strict: Boolean): Long? {
+    val trimmed = startDateText.trim()
+    if (trimmed.isEmpty()) return null
+    for (fmt in START_DATE_FORMATS) {
+      val sdf = SimpleDateFormat(fmt, Locale.ROOT).apply { isLenient = false }
+      val pos = ParsePosition(0)
+      val date = sdf.parse(trimmed, pos) ?: continue
+      if (!strict) return date.time
+      if (pos.index != trimmed.length) continue
+      if (Calendar.getInstance().apply { time = date }.get(Calendar.YEAR) >= 1900) return date.time
+    }
+    return null
+  }
+
   /**
    * Parses start date into millis, supporting timestamp, date string ("dd/MM/yyyy", "yyyy-MM-dd", etc.)
+   * Chữ trống hoặc không phải ngày cho "bây giờ", chữ thừa sau một ngày vẫn đọc ra ngày đó (GV-007); muốn biết có ngày thật hay không thì hỏi [hasStartDate].
    */
   fun parseStartDateMillis(startDateMillis: Long, startDateText: String): Long {
     if (startDateMillis > 0) return startDateMillis
-
-    val trimmed = startDateText.trim()
-    if (trimmed.isEmpty()) return System.currentTimeMillis()
-
-    val formats = listOf("dd/MM/yyyy", "dd-MM-yyyy", "yyyy-MM-dd", "d/M/yyyy")
-    for (fmt in formats) {
-      try {
-        val sdf = SimpleDateFormat(fmt, Locale.ROOT).apply { isLenient = false }
-        val date = sdf.parse(trimmed)
-        if (date != null) return date.time
-      } catch (_: Exception) {}
-    }
-    return System.currentTimeMillis()
+    return parseStartText(startDateText, strict = false) ?: System.currentTimeMillis()
   }
+
+  /**
+   * Có ngày bắt đầu thật hay chưa: mốc thời gian dương, hoặc chữ đúng một dạng ngày được nhận.
+   * Chữ trống, "Hôm nay"/"Today" (chữ mặc định khi chưa chọn ngày) và chữ rác là chưa có, nên chưa có cột mốc nào.
+   */
+  fun hasStartDate(startDateMillis: Long, startDateText: String): Boolean =
+    startDateMillis > 0 || parseStartText(startDateText, strict = true) != null
 
   /**
    * Computes all upcoming milestones from the Firestore start date for the next 2 years.
@@ -97,6 +113,7 @@ object LoveAnniversaryMilestoneScheduler {
     isEnglish: Boolean = false,
     forScheduling: Boolean = false
   ): List<LoveMilestoneInfo> {
+    if (!hasStartDate(startDateMillis, startDateText)) return emptyList()
     val startMillis = parseStartDateMillis(startDateMillis, startDateText)
     val now = nowMillis()
     val sdf = SimpleDateFormat("dd/MM/yyyy", Locale.ROOT)
@@ -195,6 +212,11 @@ object LoveAnniversaryMilestoneScheduler {
     startDateText: String,
     partnerName: String = ""
   ): Int {
+    // Chưa có ngày bắt đầu thì chưa có cột mốc: dọn mọi báo thức, bản sao khởi động và widget thay vì đếm từ "bây giờ".
+    if (!hasStartDate(startDateMillis, startDateText)) {
+      cancelMilestones(context)
+      return 0
+    }
     synchronized(armLock) {
       bootCopyVersion++
       bootPrefs(context).edit {
@@ -204,6 +226,7 @@ object LoveAnniversaryMilestoneScheduler {
         putString(KEY_TOKEN, AccountDataVault.currentToken(context))
       }
     }
+    com.example.widget.CoupleWidgetProvider.saveFrom(context, startDateMillis, startDateText)
     val isEnglish = LocaleManager.getInitialLanguage(context) == AppLanguage.EN
     val milestones = getUpcomingMilestones(startDateMillis, startDateText, isEnglish, forScheduling = true)
     var scheduledCount = 0
@@ -298,6 +321,7 @@ object LoveAnniversaryMilestoneScheduler {
    */
   fun cancelMilestones(context: Context) {
     forgetBootCopy(context)
+    com.example.widget.CoupleWidgetProvider.clear(context)
     // ponytail: sweeps annual milestones up to year 100, raise if ever needed.
     val ids = STANDARD_DAY_MILESTONES.map { it.first.toLong() } + (1L..100L).map { 10_000L + it }
     for (id in ids) {

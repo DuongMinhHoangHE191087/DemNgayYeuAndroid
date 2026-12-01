@@ -8,6 +8,7 @@ import com.google.firebase.FirebaseApp
 import com.google.firebase.appcheck.AppCheckProviderFactory
 import com.google.firebase.appcheck.FirebaseAppCheck
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 
 class InLoveApplication : AppPluginBase(), androidx.work.Configuration.Provider {
 
@@ -23,6 +24,10 @@ class InLoveApplication : AppPluginBase(), androidx.work.Configuration.Provider 
                 )
             )
             .build()
+
+    /** Couple-board push token + widget cache upkeep; null without Firebase or in unit tests. */
+    internal var boardAuthSync: com.example.data.board.BoardAuthSync? = null
+        private set
 
     private val isRunningInTest: Boolean by lazy {
         try {
@@ -56,6 +61,21 @@ class InLoveApplication : AppPluginBase(), androidx.work.Configuration.Provider 
         // tiên dựng ViewModel. Enqueue công việc đồng bộ định kỳ ngay sau đó.
         com.example.di.AppServiceLocator.initialize(this)
         com.example.data.sync.SyncWorker.enqueuePeriodic(this)
+        installBoardAuthSync()
+
+        kotlinx.coroutines.CoroutineScope(
+            kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO +
+                kotlinx.coroutines.CoroutineExceptionHandler { _, t -> Log.w("InLoveApp", "remote sync bootstrap skipped: ${t.message}") }
+        ).launch {
+            val lang = com.example.ui.util.LocaleManager.getInitialLanguage(this@InLoveApplication)
+            val locale = if (lang == com.example.ui.util.AppLanguage.VI) "vi" else "en"
+            val devicePayload = com.example.data.remotesync.DeviceLocaleTimezoneCollector.collect(
+                context = this@InLoveApplication,
+                languageCode = locale,
+            )
+            com.example.di.AppServiceLocator.remoteSyncRepository.updateDeviceRegistrationTarget(devicePayload)
+            com.example.di.AppServiceLocator.remoteSyncRepository.initialize(devicePayload.countryCode, locale)
+        }
 
         // --- Sao lưu manifest kỷ niệm (T18a): restore xong rồi mới chạy collector ---
         val backupDao = com.example.data.db.AppDatabase.getDatabase(this).inLoveDao()
@@ -99,6 +119,24 @@ class InLoveApplication : AppPluginBase(), androidx.work.Configuration.Provider 
         } catch (t: Throwable) {
             Log.e("InLoveApp", "MonetizationSdk configure failed: ${t.message}")
         }
+    }
+
+    private fun installBoardAuthSync() {
+        if (FirebaseApp.getApps(this).isEmpty()) return
+        val cache = com.example.di.BoardServiceLocator.widgetCache(this)
+        val sync = com.example.data.board.BoardAuthSync(
+            scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO),
+            register = { uid ->
+                val token = com.google.firebase.messaging.FirebaseMessaging.getInstance().token.await()
+                com.example.di.BoardServiceLocator.registrar(this).register(uid, token)
+            },
+            deleteToken = { com.google.firebase.messaging.FirebaseMessaging.getInstance().deleteToken().await() },
+            clearCache = { cache.clear(it) },
+            refreshWidget = { com.example.widget.CoupleBoardWidgetProvider.refresh(this) },
+            cachedRelId = { cache.read()?.relId },
+        )
+        boardAuthSync = sync
+        com.google.firebase.auth.FirebaseAuth.getInstance().addAuthStateListener { sync.onAuth(it.currentUser?.uid) }
     }
 
     private fun installAppCheckProviderFactory() {

@@ -1,6 +1,7 @@
 @file:Suppress("FunctionName")
 package com.example.ui.screens
 
+import com.example.alarm.CareerDisplayDate
 import com.example.ui.screens.calendar.CalendarDayCell
 import com.example.ui.screens.calendar.MilestoneLeadTimeHint
 import com.example.ui.screens.calendar.SpecialMilestonesHighlightStrip
@@ -823,7 +824,7 @@ fun CalendarScreen(
                   // Soonest first; dates already passed go last, unparseable ones at the very end
                   val ordered = remember(anniversaryDates) {
                     anniversaryDates.sortedBy { a ->
-                      DatePickerUtils.daysUntil(a.dateText)?.let { if (it < 0) it + 100_000 else it } ?: Int.MAX_VALUE
+                      DatePickerUtils.daysUntil(CareerDisplayDate.upcoming(a))?.let { if (it < 0) it + 100_000 else it } ?: Int.MAX_VALUE
                     }
                   }
                   Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -954,7 +955,7 @@ fun AnniversaryDateRow(
             )
             Text(
               text = buildString {
-                append(item.dateText)
+                append(CareerDisplayDate.upcoming(item))
                 if (item.notificationEnabled) {
                   if (item.reminderDaysBefore > 0) {
                     append(if (isEnglish) " · ${item.reminderDaysBefore}d before" else " · nhắc trước ${item.reminderDaysBefore} ngày")

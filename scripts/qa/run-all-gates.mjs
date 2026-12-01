@@ -106,6 +106,10 @@ export function runAllGates(root = REPO) {
       args: () => [path.join(root, 'scripts/qa/check-architecture.mjs'), '--root', root],
     },
     {
+      name: 'check-server-isolation',
+      args: () => [path.join(root, 'scripts/qa/check-server-isolation.mjs'), '--root', root],
+    },
+    {
       name: 'qa-unit-tests',
       args: qaTests,
     },

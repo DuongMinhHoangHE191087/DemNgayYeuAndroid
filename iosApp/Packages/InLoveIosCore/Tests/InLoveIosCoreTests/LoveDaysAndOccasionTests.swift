@@ -33,6 +33,43 @@ final class LoveDaysAndOccasionTests: XCTestCase {
         XCTAssertEqual(firstMonth.targetDateIso, "2025-02-28")
     }
 
+    func testAnnualMilestonesYearOneToFiveBeforeFirstAnniversary() throws {
+        let start = try XCTUnwrap(calculator.parseDate("2025-06-10"))
+        let ref = try XCTUnwrap(calculator.parseDate("2025-07-01"))
+        let milestones = calculator.upcomingMilestones(startDate: start, referenceDate: ref, includeMonthiversaries: true)
+        let annual = milestones.filter { $0.isAnnual }
+        XCTAssertEqual(annual.map { $0.value }, [1, 2, 3, 4, 5])
+        XCTAssertEqual(
+            annual.map { $0.targetDateIso },
+            ["2026-06-10", "2027-06-10", "2028-06-10", "2029-06-10", "2030-06-10"]
+        )
+        XCTAssertTrue(annual.allSatisfy { $0.id.hasPrefix("y_") && !$0.isMonthiversary })
+        XCTAssertEqual(annual.first?.titleVi, "Kỷ niệm 1 năm bên nhau")
+        XCTAssertEqual(annual.first?.titleEn, "1-Year Anniversary")
+        XCTAssertFalse(milestones.filter { !$0.isAnnual }.contains(where: { $0.id.hasPrefix("y_") }))
+    }
+
+    func testAnnualMilestoneFromLeapDayClampsToFeb28InCommonYears() throws {
+        let start = try XCTUnwrap(calculator.parseDate("2024-02-29"))
+        let ref = try XCTUnwrap(calculator.parseDate("2024-03-01"))
+        let annual = calculator.upcomingMilestones(startDate: start, referenceDate: ref, includeMonthiversaries: true)
+            .filter { $0.isAnnual }
+        XCTAssertEqual(
+            annual.map { $0.targetDateIso },
+            ["2025-02-28", "2026-02-28", "2027-02-28", "2028-02-29", "2029-02-28"]
+        )
+    }
+
+    func testAnnualMilestonesReplaceTwelveMonthMonthiversaryAndStaySortedByDate() throws {
+        let start = try XCTUnwrap(calculator.parseDate("2025-01-15"))
+        let ref = try XCTUnwrap(calculator.parseDate("2025-12-20"))
+        let milestones = calculator.upcomingMilestones(startDate: start, referenceDate: ref, includeMonthiversaries: true)
+        XCTAssertFalse(milestones.contains(where: { $0.isMonthiversary && $0.value % 12 == 0 }))
+        XCTAssertEqual(milestones.first(where: { $0.isAnnual })?.targetDateIso, "2026-01-15")
+        let remaining = milestones.map { $0.daysRemaining }
+        XCTAssertEqual(remaining, remaining.sorted())
+    }
+
     func testLunarCalendar2027RamThangGiengAndAllHolidays2025To2040() {
         XCTAssertEqual(LunarCalendar2025To2040.solarIsoDate(for: .ramThangGieng, year: 2027), "2027-02-20")
         XCTAssertEqual(LunarCalendar2025To2040.solarIsoDate(for: .tet, year: 2027), "2027-02-06")

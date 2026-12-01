@@ -38,7 +38,12 @@ class HybridAiGiftAdvisorRepository(
     private val isVipProvider: () -> Boolean = { false },
     private val clock: () -> Long = { System.currentTimeMillis() },
     private val localFallback: AiGiftAdvisorGateway = SmartRuleGiftAdvisor,
+    private val byokKeyProvider: () -> String? = { null },
+    private val byokModelProvider: () -> String = { com.example.shared.ai.GeminiModelCatalog.DEFAULT_MODEL_ID },
+    private val directGeminiGateway: com.example.shared.ai.DirectGeminiGateway? = null,
 ) : AiGiftAdvisorGateway {
+
+    fun isByokActive(): Boolean = !byokKeyProvider().isNullOrBlank()
 
     private val _freeUsageThisMonth = MutableStateFlow(readCurrentMonthUsedCount())
     val freeUsageThisMonth: StateFlow<Int> = _freeUsageThisMonth.asStateFlow()
@@ -59,6 +64,51 @@ class HybridAiGiftAdvisorRepository(
 
     override suspend fun advise(request: AiGiftRequest): AiGiftAdviceBundle {
         val nowMs = clock()
+        val byokKey = byokKeyProvider()?.trim()?.takeIf { it.isNotEmpty() }
+
+        if (byokKey != null && directGeminiGateway != null) {
+            if (isOnlineProvider()) {
+                try {
+                    val byokBundle = directGeminiGateway.generateGiftAdvice(
+                        apiKey = byokKey,
+                        modelId = byokModelProvider(),
+                        request = request,
+                    )
+                    val localBundle = SmartRuleGiftAdvisor.generate(request, nowEpochMs = nowMs)
+                    val privateSecretRecs = localBundle.recommendations.filter { it.id.startsWith("secret_") }
+                    val mergedRecs = (privateSecretRecs + byokBundle.recommendations)
+                        .distinctBy { PartnerInterestCatalog.stripDiacritics(it.title.lowercase()) }
+                        .take(request.maxRecommendations.coerceIn(1, 10))
+                    return byokBundle.copy(
+                        source = AdviceSource.BYOK_DIRECT_GEMINI,
+                        recommendations = mergedRecs,
+                        loveNotes = byokBundle.loveNotes.ifEmpty { localBundle.loveNotes },
+                        tabooWarnings = byokBundle.tabooWarnings.ifEmpty { localBundle.tabooWarnings },
+                        prepTimeline = byokBundle.prepTimeline.ifEmpty { localBundle.prepTimeline },
+                        usedFreeAllowance = false,
+                        remainingFreeAllowance = null,
+                        generatedAtEpochMs = nowMs,
+                    )
+                } catch (ce: CancellationException) {
+                    throw ce
+                } catch (_: Throwable) {
+                    val fallback = localAdviceWithPrivateHints(request, nowMs)
+                    return fallback.copy(
+                        usedFreeAllowance = false,
+                        remainingFreeAllowance = null,
+                        generatedAtEpochMs = nowMs,
+                    )
+                }
+            } else {
+                val fallback = localAdviceWithPrivateHints(request, nowMs)
+                return fallback.copy(
+                    usedFreeAllowance = false,
+                    remainingFreeAllowance = null,
+                    generatedAtEpochMs = nowMs,
+                )
+            }
+        }
+
         val uid = currentUidProvider()?.trim()?.takeIf { it.isNotEmpty() }
         val scopeTag = uid ?: GUEST_SCOPE
         val monthKey = currentMonthKeyUtc(nowMs)

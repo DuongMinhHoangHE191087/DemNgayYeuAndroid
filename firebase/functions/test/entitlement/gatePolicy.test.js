@@ -78,8 +78,8 @@ test('unknownGate_throws', () => {
   }
 });
 
-test('table_classifiesTenCallables', () => {
-  assert.equal(Object.keys(GATES).length, 10);
+test('table_classifiesElevenCallables', () => {
+  assert.equal(Object.keys(GATES).length, 11);
   for (const n of ['acceptCoupleInvite', 'requestAccountDeletion', 'getAccountToken', 'claimPurchase', 'getEntitlement', 'signAvatarUpload']) {
     assert.equal(GATES[n].gate, 'free', n);
   }

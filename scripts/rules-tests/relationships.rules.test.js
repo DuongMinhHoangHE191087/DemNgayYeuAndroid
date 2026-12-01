@@ -111,6 +111,18 @@ describe('relationships rules', function () {
       await assertFails(rel(B).update({ user2Uid: OTHER }));
     });
 
+    it('a member cannot ADD an absent alias field (third-account membership)', async () => {
+      await seedDoc(`relationships/${REL}`, { partnerAId: A, partnerBId: B, status: 'ACTIVE', note: 'x' });
+      await seedDoc(`relationships/${REL}/board/current`, { schema: 1, rev: 1 });
+      const otherBoard = db(OTHER).collection('relationships').doc(REL).collection('board').doc('current');
+      for (const f of ['user1', 'user2', 'user1Uid', 'user2Uid']) {
+        await assertFails(rel(A).update({ [f]: OTHER }));
+        await assertFails(rel(B).update({ [f]: OTHER }));
+      }
+      await assertFails(otherBoard.get());
+      await assertSucceeds(rel(A).update({ note: 'y' })); // unrelated field stays allowed
+    });
+
     it('TERMINATED cannot go back to ACTIVE', async () => {
       await seedRel({ status: 'TERMINATED' });
       await assertFails(rel(A).update({ status: 'ACTIVE' }));

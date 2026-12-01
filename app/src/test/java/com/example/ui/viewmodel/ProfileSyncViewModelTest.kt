@@ -196,7 +196,7 @@ class ProfileSyncViewModelTest {
   @Test
   fun endedRelationship_hidesExCardAndDate_butKeepsRoomRow() {
     val vm = endedViewModel()
-    await("the ex card to be empty") { vm.girlName.value == "" && vm.loveDays.value == 1 }
+    await("the ex card to be empty") { vm.girlName.value == "" && vm.loveDays.value == 0 }
     assertEquals("Hôm nay", vm.anniversaryDate.value)
     assertEquals("Partner", runBlocking { db.inLoveDao().getCoupleProfileSync() }!!.partner2Name)
   }
@@ -381,6 +381,15 @@ class ProfileSyncViewModelTest {
     await("the love days from the date") { vm.loveDays.value == 11 }
   }
 
+  @Test
+  fun guestRow_blankDate_ignoresAStaleStoredLoveDays() {
+    // Older builds could leave loveDays = 1 next to an empty date; the home card must still read 0.
+    runBlocking { db.inLoveDao().insertCoupleProfile(room(anniversary = "").copy(loveDays = 1)) }
+    val vm = newViewModel()
+    await("the row on the flows") { vm.loveTitle.value == "Title" }
+    assertEquals(0, vm.loveDays.value)
+  }
+
   private fun assertInvalidAnniversaryWritesNothing(input: String) {
     runBlocking { db.inLoveDao().insertCoupleProfile(room()) }
     val vm = newViewModel()
@@ -484,9 +493,9 @@ class ProfileSyncViewModelTest {
   @Test
   fun refreshLoveDays_ended_keepsTheHiddenState() {
     val vm = endedViewModel()
-    await("the ex card to be empty") { vm.girlName.value == "" && vm.loveDays.value == 1 }
+    await("the ex card to be empty") { vm.girlName.value == "" && vm.loveDays.value == 0 }
     vm.refreshLoveDays()
-    assertEquals(1, vm.loveDays.value)
+    assertEquals(0, vm.loveDays.value)
     assertEquals("Hôm nay", vm.anniversaryDate.value)
   }
 

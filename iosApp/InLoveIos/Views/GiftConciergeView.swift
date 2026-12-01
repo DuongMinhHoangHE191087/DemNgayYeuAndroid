@@ -32,6 +32,7 @@ public struct GiftConciergeView: View {
                     if !env.isPro && env.remainingFreeAiRuns == 0 {
                         softUpsellCard
                     }
+                    LoveCatalogDiscoverySection()
                 }
                 .padding(.horizontal, InLoveMetrics.screenMargin)
                 .padding(.vertical, 12)

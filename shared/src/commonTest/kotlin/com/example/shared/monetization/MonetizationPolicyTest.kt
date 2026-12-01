@@ -53,6 +53,13 @@ class MonetizationPolicyTest {
             assertEquals(AdBlockReason.SACRED_ZONE, zDecision.blockReason)
         }
 
+        val coupleBoardDecision = AdPlacementPolicy.evaluate(
+            AdPlacementType.INTERSTITIAL,
+            readyState.copy(activeSacredZones = setOf(SacredZone.COUPLE_BOARD)),
+            120_000L,
+        )
+        assertFalse(coupleBoardDecision.allowed, "COUPLE_BOARD must block ads")
+
         val celebrationDecision = AdPlacementPolicy.evaluate(
             AdPlacementType.BANNER,
             readyState.copy(isCelebrationDay = true),

@@ -1,3 +1,4 @@
-"CFBundleDisplayName" = "InLove";
+"CFBundleDisplayName" = "InLove: Couple Days";
 "NSCameraUsageDescription" = "InLove uses the camera to capture couple memories and profile avatars.";
 "NSPhotoLibraryUsageDescription" = "InLove accesses your photo library so you can save couple memories and avatars.";
+"NSFaceIDUsageDescription" = "InLove uses Face ID to unlock your app.";

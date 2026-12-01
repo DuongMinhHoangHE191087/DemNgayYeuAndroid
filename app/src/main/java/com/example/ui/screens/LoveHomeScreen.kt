@@ -38,8 +38,10 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -74,7 +76,8 @@ fun LoveHomeScreen(
   viewModel: InLoveViewModel,
   onNavigateToCalendar: () -> Unit,
   onNavigateToGifts: () -> Unit,
-  onNavigateToMemories: () -> Unit = {}
+  onNavigateToMemories: () -> Unit = {},
+  coupleBoardCard: @Composable () -> Unit = {}
 ) {
   val boyName by viewModel.boyName.collectAsState()
   val boyBirthDate by viewModel.boyBirthDate.collectAsState()
@@ -114,6 +117,8 @@ fun LoveHomeScreen(
   val nextMilestone = ((loveDays / 100) + 1) * 100
   val daysRemaining = (nextMilestone - loveDays).coerceAtLeast(1)
   val milestoneProgress = ((loveDays % 100).toFloat() / 100f).coerceIn(0.05f, 1f)
+  // No start date = no count: the counter toasts hint at the start date instead of printing "0 days".
+  val noDateHint = if (isEnglish) "Set your start date to count the days together" else "Hãy chọn ngày bắt đầu để đếm ngày yêu nhau"
 
   val screenConfig = LocalConfiguration.current
   val isCompactScreen = screenConfig.screenWidthDp < 390 || screenConfig.screenHeightDp < 750
@@ -229,12 +234,22 @@ fun LoveHomeScreen(
         onCounterClick = {
           viewModel.triggerFloatingHearts()
           val toastMsg = if (isEnglish) "$loveDays wonderful days together" else "Bên nhau $loveDays ngày thật ngọt ngào"
-          viewModel.showToast(toastMsg)
+          viewModel.showToast(if (loveDays > 0) toastMsg else noDateHint)
         },
         onEditTitleClick = { showEditLoveTitleDialog = true }
       )
 
       Spacer(modifier = Modifier.height(14.dp))
+
+      // The card draws nothing for unpaired users, so the gap below it is added only when it has height.
+      val gapPx = with(LocalDensity.current) { 14.dp.roundToPx() }
+      Box(
+        modifier = Modifier.fillMaxWidth().layout { measurable, constraints ->
+          val p = measurable.measure(constraints)
+          val extra = if (p.height == 0) 0 else gapPx
+          layout(p.width, p.height + extra) { p.place(0, 0) }
+        }
+      ) { coupleBoardCard() }
 
       HomeCoupleProfileCard(
         currentOnlineUser = currentOnlineUser,
@@ -286,7 +301,7 @@ fun LoveHomeScreen(
           } else {
             "$meLabel & $partnerLabel have been in love for $loveDays days"
           }
-          viewModel.showToast(msg)
+          viewModel.showToast(if (loveDays > 0) msg else noDateHint)
         },
         modifier = Modifier.fillMaxWidth()
       )
@@ -307,25 +322,28 @@ fun LoveHomeScreen(
         modifier = Modifier.fillMaxWidth()
       )
 
-      Spacer(modifier = Modifier.height(14.dp))
+      // No start date (or a future one) reads as 0 days: a 100-day countdown that can never run, and a celebrate button for a milestone that never happened.
+      if (loveDays > 0) {
+        Spacer(modifier = Modifier.height(14.dp))
 
-      HomeNextMilestoneCard(
-        loveDays = loveDays,
-        nextMilestone = nextMilestone,
-        daysRemaining = daysRemaining,
-        milestoneProgress = milestoneProgress,
-        isMilestoneReached = isMilestoneReached,
-        titleFormat = strings.nextMilestoneTitle,
-        daysRemainingFormat = strings.daysRemainingFormat,
-        progressTowardsLabel = strings.progressTowards,
-        giftButtonLabel = strings.btnGiftIdeas,
-        calendarButtonLabel = strings.btnAnniversaryCalendar,
-        celebrationTitle = strings.milestoneCelebrationTitle,
-        celebrationButtonLabel = strings.milestoneCelebrationBtn,
-        onOpenGifts = onNavigateToGifts,
-        onOpenCalendar = onNavigateToCalendar,
-        onCelebrate = { viewModel.celebrateMilestoneAnniversary(if (isMilestoneReached) loveDays else nextMilestone) }
-      )
+        HomeNextMilestoneCard(
+          loveDays = loveDays,
+          nextMilestone = nextMilestone,
+          daysRemaining = daysRemaining,
+          milestoneProgress = milestoneProgress,
+          isMilestoneReached = isMilestoneReached,
+          titleFormat = strings.nextMilestoneTitle,
+          daysRemainingFormat = strings.daysRemainingFormat,
+          progressTowardsLabel = strings.progressTowards,
+          giftButtonLabel = strings.btnGiftIdeas,
+          calendarButtonLabel = strings.btnAnniversaryCalendar,
+          celebrationTitle = strings.milestoneCelebrationTitle,
+          celebrationButtonLabel = strings.milestoneCelebrationBtn,
+          onOpenGifts = onNavigateToGifts,
+          onOpenCalendar = onNavigateToCalendar,
+          onCelebrate = { viewModel.celebrateMilestoneAnniversary(if (isMilestoneReached) loveDays else nextMilestone) }
+        )
+      }
 
       nextReadiness?.let { readiness ->
         Spacer(modifier = Modifier.height(14.dp))
@@ -337,6 +355,7 @@ fun LoveHomeScreen(
           onOpenCalendar = onNavigateToCalendar
         )
       }
+      com.example.ui.screens.home.HomeReleaseCards(isEnglish = isEnglish)
 
       Spacer(modifier = Modifier.height(14.dp))
 

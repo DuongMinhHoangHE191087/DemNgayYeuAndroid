@@ -48,6 +48,7 @@ import com.example.shared.guide.GuideQuickAction
 import com.example.shared.guide.GuideStep
 import com.example.shared.guide.InLoveGuideCatalog
 import com.example.ui.components.AppDialog
+import com.example.ui.components.MemoryPrivacyNotice
 import com.example.ui.components.PrimaryGradientButton
 import com.example.ui.components.SecondaryButton
 import com.example.ui.components.animateDialogEntrance
@@ -149,6 +150,7 @@ fun InLoveUserGuideDialog(
             .verticalScroll(rememberScrollState()),
           verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+          MemoryPrivacyNotice(initiallyExpanded = false)
           GuideChapterSection(
             chapter = activeChapter,
             isEnglish = isEnglish,

@@ -101,10 +101,11 @@ public struct LoveDaysCalculator: Sendable {
             )
         }
 
+        let startComponents = gregorian.dateComponents([.year, .month, .day], from: startDay)
         if includeMonthiversaries {
-            let startComponents = gregorian.dateComponents([.year, .month, .day], from: startDay)
             let monthsElapsed = max(0, gregorian.dateComponents([.month], from: startDay, to: refDay).month ?? 0)
             for m in max(1, monthsElapsed)...(monthsElapsed + 6) {
+                if m % 12 == 0 { continue } // covered by the annual loop below
                 guard let candidate = clampedMonthlyDate(startComponents: startComponents, monthsToAdd: m) else { continue }
                 let remaining = daysRemaining(until: candidate, from: refDay)
                 guard remaining >= 0 else { continue }
@@ -119,6 +120,25 @@ public struct LoveDaysCalculator: Sendable {
                     )
                 )
             }
+        }
+
+        let yearsElapsed = max(0, gregorian.dateComponents([.year], from: startDay, to: refDay).year ?? 0)
+        let firstYear = max(1, yearsElapsed)
+        for y in firstYear...(firstYear + 4) {
+            guard let candidate = clampedMonthlyDate(startComponents: startComponents, monthsToAdd: 12 * y) else { continue }
+            let remaining = daysRemaining(until: candidate, from: refDay)
+            guard remaining >= 0 else { continue }
+            results.append(
+                LoveMilestoneInfo(
+                    value: y,
+                    titleVi: "Kỷ niệm \(y) năm bên nhau",
+                    titleEn: "\(y)-Year Anniversary",
+                    targetDateIso: formatIso(candidate),
+                    daysRemaining: remaining,
+                    isMonthiversary: false,
+                    isAnnual: true
+                )
+            )
         }
 
         return results.sorted { lhs, rhs in

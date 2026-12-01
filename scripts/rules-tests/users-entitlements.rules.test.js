@@ -32,9 +32,14 @@ describe('users/{uid} entitlement protection (T2)', function () {
   const seed = async (data, uid = ME) => testEnv.withSecurityRulesDisabled(async (ctx) => {
     await ctx.firestore().collection('users').doc(uid).set(data);
   });
-  const readBack = async () => testEnv.withSecurityRulesDisabled(async (ctx) => (
-    (await ctx.firestore().collection('users').doc(ME).get()).data()
-  ));
+  // withSecurityRulesDisabled resolves to void, so the data is captured outside the callback.
+  const readBack = async () => {
+    let data;
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      data = (await ctx.firestore().collection('users').doc(ME).get()).data();
+    });
+    return data;
+  };
 
   // B-01: bản chiếu hồ sơ đủ 8 key hợp lệ, ghi đè toàn bộ. `extra` ghi đè hoặc thêm key.
   // Nếu emulator báo sentinel không hợp lệ thì dùng

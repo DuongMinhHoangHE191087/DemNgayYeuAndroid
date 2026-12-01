@@ -6,6 +6,7 @@ public struct InLoveGuideSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var selectedChapterId: GuideChapterId = .countdownAndMilestones
+    @State private var showPrivacyDetails = false
 
     public init() {}
 
@@ -21,6 +22,7 @@ public struct InLoveGuideSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: InLoveMetrics.sectionGap) {
+                    localMemoriesPrivacyBanner
                     chapterSelectorStrip
                     chapterOverviewCard
                     ForEach(activeChapter.steps) { step in
@@ -53,6 +55,38 @@ public struct InLoveGuideSheet: View {
                 }
             }
         }
+    }
+
+    private var localMemoriesPrivacyBanner: some View {
+        DisclosureGroup(isExpanded: $showPrivacyDetails) {
+            Text(
+                env.isEnglish
+                    ? "Couple photos and private partner notes stay protected on your device. Only pairing profile details sync when you connect with your partner."
+                    : "Ảnh kỷ niệm và ghi chú riêng tư chỉ được lưu trữ an toàn trên máy của bạn. Chỉ thông tin ghép đôi mới đồng bộ khi kết nối cùng người ấy."
+            )
+            .font(.caption)
+            .foregroundStyle(InLoveColors.subtlePlum)
+            .padding(.top, 4)
+        } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(
+                    env.isEnglish
+                        ? "Your private memories stay on your phone"
+                        : "Kỷ niệm riêng tư ở lại trên máy bạn"
+                )
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(InLoveColors.rose)
+                Text(
+                    env.isEnglish
+                        ? "Photos and private notes remain on this device."
+                        : "Ảnh và ghi chú kỷ niệm chỉ lưu trên thiết bị này."
+                )
+                .font(.caption)
+                .foregroundStyle(InLoveColors.subtlePlum)
+            }
+        }
+        .tint(InLoveColors.rose)
+        .inLoveCard()
     }
 
     private var chapterSelectorStrip: some View {

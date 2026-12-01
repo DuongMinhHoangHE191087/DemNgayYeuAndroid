@@ -1,6 +1,6 @@
 <resources>
     <!-- App Name -->
-    <string name="app_name">InLove</string>
+    <string name="app_name">InLove: Couple Days</string>
 
     <!-- Navigation Tabs -->
     <string name="nav_home">Home</string>
@@ -23,8 +23,8 @@
     <string name="next_milestone_header">UPCOMING ANNIVERSARY</string>
     <string name="days_remaining_format">%1$d days left</string>
     <string name="progress_towards">Milestone Progress</string>
-    <string name="romantic_advice_format">Romantic hint: Only %1$d days until reaching %2$d days of love! Plan a special dinner date or surprise %3$s with a heartfelt gift!</string>
-    <string name="btn_gift_ideas">Gift Suggestions</string>
+    <string name="romantic_advice_format">Romantic idea: Only %1$d days left until %2$d days together! Plan a special date night or surprise %3$s with a thoughtful gift.</string>
+    <string name="btn_gift_ideas">Gift Ideas</string>
     <string name="btn_anniversary_calendar">Anniversary Calendar</string>
     <string name="quote_section_tag">LOVE EXPRESSIONS</string>
     <string name="quote_section_title">Sweet Quotes &amp; Reflections</string>
@@ -32,23 +32,23 @@
     <string name="btn_send_to_partner">Send to Partner</string>
     <string name="milestone_celebration_title">Milestone Reached!</string>
     <string name="milestone_celebration_btn">Shower Floating Hearts</string>
-    <string name="ad_placeholder_notice">Ready slot reserved for Ad Plugin integration (AdMob)</string>
-    <string name="counting_days_notice">InLove: Counting %1$d days of romance</string>
+    <string name="ad_placeholder_notice">Ad-free experience included with InLove Pro</string>
+    <string name="counting_days_notice">InLove: Counting %1$d sweet days together</string>
 
     <!-- Settings Screen -->
     <string name="settings_title">Settings</string>
     <string name="settings_profile_card_edit">Edit</string>
     <string name="settings_sweet_days_format">%1$d sweet days together</string>
-    <string name="settings_db_secured">Room Database secured (Tap to edit)</string>
+    <string name="settings_db_secured">Saved securely on your device (Tap to edit)</string>
     
     <string name="settings_section_profile">Profile &amp; Sweet Memories</string>
     <string name="settings_edit_profile_title">Edit Couple Profile</string>
-    <string name="settings_edit_profile_sub">Names, birthdays, zodiacs &amp; love start date</string>
+    <string name="settings_edit_profile_sub">Names, birthdays, zodiacs &amp; start date</string>
     <string name="settings_capture_memory_title">Capture &amp; Save Memory</string>
-    <string name="settings_capture_memory_sub">Add milestone memory to timeline</string>
-    <string name="settings_db_sync_title">Room Database Storage Sync</string>
-    <string name="settings_db_sync_sub">All memories securely saved offline</string>
-    <string name="settings_db_sync_toast">Room Database is synced perfectly!</string>
+    <string name="settings_capture_memory_sub">Add a milestone moment to your timeline</string>
+    <string name="settings_db_sync_title">Offline &amp; Online Sync</string>
+    <string name="settings_db_sync_sub">Saved offline on this device; syncs automatically when online</string>
+    <string name="settings_db_sync_toast">Your data is safely up to date!</string>
 
     <string name="settings_section_appearance">Appearance &amp; Personalization</string>
     <string name="settings_language_title">App Language</string>
@@ -63,7 +63,7 @@
 
     <string name="settings_section_notifications">Notifications &amp; Reminders</string>
     <string name="settings_notif_anniversary_title">Anniversary Notifications</string>
-    <string name="settings_notif_anniversary_sub">Reminders 7 days, 3 days &amp; 1 day before</string>
+    <string name="settings_notif_anniversary_sub">Reminders before the day and on the day itself</string>
     <string name="settings_notif_enabled_toast">Anniversary reminders enabled</string>
     <string name="settings_notif_disabled_toast">Reminders disabled</string>
     <string name="settings_notif_sound_title">Sweet Melody Sound</string>
@@ -78,7 +78,7 @@
     <string name="settings_lock_title">Private App Lock</string>
     <string name="settings_lock_sub">Protect memories with biometric lock</string>
     <string name="settings_about_title">About InLove</string>
-    <string name="settings_about_sub">Version 1.0.0 • Crafted for couples</string>
+    <string name="settings_about_sub">Version 1.1.0 • Crafted for couples</string>
     <string name="settings_about_toast">InLove - Cherishing every sweet moment together</string>
 
     <!-- Language Options & Dialog -->
@@ -114,8 +114,8 @@
     <string name="btn_apply_wallpaper">Apply Wallpaper</string>
 
     <!-- Memories Screen & Dialog -->
-    <string name="memory_album_title">Our Love Memories Album</string>
-    <string name="memory_album_subtitle">Cherished photos &amp; timeless moments in our romantic journey</string>
+    <string name="memory_album_title">Love Memories Album</string>
+    <string name="memory_album_subtitle">Cherished photos and timeless moments from your journey together</string>
     <string name="memory_title">Capture Special Moments</string>
     <string name="memory_subtitle">Take a photo or pick from gallery to save in love diary</string>
     <string name="memory_title_label">Memory Title *</string>
@@ -143,8 +143,8 @@
     <!-- Couple Profile Dialog -->
     <string name="edit_couple_title">Edit Couple Profile</string>
     <string name="edit_couple_sub">Update names, birthdays, zodiacs &amp; love count</string>
-    <string name="edit_couple_partner1">Partner 1 (Boy)</string>
-    <string name="edit_couple_partner2">Partner 2 (Girl)</string>
+    <string name="edit_couple_partner1">Partner 1</string>
+    <string name="edit_couple_partner2">Partner 2</string>
     <string name="edit_couple_name_label">Name</string>
     <string name="edit_couple_birthday_label">Birthday (dd/MM/yyyy)</string>
     <string name="edit_couple_zodiac_label">Zodiac Sign</string>
@@ -158,16 +158,16 @@
 
     <!-- Onboarding Flow -->
     <string name="onboarding_welcome_title">Welcome to InLove</string>
-    <string name="onboarding_welcome_sub">Cherishing every precious moment of your romantic love story</string>
-    <string name="onboarding_lang_select_title">Select Display Language</string>
-    <string name="onboarding_counter_title">Cherish Every Day in Love</string>
-    <string name="onboarding_counter_sub">Accurately count days together and celebrate memorable milestones: 100, 200, 365, 1000 days!</string>
-    <string name="onboarding_memories_title">Memories &amp; Private Diary</string>
-    <string name="onboarding_memories_sub">Capture photos, date spots and sweet thoughts safely preserved offline and synced across devices.</string>
-    <string name="onboarding_reminder_title">Smart Reminders &amp; Gift Ideas</string>
-    <string name="onboarding_reminder_sub">Never forget important anniversaries with advance alerts (7d, 3d, 1d) plus romantic gift ideas.</string>
-    <string name="onboarding_start_title">Ready to Begin Your Journey</string>
-    <string name="onboarding_start_sub">Personalize couple names, your anniversary start date, or start exploring immediately!</string>
+    <string name="onboarding_welcome_sub">A warm space that keeps every precious moment of your love story</string>
+    <string name="onboarding_lang_select_title">Choose Your Display Language</string>
+    <string name="onboarding_counter_title">Cherish Every Day Together</string>
+    <string name="onboarding_counter_sub">Count the days you have spent together and celebrate milestones like 100, 200, 365 and 1000 days!</string>
+    <string name="onboarding_memories_title">Memories &amp; Shared Diary</string>
+    <string name="onboarding_memories_sub">Capture photos, date spots and sweet thoughts. Your memories stay on your device.</string>
+    <string name="onboarding_reminder_title">Anniversary Reminders &amp; Gift Ideas</string>
+    <string name="onboarding_reminder_sub">Reminders before the day and on the day itself, plus romantic gift ideas.</string>
+    <string name="onboarding_start_title">Begin Your Journey Together</string>
+    <string name="onboarding_start_sub">Add your names and start date, or start exploring right away!</string>
     <string name="onboarding_btn_next">Continue</string>
     <string name="onboarding_btn_back">Back</string>
     <string name="onboarding_btn_skip">Skip</string>
@@ -216,8 +216,8 @@
     <string name="reminder_add_new">Add Reminder</string>
 
     <!-- Pairing Screen -->
-    <string name="pairing_title">Couple Connection 1-1</string>
-    <string name="pairing_sub">Pair with your loved one to synchronize day counter and memories in real time</string>
+    <string name="pairing_title">Couple Pairing</string>
+    <string name="pairing_sub">Pair with your partner to sync your day counter and anniversaries in real time</string>
     <string name="pairing_my_code">Your Invite Code</string>
     <string name="pairing_partner_code">Enter Partner\'s Code</string>
     <string name="pairing_btn_send">Send Connection Request</string>
@@ -285,4 +285,15 @@
     <string name="settings_legal_privacy">Privacy Policy</string>
     <string name="settings_legal_terms">Terms of Service</string>
     <string name="settings_legal_delete">Request account &amp; data deletion</string>
+    <string name="widget_days_label">days together</string>
+    <string name="widget_signed_out">Open InLove to begin</string>
+    <string name="couple_board_widget_label">Couple Board</string>
+    <string-array name="board_emoji_packs">
+        <item>Love</item>
+        <item>Faces</item>
+        <item>Food</item>
+        <item>Nature</item>
+        <item>Fun</item>
+        <item>Symbols</item>
+    </string-array>
 </resources>

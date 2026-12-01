@@ -1,0 +1,74 @@
+/* InLove iOS English Localization */
+"app.name" = "InLove: Couple Days";
+"tab.home" = "Home";
+"tab.calendar" = "Calendar";
+"tab.gifts" = "Gifts";
+"tab.memories" = "Memories";
+"tab.settings" = "Settings";
+
+"home.days_in_love" = "days together";
+"home.upcoming_anniversary" = "UPCOMING ANNIVERSARY";
+"home.days_remaining" = "%d days left";
+"home.gift_ideas" = "Gift Ideas";
+"home.anniversary_calendar" = "Anniversary Calendar";
+
+"pairing.title" = "Couple Pairing";
+"pairing.subtitle" = "Pair with your partner to sync your day counter and milestones";
+"pairing.my_code" = "Your Invite Code";
+"pairing.enter_code" = "Enter Partner's Code";
+"pairing.send_request" = "Send Connection Request";
+"pairing.connected" = "Connected";
+"pairing.disconnect" = "Disconnect";
+
+"sync.offline_ready" = "Saved locally on this device; syncs automatically when online";
+"sync.up_to_date" = "All shared milestones are synced";
+"sync.pending_count" = "%d update(s) queued for online sync";
+
+"gifts.title" = "Gift Concierge";
+"gifts.dossier_title" = "Partner Dossier";
+"gifts.allergy_safe" = "Allergy-safe picks";
+
+"paywall.title" = "InLove Pro";
+"paywall.subtitle" = "An ad-free couple space with smart reminders & gift concierge";
+"paywall.restore" = "Restore Purchases";
+"paywall.ad_free_note" = "Ad-free experience included with InLove Pro";
+
+"settings.title" = "Settings";
+"settings.language" = "App Language";
+"settings.reminders" = "Daily & Milestone Reminders";
+"settings.privacy_policy" = "Privacy Policy";
+"settings.terms" = "Terms of Service";
+"settings.delete_account" = "Request Account & Data Deletion";
+
+/* Couple board */
+"board.title" = "Couple Board";
+"board.send" = "Send";
+"board.sending" = "Sending…";
+"board.undo" = "Undo";
+"board.redo" = "Redo";
+"board.pen" = "Pen";
+"board.eraser" = "Eraser";
+"board.text" = "Text";
+"board.icon" = "Stickers";
+"board.move" = "Move";
+"board.frame" = "Frame";
+"board.background" = "Background";
+"board.text_hint" = "Write something sweet…";
+"board.keepsake" = "Save as keepsake";
+"board.keepsake_saved" = "Saved to keepsakes";
+"board.keepsake_empty" = "The board is empty, nothing to save yet";
+"board.keepsake_failed" = "Couldn't save, please try again";
+"board.pro_only" = "Pro only";
+"board.empty" = "The board is empty. Leave your partner a note!";
+"board.expiry_note" = "Notes fade after 24 hours";
+"board.partner_reacted" = "Your partner reacted %@";
+"board.queued" = "You're offline, it will send when you're back online";
+"board.send_failed" = "Couldn't send, please try again";
+"board.full" = "The board is full, erase something first";
+"board.not_paired" = "Pair online to use the board";
+"board.open" = "Open board";
+"board.close" = "Close";
+"board.ok" = "Done";
+"board.add" = "Add";
+"BOARD_PUSH_BODY" = "Your partner just wrote on the board";
+"BOARD_REACTION_PUSH" = "Your partner reacted on the board";

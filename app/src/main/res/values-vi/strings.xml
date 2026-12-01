@@ -1,6 +1,6 @@
 <resources>
     <!-- App Name -->
-    <string name="app_name">InLove</string>
+    <string name="app_name">InLove: Kỷ Niệm Đôi</string>
 
     <!-- Navigation Tabs -->
     <string name="nav_home">Trang Chủ</string>
@@ -32,7 +32,7 @@
     <string name="btn_send_to_partner">Gửi Bạn Ấy</string>
     <string name="milestone_celebration_title">Chúc Mừng Cột Mốc Kỷ Niệm</string>
     <string name="milestone_celebration_btn">Bắn Tim Chúc Mừng</string>
-    <string name="ad_placeholder_notice">Khu vực chuẩn bị sẵn để tích hợp Plugin Quảng Cáo (AdMob)</string>
+    <string name="ad_placeholder_notice">Trải nghiệm không quảng cáo với gói InLove Pro</string>
     <string name="counting_days_notice">InLove: Đang đếm %1$d ngày yêu nhau</string>
 
     <!-- Settings Screen -->
@@ -46,9 +46,9 @@
     <string name="settings_edit_profile_sub">Tên, ngày sinh, cung hoàng đạo &amp; ngày bắt đầu yêu</string>
     <string name="settings_capture_memory_title">Chụp ảnh &amp; Lưu giữ kỷ niệm</string>
     <string name="settings_capture_memory_sub">Thêm khoảnh khắc đáng nhớ vào dòng thời gian</string>
-    <string name="settings_db_sync_title">Đồng bộ bộ nhớ Room Database</string>
-    <string name="settings_db_sync_sub">Dữ liệu được lưu trữ tự động và bền vững</string>
-    <string name="settings_db_sync_toast">Dữ liệu Room Database đang đồng bộ hoàn hảo!</string>
+    <string name="settings_db_sync_title">Đồng bộ trực tuyến &amp; ngoại tuyến</string>
+    <string name="settings_db_sync_sub">Lưu sẵn trên máy khi mất mạng; tự đồng bộ khi có Internet</string>
+    <string name="settings_db_sync_toast">Dữ liệu của bạn đã được đồng bộ an toàn!</string>
 
     <string name="settings_section_appearance">Giao Diện &amp; Cá Nhân Hóa</string>
     <string name="settings_language_title">Ngôn Ngữ Ứng Dụng</string>
@@ -63,7 +63,7 @@
 
     <string name="settings_section_notifications">Thông Báo &amp; Lời Nhắc</string>
     <string name="settings_notif_anniversary_title">Thông báo mốc kỷ niệm</string>
-    <string name="settings_notif_anniversary_sub">Nhắc nhở trước 7 ngày, 3 ngày &amp; 1 ngày</string>
+    <string name="settings_notif_anniversary_sub">Nhắc trước vài ngày và đúng ngày kỷ niệm</string>
     <string name="settings_notif_enabled_toast">Đã bật nhắc thông báo kỷ niệm</string>
     <string name="settings_notif_disabled_toast">Đã tắt nhắc thông báo</string>
     <string name="settings_notif_sound_title">Âm thanh chuông báo yêu thương</string>
@@ -78,7 +78,7 @@
     <string name="settings_lock_title">Khóa ứng dụng riêng tư</string>
     <string name="settings_lock_sub">Bảo vệ khoảnh khắc riêng tư bằng vân tay/PIN</string>
     <string name="settings_about_title">Về InLove</string>
-    <string name="settings_about_sub">Phiên bản 1.0.0 • Dành cho các cặp đôi</string>
+    <string name="settings_about_sub">Phiên bản 1.1.0 • Dành cho các cặp đôi</string>
     <string name="settings_about_toast">InLove - Lưu giữ trọn vẹn từng khoảnh khắc yêu thương</string>
 
     <!-- Language Options & Dialog -->
@@ -157,17 +157,17 @@
     <string name="toast_switched_en">Đã chuyển sang English</string>
 
     <!-- Onboarding Flow -->
-    <string name="onboarding_welcome_title">Chào Mừng Đến Với InLove</string>
-    <string name="onboarding_welcome_sub">Không gian lãng mạn lưu giữ trọn vẹn từng khoảnh khắc tình yêu đôi bạn</string>
-    <string name="onboarding_lang_select_title">Chọn Ngôn Ngữ Hiển Thị</string>
-    <string name="onboarding_counter_title">Đếm Trọn Từng Ngày Yêu</string>
-    <string name="onboarding_counter_sub">Đếm chính xác từng ngày bên nhau, bắn tim kỷ niệm chúc mừng các cột mốc: 100, 200, 365, 1000 ngày!</string>
-    <string name="onboarding_memories_title">Kho Kỷ Niệm &amp; Nhật Ký Đôi</string>
-    <string name="onboarding_memories_sub">Lưu lại ảnh hẹn hò, địa điểm ý nghĩa và dòng cảm xúc ngọt ngào an toàn trên máy và đồng bộ đám mây.</string>
-    <string name="onboarding_reminder_title">Nhắc Hẹn Thông Minh &amp; Gợi Ý Quà</string>
-    <string name="onboarding_reminder_sub">Không bao giờ quên ngày quan trọng nhờ chuông báo trước (7 ngày, 3 ngày, 1 ngày) kèm gợi ý quà tặng lãng mạn.</string>
-    <string name="onboarding_start_title">Sẵn Sàng Bắt Đầu Hành Trình</string>
-    <string name="onboarding_start_sub">Cá nhân hóa tên 2 bạn, ngày bắt đầu yêu, hoặc khám phá ngay ứng dụng!</string>
+    <string name="onboarding_welcome_title">Chào Mừng Bạn Đến Với InLove</string>
+    <string name="onboarding_welcome_sub">Nơi lưu giữ trọn vẹn từng khoảnh khắc trong câu chuyện tình yêu của hai bạn</string>
+    <string name="onboarding_lang_select_title">Chọn Ngôn Ngữ Bạn Muốn Dùng</string>
+    <string name="onboarding_counter_title">Trân Trọng Từng Ngày Bên Nhau</string>
+    <string name="onboarding_counter_sub">Đếm chính xác số ngày hai bạn đã bên nhau và chúc mừng các cột mốc 100, 200, 365, 1000 ngày!</string>
+    <string name="onboarding_memories_title">Góc Kỷ Niệm &amp; Nhật Ký Chung</string>
+    <string name="onboarding_memories_sub">Lưu lại ảnh hẹn hò, địa điểm ý nghĩa và những lời ngọt ngào. Kỷ niệm chỉ được lưu trên máy của bạn.</string>
+    <string name="onboarding_reminder_title">Nhắc Ngày Kỷ Niệm &amp; Gợi Ý Quà</string>
+    <string name="onboarding_reminder_sub">Nhắc trước vài ngày và đúng ngày kỷ niệm, kèm gợi ý quà tặng lãng mạn.</string>
+    <string name="onboarding_start_title">Bắt Đầu Hành Trình Của Hai Bạn</string>
+    <string name="onboarding_start_sub">Thêm tên hai bạn và ngày bắt đầu yêu, hoặc khám phá ngay ứng dụng!</string>
     <string name="onboarding_btn_next">Tiếp tục</string>
     <string name="onboarding_btn_back">Quay lại</string>
     <string name="onboarding_btn_skip">Bỏ qua</string>
@@ -284,4 +284,15 @@
     <string name="settings_legal_privacy">Chính sách bảo mật</string>
     <string name="settings_legal_terms">Điều khoản dịch vụ</string>
     <string name="settings_legal_delete">Yêu cầu xóa tài khoản &amp; dữ liệu</string>
+    <string name="widget_days_label">ngày bên nhau</string>
+    <string name="widget_signed_out">Mở InLove để bắt đầu</string>
+    <string name="couple_board_widget_label">Bảng Đen Đôi</string>
+    <string-array name="board_emoji_packs">
+        <item>Yêu thương</item>
+        <item>Biểu cảm</item>
+        <item>Đồ ăn</item>
+        <item>Thiên nhiên</item>
+        <item>Vui chơi</item>
+        <item>Biểu tượng</item>
+    </string-array>
 </resources>

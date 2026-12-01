@@ -14,6 +14,7 @@ import com.example.ui.util.AuthSecurityManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -179,6 +180,22 @@ class PinAndFacebookAuthTest {
     assertFalse(ok)
     assertTrue(msg.isNotBlank())
     assertTrue(repo.authState.value is AuthState.Unauthenticated)
+  }
+
+  @Test
+  fun deviceUnlockLogsUnlockDeviceAndOpensTheLock() = runBlocking {
+    registerWithPin()
+    repeat(5) { repo.unlockWithPin("0000") }
+    assertTrue(repo.unlockWithDeviceAuth() is UnlockResult.Success)
+    assertTrue(repo.authState.value is AuthState.Authenticated)
+    assertEquals(0L, repo.lockedUntilMillis())
+    val logs = db.inLoveDao().getSecurityLogsForAccount("pin@inlove.app").first()
+    assertTrue(logs.any { it.action == "UNLOCK_DEVICE" })
+  }
+
+  @Test
+  fun deviceUnlockWithoutSessionIsNoSession() = runBlocking {
+    assertEquals(UnlockResult.NoSession, repo.unlockWithDeviceAuth())
   }
 
   @Test

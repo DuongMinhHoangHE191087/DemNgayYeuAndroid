@@ -74,6 +74,7 @@ module.exports = Object.freeze({
     getEntitlement: Object.freeze({ max: 60, windowMs: 60 * 60 * 1000 }),
     signAvatarUpload: Object.freeze({ max: 10, windowMs: 60 * 60 * 1000 }),
     generateGiftAdvice: Object.freeze({ max: 30, windowMs: 60 * 60 * 1000 }),
+    saveBoardKeepsake: Object.freeze({ max: 20, windowMs: 3600000 }),
   }),
 
   aiAdvisor: Object.freeze({
@@ -81,6 +82,9 @@ module.exports = Object.freeze({
     vipMonthlyQuota: 60,
     geminiModel: 'gemini-2.5-flash',
   }),
+
+  // Bảng vẽ đôi (couple board): giới hạn tài liệu, TTL và gộp push.
+  board: Object.freeze({ maxElements: 300, maxDocBytes: 300000, ttlMs: 86400000, futureSkewMs: 300000, pushCoalesceMs: 15000 }),
 
   // Khoá đối tượng trên R2: inlove_mem_<memoryId>. Không có thư mục, không có tên người dùng.
   publicIdPrefix: 'inlove_mem_',

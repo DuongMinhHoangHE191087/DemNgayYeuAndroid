@@ -160,6 +160,7 @@ enum class SacredZone {
     MILESTONE_CELEBRATION_DAY,
     MEMORY_CAPTURE_FLOW,
     PAIRING_ACCEPT_FLOW,
+    COUPLE_BOARD,
 }
 
 @Serializable
@@ -177,6 +178,8 @@ enum class AdBlockReason {
     WARMUP_ACTIVE,
     COOLDOWN_ACTIVE,
     SESSION_CAP_REACHED,
+    REMOTE_DISABLED,
+    REWARDED_AD_FREE_ACTIVE,
 }
 
 @Serializable
@@ -188,6 +191,7 @@ data class AdSessionState(
     val lastInterstitialShownAtMs: Long = 0L,
     val interstitialsShownThisSession: Int = 0,
     val isCelebrationDay: Boolean = false,
+    val rewardedAdFreeUntilMs: Long = 0L,
 )
 
 @Serializable
@@ -233,9 +237,31 @@ object AdPlacementPolicy {
     fun isInSacredZone(state: AdSessionState): Boolean =
         state.isCelebrationDay || state.activeSacredZones.isNotEmpty()
 
-    fun evaluate(type: AdPlacementType, state: AdSessionState, nowMs: Long): AdDecision {
+    fun evaluate(type: AdPlacementType, state: AdSessionState, nowMs: Long): AdDecision =
+        evaluate(type, state, nowMs, RemoteAdPolicyConfig(), isAndroid = true)
+
+    fun evaluate(
+        type: AdPlacementType,
+        state: AdSessionState,
+        nowMs: Long,
+        remoteConfig: RemoteAdPolicyConfig,
+        isAndroid: Boolean = true,
+    ): AdDecision {
+        val cfg = remoteConfig.clamped()
         if (state.isVip) return AdDecision(allowed = false, blockReason = AdBlockReason.VIP_USER)
         if (!state.hasConsent) return AdDecision(allowed = false, blockReason = AdBlockReason.NO_CONSENT)
+        if (!cfg.isPlatformEnabled(isAndroid)) {
+            return AdDecision(allowed = false, blockReason = AdBlockReason.REMOTE_DISABLED)
+        }
+        if (type == AdPlacementType.BANNER && !cfg.bannerEnabled) {
+            return AdDecision(allowed = false, blockReason = AdBlockReason.REMOTE_DISABLED)
+        }
+        if (type == AdPlacementType.APP_OPEN && !cfg.appOpenEnabled) {
+            return AdDecision(allowed = false, blockReason = AdBlockReason.REMOTE_DISABLED)
+        }
+        if (state.rewardedAdFreeUntilMs > 0L && nowMs > 0L && nowMs < state.rewardedAdFreeUntilMs) {
+            return AdDecision(allowed = false, blockReason = AdBlockReason.REWARDED_AD_FREE_ACTIVE)
+        }
         if (isInSacredZone(state)) return AdDecision(allowed = false, blockReason = AdBlockReason.SACRED_ZONE)
 
         if (type == AdPlacementType.BANNER) {
@@ -243,17 +269,17 @@ object AdPlacementPolicy {
         }
 
         val elapsedSinceStart = nowMs - state.sessionStartedAtMs
-        if (elapsedSinceStart < SESSION_WARMUP_MS) {
+        if (elapsedSinceStart < cfg.sessionWarmupMs) {
             return AdDecision(allowed = false, blockReason = AdBlockReason.WARMUP_ACTIVE)
         }
 
         if (type == AdPlacementType.INTERSTITIAL) {
-            if (state.interstitialsShownThisSession >= MAX_INTERSTITIALS_PER_SESSION) {
+            if (state.interstitialsShownThisSession >= cfg.maxInterstitialsPerSession) {
                 return AdDecision(allowed = false, blockReason = AdBlockReason.SESSION_CAP_REACHED)
             }
             if (state.lastInterstitialShownAtMs > 0L) {
                 val elapsedSinceLast = nowMs - state.lastInterstitialShownAtMs
-                if (elapsedSinceLast < INTERSTITIAL_COOLDOWN_MS) {
+                if (elapsedSinceLast < cfg.interstitialCooldownMs) {
                     return AdDecision(allowed = false, blockReason = AdBlockReason.COOLDOWN_ACTIVE)
                 }
             }
