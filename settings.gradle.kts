@@ -7,6 +7,7 @@ pluginManagement {
         includeGroupByRegex("androidx.*")
       }
     }
+    maven("https://maven-central.storage-download.googleapis.com/maven2") // Google mirror of Maven Central: repo1 rate-limits CI (HTTP 429)
     mavenCentral()
     gradlePluginPortal()
   }
@@ -18,6 +19,7 @@ dependencyResolutionManagement {
   repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
   repositories {
     google()
+    maven("https://maven-central.storage-download.googleapis.com/maven2") // Google mirror of Maven Central: repo1 rate-limits CI (HTTP 429)
     mavenCentral()
     maven {
       url = uri("https://artifacts.applovin.com/android")
