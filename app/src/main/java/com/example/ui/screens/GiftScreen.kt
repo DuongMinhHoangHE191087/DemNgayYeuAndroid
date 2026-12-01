@@ -398,7 +398,7 @@ fun GiftScreen(
     }
 
     // 6. Interactive Checklist Section
-    item(contentType = "gift_checklist") {
+    item(key = "gift_checklist", contentType = "gift_checklist") {
       GiftChecklistCard(
         checklistItems = checklistItems,
         completedCount = completedCount,
@@ -412,7 +412,7 @@ fun GiftScreen(
     }
 
     // 6b. Saved Gift Reminders Section
-    item(contentType = "gift_reminders") {
+    item(key = "gift_reminders", contentType = "gift_reminders") {
       GiftRemindersCard(
         giftReminders = giftReminders,
         isEnglish = isEnglish,
@@ -424,7 +424,7 @@ fun GiftScreen(
     }
 
     // 7. Dual Bottom Action Buttons
-    item(contentType = "gift_bottom_actions") {
+    item(key = "gift_bottom_actions", contentType = "gift_bottom_actions") {
       GiftBottomActions(
         isEnglish = isEnglish,
         onOpenAlarm = {
