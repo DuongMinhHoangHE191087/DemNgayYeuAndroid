@@ -111,7 +111,13 @@ android {
     compose = true
     buildConfig = true
   }
-  testOptions { unitTests { isIncludeAndroidResources = true } }
+  testOptions {
+    unitTests {
+      isIncludeAndroidResources = true
+      // CI logs show only the exception class otherwise; print expected/actual of a failing test.
+      all { it.testLogging { events("failed"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL } }
+    }
+  }
   // Room's MigrationTestHelper reads app/schemas/<db>/<version>.json from the merged assets (Migration12To13Test).
   // AGP's unit-test variant reads the debug merge, not test-source-set assets, so the schemas ride in debug assets only.
   sourceSets {
