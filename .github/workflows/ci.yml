@@ -9,6 +9,7 @@ on:
     branches:
       - main
       - kmp-ios
+      - feature/couple-board
     tags:
       - 'v*'
 
