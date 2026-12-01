@@ -73,6 +73,11 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4.3.1
+      - name: Cache Robolectric android-all jars
+        uses: actions/cache@v4.2.3
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
       - name: Ensure local debug keystore exists
         run: |
           if [ ! -f debug.keystore ]; then

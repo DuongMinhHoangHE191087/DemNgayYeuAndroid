@@ -115,7 +115,11 @@ android {
     unitTests {
       isIncludeAndroidResources = true
       // CI logs show only the exception class otherwise; print expected/actual of a failing test.
-      all { it.testLogging { events("failed"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL } }
+      all {
+        it.testLogging { events("failed"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
+        // repo1.maven.org rate-limits CI runners (HTTP 429) when Robolectric fetches android-all; use Google's Maven Central mirror.
+        it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
+      }
     }
   }
   // Room's MigrationTestHelper reads app/schemas/<db>/<version>.json from the merged assets (Migration12To13Test).
