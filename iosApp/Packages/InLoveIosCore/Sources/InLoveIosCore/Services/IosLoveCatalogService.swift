@@ -220,7 +220,7 @@ public final class IosLoveCatalogService: @unchecked Sendable {
         lock.unlock()
 
         var results: [ScoredGiftCombo] = []
-        let allergies = normalizedTokens(from: query.dossier.dislikedGiftConcepts + query.dossier.allergiesAndSensitivities)
+        let allergies = normalizedTokens(from: query.dossier.foodAndCare.dislikesOrTaboos + query.dossier.foodAndCare.allergies)
 
         for item in items {
             if item.removed { continue }

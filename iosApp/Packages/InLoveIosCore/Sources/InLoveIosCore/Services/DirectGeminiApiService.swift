@@ -125,7 +125,7 @@ public final class DirectGeminiApiService: Sendable {
         return parseInteractiveQaResponse(data: data, modelId: modelId, nowEpochMs: Int64(Date().timeIntervalSince1970 * 1000))
     }
 
-    public func generateGiftAdvice(apiKey: String, modelId: String, request: GiftAdviceRequest) async throws -> AiGiftAdviceBundle {
+    public func generateGiftAdvice(apiKey: String, modelId: String, request: AiGiftRequest) async throws -> AiGiftAdviceBundle {
         let trimmedKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedKey.isEmpty else {
             throw NSError(domain: "DirectGeminiApiService", code: 401, userInfo: [NSLocalizedDescriptionKey: "Empty API key"])
@@ -214,11 +214,11 @@ public final class DirectGeminiApiService: Sendable {
         return "{}"
     }
 
-    private func buildGiftAdviceRequestBody(request: GiftAdviceRequest) -> String {
+    private func buildGiftAdviceRequestBody(request: AiGiftRequest) -> String {
         let lang = request.isEnglish ? "English" : "Tiếng Việt"
         let prompt = """
-        Generate romance anniversary gift recommendations for a couple in market \(request.region).
-        Tone: \(request.tone.rawValue). Days together: \(request.daysTogether).
+        Generate romance anniversary gift recommendations for a couple in market \(request.dossier.occasionRegion).
+        Tone: \(request.tone.rawValue). Days together: \(request.loveDays).
         Occasion: \(request.occasionTitle).
         Language: \(lang).
         Respond strictly with JSON schema matching AiGiftAdviceBundle:
@@ -246,18 +246,13 @@ public final class DirectGeminiApiService: Sendable {
             {
               "id": "note_1",
               "tone": "\(request.tone.rawValue)",
-              "quote": "...",
-              "context": "..."
+              "title": "...",
+              "message": "...",
+              "occasionLabel": "..."
             }
           ],
-          "prepTimeline": [
-            {
-              "id": "tl_1",
-              "daysBefore": 3,
-              "actionTitle": "...",
-              "detail": "..."
-            }
-          ],
+          "summaryHeadline": "...",
+          "prepTimeline": ["..."],
           "tabooWarnings": []
         }
         """
@@ -356,32 +351,32 @@ public final class DirectGeminiApiService: Sendable {
         )
     }
 
-    private func parseGiftAdviceResponse(data: Data, request: GiftAdviceRequest) -> AiGiftAdviceBundle {
+    private func parseGiftAdviceResponse(data: Data, request: AiGiftRequest) -> AiGiftAdviceBundle {
         if let text = extractCandidateText(data: data),
            let innerData = text.data(using: .utf8),
            let partial = try? JSONDecoder().decode(PartialGiftBundle.self, from: innerData) {
             return AiGiftAdviceBundle(
-                generatedAtEpochMs: Int64(Date().timeIntervalSince1970 * 1000),
+                source: .byokDirectGemini,
+                occasionId: request.occasionId,
+                occasionTitle: request.occasionTitle,
+                summaryHeadline: partial.summaryHeadline ?? "",
                 recommendations: partial.recommendations ?? [],
                 loveNotes: partial.loveNotes ?? [],
-                prepTimeline: partial.prepTimeline ?? [],
                 tabooWarnings: partial.tabooWarnings ?? [],
-                source: .byokDirectGemini,
-                usedFreeAllowance: false,
-                remainingFreeAllowance: nil
+                prepTimeline: partial.prepTimeline ?? [],
+                generatedAtEpochMs: Int64(Date().timeIntervalSince1970 * 1000)
             )
         }
 
         // Fallback
         return AiGiftAdviceBundle(
-            generatedAtEpochMs: Int64(Date().timeIntervalSince1970 * 1000),
+            source: .byokDirectGemini,
+            occasionId: request.occasionId,
+            occasionTitle: request.occasionTitle,
+            summaryHeadline: "",
             recommendations: [],
             loveNotes: [],
-            prepTimeline: [],
-            tabooWarnings: [],
-            source: .byokDirectGemini,
-            usedFreeAllowance: false,
-            remainingFreeAllowance: nil
+            generatedAtEpochMs: Int64(Date().timeIntervalSince1970 * 1000)
         )
     }
 
@@ -438,7 +433,8 @@ public final class DirectGeminiApiService: Sendable {
 
 private struct PartialGiftBundle: Codable {
     let recommendations: [RichGiftRecommendation]?
-    let loveNotes: [PersonalizedLoveNote]?
-    let prepTimeline: [PrepTimelineStep]?
+    let summaryHeadline: String?
+    let loveNotes: [LoveNoteDraft]?
+    let prepTimeline: [String]?
     let tabooWarnings: [String]?
 }

@@ -163,7 +163,7 @@ public final class CatalogAndGeminiState: ObservableObject {
         refreshCatalogStats()
     }
 
-    public func directGeminiAdviceIfConfigured(request: GiftAdviceRequest) async -> AiGiftAdviceBundle? {
+    public func directGeminiAdviceIfConfigured(request: AiGiftRequest) async -> AiGiftAdviceBundle? {
         guard let key = keyStore.readKey(), !key.isEmpty else { return nil }
         return try? await directGeminiApi.generateGiftAdvice(apiKey: key, modelId: selectedModelId, request: request)
     }

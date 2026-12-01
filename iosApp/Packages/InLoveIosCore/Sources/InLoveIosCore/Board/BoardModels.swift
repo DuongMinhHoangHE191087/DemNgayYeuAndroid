@@ -142,7 +142,7 @@ public struct BoardPatch: Equatable, Sendable {
     }
 
     public var isEmpty: Bool {
-        set.isEmpty && delete.isEmpty && frameId == nil && background == nil
+        self.set.isEmpty && delete.isEmpty && frameId == nil && background == nil
     }
 }
 
