@@ -32,7 +32,7 @@
     <string name="btn_send_to_partner">Send to Partner</string>
     <string name="milestone_celebration_title">Milestone Reached!</string>
     <string name="milestone_celebration_btn">Shower Floating Hearts</string>
-    <string name="ad_placeholder_notice">Ad-free experience included with InLove Pro</string>
+    <string name="ad_placeholder_notice">Ad-free experience included with InLove Premium</string>
     <string name="counting_days_notice">InLove: Counting %1$d sweet days together</string>
 
     <!-- Settings Screen -->
@@ -227,7 +227,7 @@
     <string name="pairing_copy_code">Code copied to clipboard!</string>
 
     <!-- Paywall Screen -->
-    <string name="paywall_title">INLOVE PREMIUM</string>
+    <string name="paywall_title">InLove Premium</string>
     <string name="paywall_sub">Unlimited Love — Cherish every precious moment together</string>
     <string name="paywall_benefits_header">Benefits</string>
     <string name="paywall_benefit_ads">No ads while your plan is active (Lifetime: forever)</string>
@@ -238,17 +238,17 @@
     <string name="paywall_plan_lifetime_title">Lifetime Plan</string>
     <string name="paywall_plan_lifetime_sub">Pay once — ad-free for as long as the app is supported</string>
     <string name="paywall_plan_lifetime_badge">LIFETIME</string>
-    <string name="paywall_btn_trial">START FREE TRIAL</string>
-    <string name="paywall_btn_monthly">SUBSCRIBE MONTHLY NOW</string>
-    <string name="paywall_btn_lifetime">UPGRADE LIFETIME NOW</string>
+    <string name="paywall_btn_trial">Start free trial</string>
+    <string name="paywall_btn_monthly">Subscribe monthly</string>
+    <string name="paywall_btn_lifetime">Upgrade to Lifetime</string>
     <string name="paywall_btn_restore">Restore Purchases</string>
     <string name="paywall_btn_manage">Manage Subscriptions on Google Play</string>
     <string name="paywall_terms">Terms of Service</string>
     <string name="paywall_privacy">Privacy Policy</string>
     <string name="paywall_restoring">Checking purchased transactions…</string>
-    <string name="paywall_restore_success">VIP subscription restored successfully!</string>
+    <string name="paywall_restore_success">Premium restored successfully!</string>
     <string name="paywall_restore_empty">No purchases found for this Google Play account.</string>
-    <string name="paywall_vip_congrats">Congratulations! You are an InLove VIP member!</string>
+    <string name="paywall_vip_congrats">Congratulations! You are now an InLove Premium member!</string>
 
     <!-- Auth Screen -->
     <string name="auth_login_title">Sign In to InLove</string>
@@ -263,10 +263,10 @@
     <string name="auth_switch_to_register">Don\'t have an account? Sign up</string>
     <string name="auth_switch_to_login">Already have an account? Sign in</string>
     <!-- Paywall disclosures (derived from the Google Play offer) -->
-    <string name="paywall_benefit_support">Supports the development of InLove ❤️</string>
+    <string name="paywall_benefit_support">Supports the development of InLove</string>
     <string name="paywall_price_loading">…</string>
     <string name="paywall_loading_prices">Loading prices from Google Play…</string>
-    <string name="paywall_btn_yearly">SUBSCRIBE YEARLY NOW</string>
+    <string name="paywall_btn_yearly">Subscribe yearly</string>
     <string name="paywall_period_year">year</string>
     <string name="paywall_period_month">month</string>
     <string name="paywall_trial_unknown_length">the introductory period</string>
@@ -279,7 +279,7 @@
     <string name="paywall_disclosure_paid">%1$s per %2$s. Renews automatically until you cancel in Google Play.</string>
     <string name="paywall_disclosure_lifetime">%1$s, one-time purchase. No renewal.</string>
     <string name="paywall_cancel_info">Payment is charged to your Google Play account. Manage or cancel any time in Google Play &gt; Subscriptions.</string>
-    <string name="paywall_pending">⏳ Your payment is being processed by Google Play.</string>
+    <string name="paywall_pending">Your payment is being processed by Google Play.</string>
     <string name="paywall_connecting">Connecting to Google Play, please try again…</string>
     <string name="paywall_close">Close</string>
     <string name="settings_legal_privacy">Privacy Policy</string>

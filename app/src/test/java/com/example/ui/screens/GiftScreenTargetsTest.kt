@@ -202,7 +202,7 @@ class GiftScreenTargetsTest {
   @Config(qualifiers = TALL_PIXEL8, sdk = [34])
   fun vipProposalCard_namesTheVipPlanInVietnamese() {
     withGiftScreen(AppLanguage.VI) { viewModel ->
-      composeTestRule.onNodeWithTag("btn_view_vip_proposal").assertTextEquals("Xem gói VIP")
+      composeTestRule.onNodeWithTag("btn_view_vip_proposal").assertTextEquals("Xem gói Premium")
       composeTestRule.onNodeWithTag("btn_view_vip_proposal").performClick()
       assertTrue(viewModel.showVipProposalDetail.value)
     }
@@ -212,7 +212,7 @@ class GiftScreenTargetsTest {
   @Config(qualifiers = TALL_PIXEL8, sdk = [34])
   fun vipProposalCard_namesTheVipPlanInEnglish() {
     withGiftScreen(AppLanguage.EN) {
-      composeTestRule.onNodeWithTag("btn_view_vip_proposal").assertTextEquals("View VIP plan")
+      composeTestRule.onNodeWithTag("btn_view_vip_proposal").assertTextEquals("View Premium plan")
     }
   }
 }

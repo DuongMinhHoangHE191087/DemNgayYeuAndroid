@@ -32,7 +32,7 @@
     <string name="btn_send_to_partner">Gửi Bạn Ấy</string>
     <string name="milestone_celebration_title">Chúc Mừng Cột Mốc Kỷ Niệm</string>
     <string name="milestone_celebration_btn">Bắn Tim Chúc Mừng</string>
-    <string name="ad_placeholder_notice">Trải nghiệm không quảng cáo với gói InLove Pro</string>
+    <string name="ad_placeholder_notice">Trải nghiệm không quảng cáo với gói InLove Premium</string>
     <string name="counting_days_notice">InLove: Đang đếm %1$d ngày yêu nhau</string>
 
     <!-- Settings Screen -->
@@ -227,7 +227,7 @@
     <string name="pairing_copy_code">Đã sao chép mã kết nối vào bộ nhớ tạm!</string>
 
     <!-- Paywall Screen -->
-    <string name="paywall_title">INLOVE PREMIUM</string>
+    <string name="paywall_title">InLove Premium</string>
     <string name="paywall_sub">Tình yêu không giới hạn — Gắn kết mọi kỷ niệm trọn vẹn</string>
     <string name="paywall_benefits_header">Quyền lợi</string>
     <string name="paywall_benefit_ads">Không quảng cáo khi gói còn hiệu lực (Trọn đời: vĩnh viễn)</string>
@@ -238,17 +238,17 @@
     <string name="paywall_plan_lifetime_title">Gói Trọn Đời</string>
     <string name="paywall_plan_lifetime_sub">Thanh toán một lần — không quảng cáo khi ứng dụng còn được hỗ trợ</string>
     <string name="paywall_plan_lifetime_badge">TRỌN ĐỜI</string>
-    <string name="paywall_btn_trial">BẮT ĐẦU DÙNG THỬ MIỄN PHÍ</string>
-    <string name="paywall_btn_monthly">ĐĂNG KÝ THÁNG NGAY</string>
-    <string name="paywall_btn_lifetime">NÂNG CẤP TRỌN ĐỜI NGAY</string>
+    <string name="paywall_btn_trial">Bắt đầu dùng thử miễn phí</string>
+    <string name="paywall_btn_monthly">Đăng ký gói tháng</string>
+    <string name="paywall_btn_lifetime">Nâng cấp trọn đời</string>
     <string name="paywall_btn_restore">Khôi phục gói mua (Restore Purchases)</string>
     <string name="paywall_btn_manage">Quản lý &amp; Hủy gói cước trên Google Play</string>
     <string name="paywall_terms">Điều khoản dịch vụ</string>
     <string name="paywall_privacy">Chính sách bảo mật</string>
     <string name="paywall_restoring">Đang kiểm tra giao dịch đã mua…</string>
-    <string name="paywall_restore_success">Đã khôi phục thành công gói VIP!</string>
+    <string name="paywall_restore_success">Đã khôi phục thành công gói Premium!</string>
     <string name="paywall_restore_empty">Không tìm thấy giao dịch nào với tài khoản Google Play này.</string>
-    <string name="paywall_vip_congrats">Chúc mừng! Bạn đã là thành viên VIP InLove!</string>
+    <string name="paywall_vip_congrats">Chúc mừng! Bạn đã là thành viên Premium của InLove!</string>
 
     <!-- Auth Screen -->
     <string name="auth_login_title">Đăng Nhập InLove</string>
@@ -263,10 +263,10 @@
     <string name="auth_switch_to_register">Chưa có tài khoản? Đăng ký ngay</string>
     <string name="auth_switch_to_login">Đã có tài khoản? Đăng nhập</string>
     <!-- Paywall disclosures (derived from the Google Play offer) -->
-    <string name="paywall_benefit_support">Ủng hộ việc phát triển InLove ❤️</string>
+    <string name="paywall_benefit_support">Ủng hộ việc phát triển InLove</string>
     <string name="paywall_price_loading">…</string>
     <string name="paywall_loading_prices">Đang tải giá từ Google Play…</string>
-    <string name="paywall_btn_yearly">ĐĂNG KÝ NĂM NGAY</string>
+    <string name="paywall_btn_yearly">Đăng ký gói năm</string>
     <string name="paywall_period_year">năm</string>
     <string name="paywall_period_month">tháng</string>
     <string name="paywall_trial_unknown_length">giai đoạn dùng thử</string>
@@ -278,7 +278,7 @@
     <string name="paywall_disclosure_paid">%1$s mỗi %2$s. Tự động gia hạn cho đến khi bạn hủy trên Google Play.</string>
     <string name="paywall_disclosure_lifetime">%1$s, thanh toán một lần. Không gia hạn.</string>
     <string name="paywall_cancel_info">Thanh toán được tính vào tài khoản Google Play của bạn. Quản lý hoặc hủy bất kỳ lúc nào tại Google Play &gt; Gói đăng ký.</string>
-    <string name="paywall_pending">⏳ Giao dịch đang được Google Play xử lý.</string>
+    <string name="paywall_pending">Giao dịch đang được Google Play xử lý.</string>
     <string name="paywall_connecting">Đang kết nối Google Play, vui lòng thử lại…</string>
     <string name="paywall_close">Đóng</string>
     <string name="settings_legal_privacy">Chính sách bảo mật</string>

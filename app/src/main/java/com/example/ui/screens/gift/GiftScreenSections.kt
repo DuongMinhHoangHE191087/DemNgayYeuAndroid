@@ -206,7 +206,7 @@ internal fun GiftVipProposalBanner(
           horizontalArrangement = Arrangement.Center
         ) {
           Text(
-            text = if (isEnglish) "View VIP plan" else "Xem gói VIP",
+            text = if (isEnglish) "View Premium plan" else "Xem gói Premium",
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
             color = Color.White

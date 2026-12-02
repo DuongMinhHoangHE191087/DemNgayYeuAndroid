@@ -331,7 +331,7 @@ object LocalizedStrings {
     milestoneCelebrationTitle = "Chúc Mừng Cột Mốc Kỷ Niệm",
     milestoneCelebrationBtn = "Bắn Tim Chúc Mừng",
 
-    adPlaceholderNotice = "Trải nghiệm không quảng cáo với gói InLove Pro",
+    adPlaceholderNotice = "Trải nghiệm không quảng cáo với gói InLove Premium",
     countingDaysNotice = "InLove: Đang đếm %1\$d ngày yêu nhau",
 
     settingsTitle = "Cài Đặt",
@@ -481,7 +481,7 @@ object LocalizedStrings {
     pairingBtnDisconnect = "Hủy Kết Đôi",
 
     // Paywall
-    paywallTitle = "INLOVE PREMIUM",
+    paywallTitle = "InLove Premium",
     paywallSub = "Tình yêu không giới hạn — Gắn kết mọi kỷ niệm trọn vẹn",
     paywallBenefitsHeader = "Quyền lợi",
     paywallBenefitAds = "Không quảng cáo khi gói còn hiệu lực (Trọn đời: vĩnh viễn)",
@@ -492,9 +492,9 @@ object LocalizedStrings {
     paywallPlanLifetimeTitle = "Gói Trọn Đời",
     paywallPlanLifetimeSub = "Thanh toán một lần — không quảng cáo khi ứng dụng còn được hỗ trợ",
     paywallPlanLifetimeBadge = "TRỌN ĐỜI",
-    paywallBtnTrial = "BẮT ĐẦU DÙNG THỬ MIỄN PHÍ",
-    paywallBtnMonthly = "ĐĂNG KÝ THÁNG NGAY",
-    paywallBtnLifetime = "NÂNG CẤP TRỌN ĐỜI NGAY",
+    paywallBtnTrial = "Bắt đầu dùng thử miễn phí",
+    paywallBtnMonthly = "Đăng ký gói tháng",
+    paywallBtnLifetime = "Nâng cấp trọn đời",
     paywallBtnRestore = "Khôi phục gói mua (Restore Purchases)",
     paywallBtnManage = "Quản lý & Hủy gói cước trên Google Play",
     paywallTerms = "Điều khoản dịch vụ",
@@ -543,7 +543,7 @@ object LocalizedStrings {
     milestoneCelebrationTitle = "Milestone Reached!",
     milestoneCelebrationBtn = "Shower Floating Hearts",
 
-    adPlaceholderNotice = "Ad-free experience included with InLove Pro",
+    adPlaceholderNotice = "Ad-free experience included with InLove Premium",
     countingDaysNotice = "InLove: Counting %1\$d sweet days together",
 
     settingsTitle = "Settings",
@@ -693,7 +693,7 @@ object LocalizedStrings {
     pairingBtnDisconnect = "Disconnect",
 
     // Paywall
-    paywallTitle = "INLOVE PREMIUM",
+    paywallTitle = "InLove Premium",
     paywallSub = "Unlimited Love — Cherish every precious moment together",
     paywallBenefitsHeader = "Benefits",
     paywallBenefitAds = "No ads while your plan is active (Lifetime: forever)",
@@ -704,9 +704,9 @@ object LocalizedStrings {
     paywallPlanLifetimeTitle = "Lifetime Plan",
     paywallPlanLifetimeSub = "Pay once — ad-free for as long as the app is supported",
     paywallPlanLifetimeBadge = "LIFETIME",
-    paywallBtnTrial = "START FREE TRIAL",
-    paywallBtnMonthly = "SUBSCRIBE MONTHLY NOW",
-    paywallBtnLifetime = "UPGRADE LIFETIME NOW",
+    paywallBtnTrial = "Start free trial",
+    paywallBtnMonthly = "Subscribe monthly",
+    paywallBtnLifetime = "Upgrade to Lifetime",
     paywallBtnRestore = "Restore Purchases",
     paywallBtnManage = "Manage Subscriptions on Google Play",
     paywallTerms = "Terms of Service",

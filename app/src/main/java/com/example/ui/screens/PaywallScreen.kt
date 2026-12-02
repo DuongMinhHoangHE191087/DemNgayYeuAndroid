@@ -81,6 +81,7 @@ import com.example.ui.components.pressClickable
 import com.example.ui.theme.InLoveFonts
 import com.example.ui.theme.MinTouchBox
 import com.example.ui.theme.Primary
+import com.example.ui.theme.TextDarkPlum
 
 // ─── Nội dung chọn gói ───────────────────────────────────────────────────────
 private enum class PaywallPlan { YEARLY, MONTHLY, LIFETIME }
@@ -127,6 +128,7 @@ fun PaywallScreen(
     var selectedPlan by remember { mutableStateOf(PaywallPlan.YEARLY) }
     var isRestoring by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
+    var statusIsSuccess by remember { mutableStateOf(false) }
 
     val infiniteTransition = rememberInfiniteTransition(label = "sparkle")
     val sparkleAlpha by infiniteTransition.animateFloat(
@@ -152,6 +154,7 @@ fun PaywallScreen(
     // ─── Auto-dismiss khi mua VIP thành công ─────────────────────────────────
     LaunchedEffect(isVipUser) {
         if (isVipUser) {
+            statusIsSuccess = true
             statusMessage = context.getString(R.string.paywall_vip_congrats)
             kotlinx.coroutines.delay(1200.milliseconds)
             onDismiss()
@@ -163,13 +166,16 @@ fun PaywallScreen(
         billingManager.purchaseEvent.collect { event ->
             when (event) {
                 is PurchaseEvent.Success -> {
+                    statusIsSuccess = true
                     statusMessage = context.getString(R.string.paywall_restore_success)
                 }
                 is PurchaseEvent.Pending -> {
+                    statusIsSuccess = false
                     statusMessage = context.getString(R.string.paywall_pending)
                     isRestoring = false
                 }
                 is PurchaseEvent.Error -> {
+                    statusIsSuccess = false
                     statusMessage = event.message
                     isRestoring = false
                 }
@@ -299,8 +305,7 @@ fun PaywallScreen(
                 fontFamily = InLoveFonts.DisplaySerif,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF1F0416),
-                letterSpacing = 1.sp
+                color = TextDarkPlum
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
@@ -389,16 +394,16 @@ fun PaywallScreen(
                 statusMessage?.let { msg ->
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = if (msg.contains("🎉")) Color(0xFFE8F5E9) else Color(0xFFFCE4EC),
+                        color = if (statusIsSuccess) Color(0xFFE8F5E9) else Color(0xFFFCE4EC),
                         border = androidx.compose.foundation.BorderStroke(
                             1.dp,
-                            if (msg.contains("🎉")) Color(0xFF81C784) else Color(0xFFF48FB1)
+                            if (statusIsSuccess) Color(0xFF81C784) else Color(0xFFF48FB1)
                         ),
                         modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
                     ) {
                         Text(
                             text = msg,
-                            color = if (msg.contains("🎉")) Color(0xFF1B5E20) else Color(0xFFAD1457),
+                            color = if (statusIsSuccess) Color(0xFF1B5E20) else Color(0xFFAD1457),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium,
                             textAlign = TextAlign.Center,
@@ -455,6 +460,7 @@ fun PaywallScreen(
                 val host = activity ?: return@PaywallFooter
                 val details = selectedDetails ?: return@PaywallFooter
                 statusMessage = null
+                statusIsSuccess = false
                 // Same offer the disclosure was derived from
                 val offerToken = details.findBestOffer(preferFreeTrial = true)?.offerToken
                 // Subscriptions need an offer token; only the lifetime (INAPP) product has none
@@ -466,9 +472,11 @@ fun PaywallScreen(
             onRestore = {
                 if (!isRestoring) {
                     isRestoring = true
+                    statusIsSuccess = false
                     statusMessage = context.getString(R.string.paywall_restoring)
                     billingManager.queryExistingPurchases { hasVip ->
                         isRestoring = false
+                        statusIsSuccess = hasVip
                         statusMessage = if (hasVip) {
                             context.getString(R.string.paywall_restore_success)
                         } else {
@@ -684,7 +692,7 @@ private fun PaywallPlanCard(
                     text = title,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
                     fontSize = 14.sp,
-                    color = Color(0xFF1F0416),
+                    color = TextDarkPlum,
                     modifier = Modifier.weight(1f)
                 )
                 if (badge != null) {

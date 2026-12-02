@@ -302,9 +302,9 @@ fun SettingsScreen(viewModel: InLoveViewModel) {
             Column(modifier = Modifier.weight(1f)) {
               Text(
                 text = if (isVip) {
-                  if (isEnglish) "InLove Pro Member" else "Thành viên InLove Pro"
+                  if (isEnglish) "InLove Premium Member" else "Thành viên InLove Premium"
                 } else {
-                  if (isEnglish) "Upgrade to InLove Pro" else "Nâng cấp InLove Pro"
+                  if (isEnglish) "Upgrade to InLove Premium" else "Nâng cấp InLove Premium"
                 },
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp,

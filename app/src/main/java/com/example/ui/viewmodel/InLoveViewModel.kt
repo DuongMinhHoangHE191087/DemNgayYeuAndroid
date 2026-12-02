@@ -967,8 +967,8 @@ class InLoveViewModel @JvmOverloads constructor(
   fun restorePurchases(onComplete: ((Boolean) -> Unit)? = null) {
     AppServiceLocator.billingManager.queryExistingPurchases { success ->
       showToast(
-        if (success) tr("Đã khôi phục thành công gói VIP", "VIP restored")
-        else tr("Không tìm thấy giao dịch VIP nào cho tài khoản này.", "No VIP purchase found for this account.")
+        if (success) tr("Đã khôi phục thành công gói Premium", "Premium restored")
+        else tr("Không tìm thấy giao dịch Premium nào cho tài khoản này.", "No Premium purchase found for this account.")
       )
       onComplete?.invoke(success)
     }

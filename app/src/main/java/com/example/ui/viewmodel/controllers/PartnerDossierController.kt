@@ -86,10 +86,10 @@ class PartnerDossierController(
         feature = ProFeature.DEEP_PARTNER_DOSSIER_UNLIMITED,
         titleVi = "Đạt giới hạn ${ProTierCatalog.FREE_SECRET_NOTES_LIMIT} Ghi chú bí mật",
         titleEn = "Reached ${ProTierCatalog.FREE_SECRET_NOTES_LIMIT} Secret Notes limit",
-        messageVi = "Nâng cấp InLove Pro để lưu không giới hạn gợi ý bí mật.",
-        messageEn = "Upgrade to InLove Pro for unlimited surprise hints.",
-        ctaVi = "Mở khóa InLove Pro",
-        ctaEn = "Unlock InLove Pro",
+        messageVi = "Nâng cấp InLove Premium để lưu không giới hạn gợi ý bí mật.",
+        messageEn = "Upgrade to InLove Premium for unlimited surprise hints.",
+        ctaVi = "Mở khóa InLove Premium",
+        ctaEn = "Unlock InLove Premium",
         recommendedSku = ProTierCatalog.YEARLY,
       )
       _softPaywallPrompt.value = prompt
