@@ -1,6 +1,7 @@
 package com.example.billing
 
 import com.android.billingclient.api.Purchase
+import com.example.shared.sync.StorePurchase
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -70,6 +71,21 @@ class VipEntitlementResolverTest {
     val subs = listOf(purchase(VipProductIds.MONTHLY), purchase(VipProductIds.YEARLY))
     assertEquals(VipProductIds.YEARLY, resolveVipEntitlement(subs, emptyList()).best)
     assertEquals(VipProductIds.LIFETIME, resolveVipEntitlement(subs, listOf(purchase(VipProductIds.LIFETIME))).best)
+  }
+
+  @Test
+  fun claimsCarryVipProductAndToken() {
+    val e = resolveVipEntitlement(
+      listOf(purchase(VipProductIds.YEARLY), purchase("some_other_sku")),
+      listOf(purchase(VipProductIds.LIFETIME))
+    )
+    assertEquals(
+      listOf(
+        StorePurchase("vip_yearly", "tok-vip_yearly"),
+        StorePurchase("vip_lifetime", "tok-vip_lifetime")
+      ),
+      e.claims
+    )
   }
 
   @Test

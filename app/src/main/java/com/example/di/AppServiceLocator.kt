@@ -377,6 +377,7 @@ object AppServiceLocator {
                         catalogRepository = _loveCatalogRepository!!,
                         networkMonitor = _networkMonitor!!,
                         entitlementRepository = _entitlementRepository,
+                        billingManager = _billingManager,
                     )
                 }
             }

@@ -2,9 +2,14 @@ package com.example.data.remotesync
 
 import com.example.shared.sync.DeviceRegistrationPayload
 import com.example.shared.sync.PendingServerMutation
+import com.example.shared.sync.PurchaseClaimOutcome
+import com.example.shared.sync.PurchaseClaimPayload
+import com.example.shared.sync.PurchaseClaimResult
 import com.example.shared.sync.RemoteBootstrapResult
 import com.example.shared.sync.RemoteSyncGateway
 import com.example.shared.sync.RemoteSyncJson
+import com.example.shared.sync.StorePurchase
+import com.example.shared.sync.claimResultForStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -17,7 +22,7 @@ import java.net.URI
 import java.util.concurrent.TimeUnit
 
 /**
- * HTTPS client communicating with the standalone Vercel backend.
+ * HTTPS client for app-backend (the shared server), sending `x-app-id: inlove` on every call.
  * Silently returns [RemoteBootstrapResult.Unconfigured] when `INLOVE_API_BASE_URL` is blank.
  */
 class VercelRemoteSyncGateway(
@@ -34,7 +39,7 @@ class VercelRemoteSyncGateway(
     ): RemoteBootstrapResult = withContext(Dispatchers.IO) {
         val baseUrl = validatedBaseUrl() ?: return@withContext RemoteBootstrapResult.Unconfigured
         val url = "$baseUrl/api/v1/sync/bootstrap?country=${countryCode.uppercase()}&locale=$locale"
-        val reqBuilder = Request.Builder().url(url).get()
+        val reqBuilder = request(url).get()
         if (!ifNoneMatch.isNullOrBlank()) reqBuilder.header("If-None-Match", ifNoneMatch)
         attachAuthHeaders(reqBuilder)
 
@@ -62,8 +67,7 @@ class VercelRemoteSyncGateway(
         val baseUrl = validatedBaseUrl() ?: return@withContext false
         val idToken = idTokenProvider() ?: return@withContext false
         val json = RemoteSyncJson.encodeDeviceRegistration(payload)
-        val reqBuilder = Request.Builder()
-            .url("$baseUrl/api/v1/device/register")
+        val reqBuilder = request("$baseUrl/api/v1/device/register")
             .post(json.toRequestBody(JSON_MEDIA))
             .header("Authorization", "Bearer $idToken")
         appCheckTokenProvider()?.let { reqBuilder.header("X-Firebase-AppCheck", it) }
@@ -87,8 +91,7 @@ class VercelRemoteSyncGateway(
                 arr.put(obj)
             }
             val body = JSONObject().put("mutations", arr).toString()
-            val reqBuilder = Request.Builder()
-                .url("$baseUrl/api/v1/couple/sync")
+            val reqBuilder = request("$baseUrl/api/v1/couple/sync")
                 .post(body.toRequestBody(JSON_MEDIA))
                 .header("Authorization", "Bearer $idToken")
             appCheckTokenProvider()?.let { reqBuilder.header("X-Firebase-AppCheck", it) }
@@ -116,14 +119,43 @@ class VercelRemoteSyncGateway(
             .put("adFormat", adFormat)
             .put("event", event)
             .toString()
-        val reqBuilder = Request.Builder()
-            .url("$baseUrl/api/v1/telemetry/ad-event")
+        val reqBuilder = request("$baseUrl/api/v1/telemetry/ad-event")
             .post(body.toRequestBody(JSON_MEDIA))
         attachAuthHeaders(reqBuilder)
         runCatching {
             httpClient.newCall(reqBuilder.build()).execute().use { it.isSuccessful }
         }.getOrDefault(false)
     }
+
+    override suspend fun claimPurchase(purchase: StorePurchase, deviceHash: String): PurchaseClaimOutcome =
+        withContext(Dispatchers.IO) {
+            val retry = PurchaseClaimOutcome(PurchaseClaimResult.RETRY)
+            val baseUrl = validatedBaseUrl() ?: return@withContext retry
+            val idToken = idTokenProvider()?.takeIf { it.isNotBlank() } ?: return@withContext retry
+            val json = RemoteSyncJson.encodePurchaseClaim(
+                PurchaseClaimPayload(
+                    productId = purchase.productId,
+                    purchaseToken = purchase.purchaseToken,
+                    deviceHash = deviceHash,
+                ),
+            )
+            val reqBuilder = request("$baseUrl/api/v1/entitlements/claim")
+                .post(json.toRequestBody(JSON_MEDIA))
+                .header("Authorization", "Bearer $idToken")
+            appCheckTokenProvider()?.takeIf { it.isNotBlank() }?.let { reqBuilder.header("X-Firebase-AppCheck", it) }
+
+            runCatching {
+                httpClient.newCall(reqBuilder.build()).execute().use { resp ->
+                    val result = claimResultForStatus(resp.code)
+                    val ent = if (result == PurchaseClaimResult.CLAIMED) {
+                        resp.body?.string()?.let { RemoteSyncJson.decodeEntitlementOrNull(it) }
+                    } else null
+                    PurchaseClaimOutcome(result, ent)
+                }
+            }.getOrDefault(retry)
+        }
+
+    private fun request(url: String): Request.Builder = Request.Builder().url(url).header("x-app-id", APP_ID)
 
     private suspend fun attachAuthHeaders(builder: Request.Builder) {
         idTokenProvider()?.takeIf { it.isNotBlank() }?.let {
@@ -143,6 +175,7 @@ class VercelRemoteSyncGateway(
     }
 
     companion object {
+        private const val APP_ID = "inlove"
         private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
 
         fun defaultClient(): OkHttpClient = OkHttpClient.Builder()

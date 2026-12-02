@@ -62,13 +62,11 @@ public final class RemoteSyncState: ObservableObject {
         lastSyncedAtMs = cache.lastSyncedAtMs
         adManager.applyRemoteConfig(cache.adPolicy)
         if let ent = cache.entitlement {
-            serverIsVip = ent.isVip
+            serverIsVip = ent.vipOverride == true
             serverIsTestUser = ent.isTestUser
-            serverRevokedByAdmin = ent.revokedByAdmin
-            if ent.revokedByAdmin {
-                adManager.updateProStatus(false)
-            } else if ent.isVip || ent.isTestUser {
-                adManager.updateProStatus(true)
+            serverRevokedByAdmin = ent.vipOverride == false
+            if let v = ent.vipOverride {
+                adManager.updateProStatus(v)
             }
         }
     }
