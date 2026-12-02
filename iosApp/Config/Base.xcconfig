@@ -16,6 +16,7 @@ CODE_SIGN_ENTITLEMENTS = InLoveIos/InLoveIos.entitlements
 LEGAL_BASE_URL = https://inloveapp.com
 APP_GROUP_IDENTIFIER = group.com.aistudio.inlove.kmrv
 // Override INLOVE_API_BASE_URL & ENTITLEMENT_VERIFY_PUBLIC_KEY in gitignored Secrets.xcconfig
+// INLOVE_API_BASE_URL is the app-backend URL (the shared server), not the retired server/ folder.
 INLOVE_API_BASE_URL =
 ENTITLEMENT_VERIFY_PUBLIC_KEY =
 #include? "Secrets.xcconfig"

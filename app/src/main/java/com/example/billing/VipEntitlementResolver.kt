@@ -1,6 +1,7 @@
 package com.example.billing
 
 import com.android.billingclient.api.Purchase
+import com.example.shared.sync.StorePurchase
 
 /** Outcome of combining the SUBS and INAPP purchase queries into one VIP answer. */
 data class VipEntitlement(
@@ -13,6 +14,9 @@ data class VipEntitlement(
   val definitive: Boolean
 ) {
   val isVip: Boolean get() = active.isNotEmpty()
+  /** What to bind to the account on the server: one (VIP product, purchase token) per active purchase. */
+  val claims: List<StorePurchase>
+    get() = active.map { p -> StorePurchase(p.products.first { it in VipProductIds.ALL }, p.purchaseToken) }
   /** Both queries answered and nothing grants VIP: safe to revoke. */
   val shouldRevoke: Boolean get() = definitive && active.isEmpty()
 }

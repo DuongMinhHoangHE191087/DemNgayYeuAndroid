@@ -29,7 +29,7 @@ final class RemoteSyncAndAdPolicyTests: XCTestCase {
             holidays: [
                 RemoteHolidayItem(id: "h1", code: "valentine", title_vi: "Valentine", title_en: "Valentine's Day", month: 2, day: 14)
             ],
-            entitlement: RemoteEntitlementSummary(isVip: true, activeProductId: "vip_lifetime", isTestUser: true, entitlementSource: "test_account")
+            entitlement: RemoteEntitlementSummary(pro: "grant", productId: "vip_lifetime", isTestUser: true, source: "test_account")
         )
         transport.nextData = try JSONEncoder().encode(payload)
 
@@ -65,6 +65,26 @@ final class RemoteSyncAndAdPolicyTests: XCTestCase {
         )
         XCTAssertTrue(reported)
         XCTAssertEqual(transport.postCalls, 2)
+    }
+
+    func testDecodesAppBackendEntitlementWithUnknownKeys() throws {
+        let raw = """
+        {"pro":"grant","devicesOk":true,"productId":"vip_yearly","expiresAt":null,"entitlementJwt":"x.y.z",
+         "isTestUser":false,"adsOverride":"force_hide","source":"google_play","somethingNew":1}
+        """
+        let ent = try JSONDecoder().decode(RemoteEntitlementSummary.self, from: Data(raw.utf8))
+        XCTAssertEqual(ent.pro, "grant")
+        XCTAssertEqual(ent.productId, "vip_yearly")
+        XCTAssertEqual(ent.entitlementJwt, "x.y.z")
+        XCTAssertEqual(ent.source, "google_play")
+        XCTAssertEqual(ent.vipOverride, true)
+        XCTAssertEqual(RemoteEntitlementSummary(pro: "revoked").vipOverride, false)
+    }
+
+    func testEmptyEntitlementDecodesAsNone() throws {
+        let ent = try JSONDecoder().decode(RemoteEntitlementSummary.self, from: Data("{}".utf8))
+        XCTAssertEqual(ent.pro, "none")
+        XCTAssertNil(ent.vipOverride)
     }
 
     @MainActor

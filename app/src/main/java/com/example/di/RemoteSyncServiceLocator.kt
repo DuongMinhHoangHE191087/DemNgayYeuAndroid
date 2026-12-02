@@ -2,6 +2,7 @@ package com.example.di
 
 import android.content.Context
 import com.example.BuildConfig
+import com.example.billing.BillingManager
 import com.example.billing.EntitlementRepository
 import com.example.data.catalog.LoveCatalogRepository
 import com.example.data.catalog.LoveCatalogStoreHolder
@@ -16,6 +17,7 @@ import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 
 /**
@@ -29,6 +31,7 @@ internal object RemoteSyncServiceLocator {
         catalogRepository: LoveCatalogRepository,
         networkMonitor: NetworkMonitor,
         entitlementRepository: EntitlementRepository? = null,
+        billingManager: BillingManager? = null,
     ): RemoteSyncRepository {
         val store = LocalJsonRemoteSyncStore(appContext)
         val gateway = VercelRemoteSyncGateway(
@@ -49,7 +52,7 @@ internal object RemoteSyncServiceLocator {
             },
         )
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        return RemoteSyncRepository(
+        val repo = RemoteSyncRepository(
             store = store,
             gateway = gateway,
             adPolicyGate = adPolicyGate,
@@ -66,5 +69,7 @@ internal object RemoteSyncServiceLocator {
                 )
             },
         )
+        billingManager?.let { bm -> scope.launch { bm.ownedVipPurchases.collect(repo::updateOwnedPurchases) } }
+        return repo
     }
 }

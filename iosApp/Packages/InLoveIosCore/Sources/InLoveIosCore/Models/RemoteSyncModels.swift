@@ -104,27 +104,57 @@ public struct RemoteVersions: Codable, Equatable, Sendable {
 }
 
 public struct RemoteEntitlementSummary: Codable, Equatable, Sendable {
-    public var isVip: Bool
-    public var activeProductId: String?
-    public var revokedByAdmin: Bool
+    /// app-backend EntitlementView: `pro` is "grant", "revoked" or "none".
+    public var pro: String
+    public var devicesOk: Bool
+    public var productId: String?
+    public var expiresAt: String?
+    public var entitlementJwt: String?
     public var isTestUser: Bool
     public var adsOverride: String
-    public var entitlementSource: String
+    public var source: String
 
     public init(
-        isVip: Bool = false,
-        activeProductId: String? = nil,
-        revokedByAdmin: Bool = false,
+        pro: String = "none",
+        devicesOk: Bool = true,
+        productId: String? = nil,
+        expiresAt: String? = nil,
+        entitlementJwt: String? = nil,
         isTestUser: Bool = false,
         adsOverride: String = "default",
-        entitlementSource: String = "none"
+        source: String = "none"
     ) {
-        self.isVip = isVip
-        self.activeProductId = activeProductId
-        self.revokedByAdmin = revokedByAdmin
+        self.pro = pro
+        self.devicesOk = devicesOk
+        self.productId = productId
+        self.expiresAt = expiresAt
+        self.entitlementJwt = entitlementJwt
         self.isTestUser = isTestUser
         self.adsOverride = adsOverride
-        self.entitlementSource = entitlementSource
+        self.source = source
+    }
+
+    /// Every field is optional on the wire: an unknown or missing key never breaks decoding, and an old cache
+    /// written in the previous (`isVip`) shape decodes as `pro == "none"`.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.pro = try c.decodeIfPresent(String.self, forKey: .pro) ?? "none"
+        self.devicesOk = try c.decodeIfPresent(Bool.self, forKey: .devicesOk) ?? true
+        self.productId = try c.decodeIfPresent(String.self, forKey: .productId)
+        self.expiresAt = try c.decodeIfPresent(String.self, forKey: .expiresAt)
+        self.entitlementJwt = try c.decodeIfPresent(String.self, forKey: .entitlementJwt)
+        self.isTestUser = try c.decodeIfPresent(Bool.self, forKey: .isTestUser) ?? false
+        self.adsOverride = try c.decodeIfPresent(String.self, forKey: .adsOverride) ?? "default"
+        self.source = try c.decodeIfPresent(String.self, forKey: .source) ?? "none"
+    }
+
+    /// grant -> VIP, revoked -> force not VIP, anything else -> keep the store result (nil). Same rule as Kotlin.
+    public var vipOverride: Bool? {
+        switch pro {
+        case "grant": return true
+        case "revoked": return false
+        default: return nil
+        }
     }
 }
 

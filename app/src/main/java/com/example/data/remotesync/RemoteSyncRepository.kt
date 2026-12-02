@@ -8,16 +8,22 @@ import com.example.shared.monetization.RemoteAdPolicyConfig
 import com.example.shared.sync.DeviceRegistrationPayload
 import com.example.shared.sync.LocalRemoteSyncCache
 import com.example.shared.sync.PendingServerMutation
+import com.example.shared.sync.PurchaseClaimOutcome
+import com.example.shared.sync.PurchaseClaimResult
 import com.example.shared.sync.RemoteBootstrapResult
 import com.example.shared.sync.RemoteHolidayItem
 import com.example.shared.sync.RemoteSyncGateway
 import com.example.shared.sync.RemoteSyncStore
+import com.example.shared.sync.StorePurchase
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 
 data class RemoteSyncUiState(
@@ -43,6 +49,7 @@ class RemoteSyncRepository(
     private val isOnlineFlow: StateFlow<Boolean>,
     private val scope: CoroutineScope = CoroutineScope(Dispatchers.IO),
     private val clock: () -> Long = { System.currentTimeMillis() },
+    /** `revokedByAdmin` now means the server answered `revoked` (admin, refund or a device pushed out). */
     private val onServerEntitlement: ((isVip: Boolean, productId: String?, revokedByAdmin: Boolean, isTestUser: Boolean) -> Unit)? = null,
 ) {
     private val _uiState = MutableStateFlow(RemoteSyncUiState(isOnline = isOnlineFlow.value))
@@ -50,6 +57,15 @@ class RemoteSyncRepository(
 
     @Volatile
     private var latestDevicePayload: DeviceRegistrationPayload? = null
+
+    @Volatile
+    private var latestOwnedPurchases: List<StorePurchase> = emptyList()
+
+    // ponytail: in-memory only, so every app start claims each owned purchase once more (the server ignores the
+    // duplicate but it costs a Google check). Persist this set in LocalRemoteSyncCache if the Play API quota matters.
+    private val settledTokens = mutableSetOf<String>()
+    /** One lock for every read-modify-write of the cache and every claim: sync, claim and queued mutations never interleave. */
+    private val syncMutex = Mutex()
 
     suspend fun initialize(countryCode: String, locale: String) {
         val cached = store.load()
@@ -79,13 +95,15 @@ class RemoteSyncRepository(
         countryCode: String,
         locale: String,
     ) {
-        val cached = store.load()
-        val updated = cached.copy(
-            pendingMutations = (cached.pendingMutations.filter { it.mutationId != mutation.mutationId } + mutation)
-                .takeLast(100),
-        )
-        store.save(updated)
-        applyCache(updated, isOnlineFlow.value)
+        syncMutex.withLock {
+            val cached = store.load()
+            val updated = cached.copy(
+                pendingMutations = (cached.pendingMutations.filter { it.mutationId != mutation.mutationId } + mutation)
+                    .takeLast(100),
+            )
+            store.save(updated)
+            applyCache(updated, isOnlineFlow.value)
+        }
         if (isOnlineFlow.value) {
             syncNow(countryCode, locale)
         }
@@ -95,6 +113,18 @@ class RemoteSyncRepository(
         if (!isOnlineFlow.value) return false
         _uiState.value = _uiState.value.copy(isSyncing = true)
         return try {
+            syncMutex.withLock { syncLocked(countryCode, locale) }
+        } finally {
+            _uiState.value = _uiState.value.copy(isSyncing = false)
+        }
+    }
+
+    /**
+     * Flush + register + claim + bootstrap + merge + save, all under [syncMutex]: a slower, older bootstrap can then
+     * never overwrite a newer claim result (or queued mutations) saved by a concurrent caller.
+     */
+    private suspend fun syncLocked(countryCode: String, locale: String): Boolean =
+        run {
             var current = store.load()
             if (current.pendingMutations.isNotEmpty()) {
                 val acked = gateway.flushMutations(current.pendingMutations).toSet()
@@ -106,6 +136,9 @@ class RemoteSyncRepository(
                 }
             }
             latestDevicePayload?.let { gateway.registerDevice(it) }
+            // Claim before bootstrap so the bootstrap that follows already reflects the bound purchase.
+            claimLocked()
+            current = store.load()
 
             when (val res = gateway.fetchBootstrap(countryCode, locale, current.etag)) {
                 is RemoteBootstrapResult.Success -> {
@@ -136,10 +169,7 @@ class RemoteSyncRepository(
                     false
                 }
             }
-        } finally {
-            _uiState.value = _uiState.value.copy(isSyncing = false)
         }
-    }
 
     private suspend fun persistGiftCatalogIfPresent(rawBootstrapJson: String, etag: String?) {
         val storeRef = catalogStore ?: return
@@ -160,16 +190,45 @@ class RemoteSyncRepository(
         }
     }
 
+    /** The VIP purchases the store reports; bound to the account on the server by [claimPending]. */
+    fun updateOwnedPurchases(purchases: List<StorePurchase>) {
+        latestOwnedPurchases = purchases
+        if (isOnlineFlow.value) {
+            scope.launch { claimPending() }
+        }
+    }
+
+    /**
+     * Sends each owned purchase to the server once. CLAIMED / REJECTED settle the token; RETRY keeps it for the next
+     * sync or app start. Never throws: VIP on the device stays decided by the store, not by this call.
+     */
+    private suspend fun claimPending() = syncMutex.withLock { claimLocked() }
+
+    /** Caller must hold [syncMutex] (Mutex is not reentrant). */
+    private suspend fun claimLocked() {
+        val deviceHash = latestDevicePayload?.deviceHash ?: return
+        if (!isOnlineFlow.value) return
+        for (purchase in latestOwnedPurchases) {
+            if (purchase.purchaseToken in settledTokens) continue
+            val outcome = runCatching { gateway.claimPurchase(purchase, deviceHash) }
+                .getOrElse { if (it is CancellationException) throw it else PurchaseClaimOutcome(PurchaseClaimResult.RETRY) }
+            if (outcome.result != PurchaseClaimResult.RETRY) settledTokens += purchase.purchaseToken
+            outcome.entitlement?.let { ent ->
+                // The server just bound this purchase: show it now, even over a cached `revoked`.
+                val updated = store.load().copy(serverEntitlement = ent, entitlementJwt = ent.entitlementJwt)
+                store.save(updated)
+                applyCache(updated, true)
+            }
+        }
+    }
+
     private fun applyCache(cache: LocalRemoteSyncCache, online: Boolean) {
         val clampedPolicy = cache.adPolicy.clamped()
         adPolicyGate.updateRemoteAdPolicy(clampedPolicy)
         cache.serverEntitlement?.let { ent ->
-            if (ent.revokedByAdmin) {
-                adPolicyGate.updateVip(false)
-            } else if (ent.isVip || ent.isTestUser) {
-                adPolicyGate.updateVip(true)
-            }
-            onServerEntitlement?.invoke(ent.isVip, ent.activeProductId, ent.revokedByAdmin, ent.isTestUser)
+            val override = ent.vipOverride(clock())
+            if (override != null) adPolicyGate.updateVip(override)
+            onServerEntitlement?.invoke(override == true, ent.productId, override == false, ent.isTestUser)
         }
         _uiState.value = _uiState.value.copy(
             isOnline = online,

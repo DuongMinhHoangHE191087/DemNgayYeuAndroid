@@ -13,6 +13,7 @@ import com.android.billingclient.api.PurchasesUpdatedListener
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.PendingPurchasesParams
 import com.android.billingclient.api.QueryPurchasesParams
+import com.example.shared.sync.StorePurchase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -64,6 +65,10 @@ class BillingManager(context: Context) : PurchasesUpdatedListener {
     /** Product ID đang hoạt động của người dùng (null nếu không có gói VIP) */
     private val _activeProductId = MutableStateFlow<String?>(null)
     val activeProductId: StateFlow<String?> = _activeProductId.asStateFlow()
+
+    /** Gói VIP đang sở hữu (productId + purchaseToken), để tầng `di/` gửi lên server gắn vào tài khoản. */
+    private val _ownedVipPurchases = MutableStateFlow<List<StorePurchase>>(emptyList())
+    val ownedVipPurchases: StateFlow<List<StorePurchase>> = _ownedVipPurchases.asStateFlow()
 
     /**
      * True sau khi [queryExistingPurchases] đã trả lời ÍT NHẤT MỘT LẦN kể từ khi app khởi
@@ -207,6 +212,7 @@ class BillingManager(context: Context) : PurchasesUpdatedListener {
                 if (entitlement.isVip) {
                     _isVipUser.value = true
                     _activeProductId.value = entitlement.best
+                    _ownedVipPurchases.value = entitlement.claims
                     syncEntitlements(entitlement.productIds)
                     // Acknowledge any older purchase that was never confirmed (retry path)
                     entitlement.active.forEach { acknowledgeIfNeeded(it) }
@@ -214,6 +220,7 @@ class BillingManager(context: Context) : PurchasesUpdatedListener {
                     // Both queries OK and nothing valid (incl. suspended) -> revoke. A failed query keeps the stored state.
                     _isVipUser.value = false
                     _activeProductId.value = null
+                    _ownedVipPurchases.value = emptyList()
                     syncEntitlements(emptySet())
                 }
                 if (entitlement.definitive) _hasSyncedOnce.value = true
