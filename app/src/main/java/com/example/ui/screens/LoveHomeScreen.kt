@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Wallpaper
+import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -196,6 +197,13 @@ fun LoveHomeScreen(
             label = strings.actionMemory,
             onClick = { viewModel.openMemoryDialog() },
             testTag = "btn_quick_memory",
+            modifier = Modifier.weight(1f)
+          )
+          HomeQuickActionButton(
+            icon = Icons.Filled.Widgets,
+            label = "Widget",
+            onClick = { viewModel.openWidgetStudio() },
+            testTag = "btn_quick_widget",
             modifier = Modifier.weight(1f)
           )
           HomeQuickActionButton(

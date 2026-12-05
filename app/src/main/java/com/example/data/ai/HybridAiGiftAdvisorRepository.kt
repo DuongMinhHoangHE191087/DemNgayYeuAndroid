@@ -22,13 +22,24 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.time.Instant
 import java.time.ZoneOffset
 
+enum class AiResolutionMode {
+    SERVER_AI,
+    BYOK_PERSONAL_KEY,
+    OFFLINE_SMART_RULES,
+}
+
+class AiGuardrailException(
+    val code: String,
+    override val message: String,
+) : Exception(message)
+
 /**
  * Hybrid implementation of `:shared`'s [AiGiftAdvisorGateway]:
- * - When signed-in and online, invokes Firebase Cloud Function `generateGiftAdvice` (Gemini 2.5 Flash
- *   with server-side smart fallback and monthly quota enforcement: 2 free/mo, 60 VIP/mo).
- * - When offline, guest, or when the Cloud call is unavailable/quota-gated, seamlessly falls back to
- *   `:shared`'s pure [SmartRuleGiftAdvisor] while tracking monthly free starter allowance locally.
- * - Never sends PII (names, emails, phones, or private secret-note URLs) to Cloud Functions.
+ * - When `app-backend` Server Gift AI is enabled, authenticated & online, calls `/api/v1/ai/gift-advice`
+ *   (no user API key required), merging local-only private secret hints cleanly on device.
+ * - Rejects prompt-injection / off-topic attempts with [AiGuardrailException] without bypassing to BYOK.
+ * - When Server AI is turned off, quota-reached, or offline, falls back seamlessly to BYOK Gemini (if configured)
+ *   or `:shared`'s offline [SmartRuleGiftAdvisor].
  */
 class HybridAiGiftAdvisorRepository(
     private val cloudFunctions: CloudFunctionsClient,
@@ -41,9 +52,21 @@ class HybridAiGiftAdvisorRepository(
     private val byokKeyProvider: () -> String? = { null },
     private val byokModelProvider: () -> String = { com.example.shared.ai.GeminiModelCatalog.DEFAULT_MODEL_ID },
     private val directGeminiGateway: com.example.shared.ai.DirectGeminiGateway? = null,
+    private val backendAiGiftClient: BackendAiGiftClient? = null,
+    private val serverAiAvailableProvider: () -> Boolean = { false },
+    private val allowByokFallbackProvider: () -> Boolean = { true },
 ) : AiGiftAdvisorGateway {
 
     fun isByokActive(): Boolean = !byokKeyProvider().isNullOrBlank()
+
+    fun isServerAiActive(): Boolean =
+        backendAiGiftClient?.isConfigured() == true && serverAiAvailableProvider()
+
+    fun currentAiMode(): AiResolutionMode = when {
+        isServerAiActive() -> AiResolutionMode.SERVER_AI
+        isByokActive() && allowByokFallbackProvider() -> AiResolutionMode.BYOK_PERSONAL_KEY
+        else -> AiResolutionMode.OFFLINE_SMART_RULES
+    }
 
     private val _freeUsageThisMonth = MutableStateFlow(readCurrentMonthUsedCount())
     val freeUsageThisMonth: StateFlow<Int> = _freeUsageThisMonth.asStateFlow()
@@ -64,9 +87,26 @@ class HybridAiGiftAdvisorRepository(
 
     override suspend fun advise(request: AiGiftRequest): AiGiftAdviceBundle {
         val nowMs = clock()
+
+        if (isOnlineProvider() && isServerAiActive() && backendAiGiftClient != null) {
+            when (val outcome = backendAiGiftClient.requestGiftAdvice(request)) {
+                is BackendGiftAdviceOutcome.Success -> {
+                    return mergePrivateHintsAndFallbacks(outcome.bundle, request, nowMs)
+                }
+                is BackendGiftAdviceOutcome.GuardrailRejected -> {
+                    throw AiGuardrailException(outcome.code, outcome.message)
+                }
+                is BackendGiftAdviceOutcome.ServerAiDisabled,
+                is BackendGiftAdviceOutcome.QuotaExceeded,
+                is BackendGiftAdviceOutcome.Unavailable -> {
+                    // Fall through seamlessly to personal BYOK key or offline rule advisor.
+                }
+            }
+        }
+
         val byokKey = byokKeyProvider()?.trim()?.takeIf { it.isNotEmpty() }
 
-        if (byokKey != null && directGeminiGateway != null) {
+        if (byokKey != null && directGeminiGateway != null && allowByokFallbackProvider()) {
             if (isOnlineProvider()) {
                 try {
                     val byokBundle = directGeminiGateway.generateGiftAdvice(
@@ -74,20 +114,14 @@ class HybridAiGiftAdvisorRepository(
                         modelId = byokModelProvider(),
                         request = request,
                     )
-                    val localBundle = SmartRuleGiftAdvisor.generate(request, nowEpochMs = nowMs)
-                    val privateSecretRecs = localBundle.recommendations.filter { it.id.startsWith("secret_") }
-                    val mergedRecs = (privateSecretRecs + byokBundle.recommendations)
-                        .distinctBy { PartnerInterestCatalog.stripDiacritics(it.title.lowercase()) }
-                        .take(request.maxRecommendations.coerceIn(1, 10))
-                    return byokBundle.copy(
-                        source = AdviceSource.BYOK_DIRECT_GEMINI,
-                        recommendations = mergedRecs,
-                        loveNotes = byokBundle.loveNotes.ifEmpty { localBundle.loveNotes },
-                        tabooWarnings = byokBundle.tabooWarnings.ifEmpty { localBundle.tabooWarnings },
-                        prepTimeline = byokBundle.prepTimeline.ifEmpty { localBundle.prepTimeline },
-                        usedFreeAllowance = false,
-                        remainingFreeAllowance = null,
-                        generatedAtEpochMs = nowMs,
+                    return mergePrivateHintsAndFallbacks(
+                        byokBundle.copy(
+                            source = AdviceSource.BYOK_DIRECT_GEMINI,
+                            usedFreeAllowance = false,
+                            remainingFreeAllowance = null,
+                        ),
+                        request,
+                        nowMs,
                     )
                 } catch (ce: CancellationException) {
                     throw ce
@@ -174,6 +208,25 @@ class HybridAiGiftAdvisorRepository(
         return fallback.copy(
             usedFreeAllowance = currentUsed < ProTierCatalog.FREE_AI_GENERATIONS_PER_MONTH,
             remainingFreeAllowance = remaining,
+            generatedAtEpochMs = nowMs,
+        )
+    }
+
+    private fun mergePrivateHintsAndFallbacks(
+        remoteBundle: AiGiftAdviceBundle,
+        request: AiGiftRequest,
+        nowMs: Long,
+    ): AiGiftAdviceBundle {
+        val localBundle = SmartRuleGiftAdvisor.generate(request, nowEpochMs = nowMs)
+        val privateSecretRecs = localBundle.recommendations.filter { it.id.startsWith("secret_") }
+        val mergedRecs = (privateSecretRecs + remoteBundle.recommendations)
+            .distinctBy { PartnerInterestCatalog.stripDiacritics(it.title.lowercase()) }
+            .take(request.maxRecommendations.coerceIn(1, 10))
+        return remoteBundle.copy(
+            recommendations = mergedRecs,
+            loveNotes = remoteBundle.loveNotes.ifEmpty { localBundle.loveNotes },
+            tabooWarnings = remoteBundle.tabooWarnings.ifEmpty { localBundle.tabooWarnings },
+            prepTimeline = remoteBundle.prepTimeline.ifEmpty { localBundle.prepTimeline },
             generatedAtEpochMs = nowMs,
         )
     }

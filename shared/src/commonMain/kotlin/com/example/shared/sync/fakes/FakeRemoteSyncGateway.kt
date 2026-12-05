@@ -4,6 +4,7 @@ import com.example.shared.sync.DeviceRegistrationPayload
 import com.example.shared.sync.PendingServerMutation
 import com.example.shared.sync.RemoteBootstrapPayload
 import com.example.shared.sync.RemoteBootstrapResult
+import com.example.shared.sync.RemoteGiftAiCapability
 import com.example.shared.sync.RemoteSyncGateway
 
 class FakeRemoteSyncGateway(
@@ -13,6 +14,7 @@ class FakeRemoteSyncGateway(
         etag = "\"fake-etag\"",
     ),
     var registerResult: Boolean = true,
+    var nextGiftAiStatus: RemoteGiftAiCapability? = null,
 ) : RemoteSyncGateway {
     val registeredDevices = mutableListOf<DeviceRegistrationPayload>()
     val flushedMutationIds = mutableListOf<String>()
@@ -44,4 +46,6 @@ class FakeRemoteSyncGateway(
         reportedAdEvents.add("$platform:$countryCode:$adFormat:$event")
         return true
     }
+
+    override suspend fun fetchGiftAiStatus(): RemoteGiftAiCapability? = nextGiftAiStatus
 }

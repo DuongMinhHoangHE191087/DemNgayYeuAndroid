@@ -9,7 +9,7 @@ setlocal EnableDelayedExpansion
 
 set "ADB=%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe"
 set "APK=app\build\outputs\apk\debug\app-debug.apk"
-set "PACKAGE=com.aistudio.inlove.kmrv"
+set "PACKAGE=com.inlove.lovedays.couple"
 set "PROJECT_DIR=%~dp0"
 
 echo.

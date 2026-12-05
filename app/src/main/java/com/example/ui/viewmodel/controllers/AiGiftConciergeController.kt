@@ -1,5 +1,6 @@
 package com.example.ui.viewmodel.controllers
 
+import com.example.data.ai.AiGuardrailException
 import com.example.shared.ai.AiGiftAdviceBundle
 import com.example.shared.ai.AiGiftAdvisorGateway
 import com.example.shared.ai.AiGiftRequest
@@ -39,6 +40,13 @@ class AiGiftConciergeController(
 
   private val _softPaywallPrompt = MutableStateFlow<SoftPaywallPrompt?>(null)
   val softPaywallPrompt: StateFlow<SoftPaywallPrompt?> = _softPaywallPrompt.asStateFlow()
+
+  private val _errorMessage = MutableStateFlow<String?>(null)
+  val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
+
+  fun clearError() {
+    _errorMessage.value = null
+  }
 
   fun selectTone(tone: RelationshipTone) {
     _selectedTone.value = tone
@@ -81,6 +89,7 @@ class AiGiftConciergeController(
       ?: if (isEnglish) "Love Anniversary" else "Kỷ niệm ngày yêu"
 
     _isLoading.value = true
+    _errorMessage.value = null
     return try {
       val request = AiGiftRequest(
         dossier = dossier,
@@ -109,6 +118,13 @@ class AiGiftConciergeController(
         _softPaywallPrompt.value = null
       }
       bundle
+    } catch (_: AiGuardrailException) {
+      _errorMessage.value = if (isEnglish) {
+        "Only couple gift preferences and celebration details are accepted by the gift advisor."
+      } else {
+        "Một số nội dung trong hồ sơ không phù hợp chủ đề quà tặng. Vui lòng chỉnh sửa sở thích/ghi chú rõ ràng hơn."
+      }
+      _adviceBundle.value
     } finally {
       _isLoading.value = false
     }

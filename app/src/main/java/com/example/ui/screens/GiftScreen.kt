@@ -102,6 +102,10 @@ fun GiftScreen(
   val aiBundle by viewModel.aiAdviceBundle.collectAsState()
   val aiAllowance by viewModel.aiRemainingAllowance.collectAsState()
   val aiSoftPaywall by viewModel.aiSoftPaywallPrompt.collectAsState()
+  val aiConciergeError by viewModel.aiConciergeError.collectAsState()
+  val remoteSyncState by viewModel.remoteSyncUiState.collectAsState()
+  val hasByokKey by viewModel.byokGeminiController.hasApiKey.collectAsState()
+  val loveDays by viewModel.loveDays.collectAsState()
   val context = LocalContext.current
   val askNotificationAfterSave = rememberAskNotificationAfterSave()
 
@@ -111,6 +115,7 @@ fun GiftScreen(
   var sharePreview by remember { mutableStateOf<String?>(null) }
   val coroutineScope = androidx.compose.runtime.rememberCoroutineScope()
   var showCustomCatalogDialog by remember { mutableStateOf(false) }
+  var showGiftAssistantSheet by remember { mutableStateOf(false) }
 
   sharePreview?.let { text ->
     AppAlertDialog(
@@ -321,8 +326,12 @@ fun GiftScreen(
         remainingAllowance = aiAllowance,
         softPaywallPrompt = aiSoftPaywall,
         isEnglish = isEnglish,
+        serverAiAvailable = remoteSyncState.giftAiCapability.isServerReady,
+        hasByokKey = hasByokKey,
+        errorMessage = aiConciergeError,
         onSelectTone = viewModel::selectConciergeTone,
         onGenerateAdvice = { viewModel.generateAiGiftAdvice(upcomingOccasionTitle) },
+        onOpenAssistant = { showGiftAssistantSheet = true },
         onOpenPaywall = { viewModel.setVipDialogVisible(true) },
         onCopyLoveNote = { note ->
           val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
@@ -465,6 +474,19 @@ fun GiftScreen(
         viewModel.closePartnerDossierSheet()
         viewModel.setVipDialogVisible(true)
       }
+    )
+  }
+
+  if (showGiftAssistantSheet) {
+    com.example.ui.screens.settings.GeminiAssistantSheet(
+      controller = viewModel.byokGeminiController,
+      catalogController = viewModel.dynamicCatalogController,
+      dossier = partnerDossier,
+      loveDays = loveDays,
+      occasionTitle = upcomingOccasionTitle,
+      isEnglish = isEnglish,
+      serverAiAvailable = remoteSyncState.giftAiCapability.isServerReady,
+      onDismiss = { showGiftAssistantSheet = false },
     )
   }
 }

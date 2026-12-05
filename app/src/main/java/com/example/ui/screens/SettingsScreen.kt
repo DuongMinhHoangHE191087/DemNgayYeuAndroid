@@ -148,6 +148,9 @@ fun SettingsScreen(viewModel: InLoveViewModel) {
   val boyAvatarUrl by viewModel.boyAvatarUrl.collectAsState()
   val relationshipStatus by viewModel.relationshipStatus.collectAsState()
   val isVip by viewModel.isVip.collectAsState()
+  val remoteSyncState by viewModel.remoteSyncUiState.collectAsState()
+  val partnerDossier by viewModel.partnerDossier.collectAsState()
+  val loveDays by viewModel.loveDays.collectAsState()
 
   // Account & Security States
   val authState by viewModel.authState.collectAsState()
@@ -489,11 +492,13 @@ fun SettingsScreen(viewModel: InLoveViewModel) {
       }
     }
 
+    item { com.example.ui.screens.settings.WidgetSettingsCard(isEnglish = isEnglish, onOpenStudio = { viewModel.openWidgetStudio() }, onShowToast = { viewModel.showToast(it) }) }
+
     item {
       com.example.ui.screens.settings.ByokGeminiSettingsCard(
-        controller = viewModel.byokGeminiController,
-        catalogController = viewModel.dynamicCatalogController,
-        isEnglish = isEnglish
+        controller = viewModel.byokGeminiController, catalogController = viewModel.dynamicCatalogController,
+        dossier = partnerDossier, loveDays = loveDays, isEnglish = isEnglish,
+        serverAiAvailable = remoteSyncState.giftAiCapability.isServerReady, allowByokFallback = remoteSyncState.giftAiCapability.allowByokFallback,
       )
     }
 

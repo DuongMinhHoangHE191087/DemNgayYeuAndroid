@@ -71,7 +71,8 @@ class AuthRepository(
   private val facebook: com.example.data.auth.FacebookAuthGateway = com.example.data.auth.FirebaseFacebookGateway(),
   // Test truyền bản giả để kiểm thứ tự xoá (AccountDeletionOrderTest) và không đụng Firebase.
   private val remoteCleanup: RemoteAccountCleanup = FirebaseRemoteAccountCleanup(),
-  private val dossierFiles: com.example.data.dossier.LocalJsonPartnerDossierRepository? = null
+  private val dossierFiles: com.example.data.dossier.LocalJsonPartnerDossierRepository? = null,
+  private val backendAuth: com.example.data.auth.BackendAuthCoordinator? = null
 ) {
   private val mediaFilesDir: java.io.File = context.filesDir
   private val prefs: SharedPreferences =
@@ -85,6 +86,9 @@ class AuthRepository(
 
   private val _authState = MutableStateFlow<AuthState>(AuthState.Unauthenticated)
   val authState: StateFlow<AuthState> = _authState.asStateFlow()
+
+  val pendingVerificationEmail: StateFlow<String?> =
+    backendAuth?.pendingVerificationEmail ?: MutableStateFlow(null)
 
   val emailQueueService: EmailQueueService = EmailQueueService.getInstance(context)
 
@@ -166,52 +170,9 @@ class AuthRepository(
     if (!BuildConfig.DEBUG) {
       return@withContext Result.failure(SecurityException("Tài khoản kiểm thử chỉ khả dụng trong bản Debug/Internal Testing."))
     }
-    val fixture = if (docId == "tester_partner") {
-      CloudTestFixture(
-        email = "tester_b@inlove.test",
-        password = "Password123!",
-        displayName = "Tester B (Partner)",
-        role = "USER_VIP",
-        tier = "VIP_YEARLY"
-      )
-    } else {
-      CloudTestFixture(
-        email = "tester_a@inlove.test",
-        password = "Password123!",
-        displayName = "Tester A (Primary)",
-        role = "USER_VIP",
-        tier = "VIP_YEARLY"
-      )
-    }
-    ensureTestAccountInDatabase(fixture)
+    val fixture = AuthTestFixtures.buildFixture(docId)
+    AuthTestFixtures.ensureInDatabase(dao, fixture)
     Result.success(fixture)
-  }
-
-  private suspend fun ensureTestAccountInDatabase(fixture: CloudTestFixture) {
-    val existing = dao.getUserAccountByEmail(fixture.email)
-    if (existing == null) {
-      val salt = AuthSecurityManager.generateSalt()
-      val hash = AuthSecurityManager.hashPassword(fixture.password, salt)
-      val secAnswerHash = AuthSecurityManager.hashSecurityAnswer("InLove", salt)
-
-      val account = UserAccountEntity(
-        uid = "uid_" + (fixture.email.hashCode().toUInt().toString()),
-        email = fixture.email,
-        passwordHash = hash,
-        salt = salt,
-        displayName = fixture.displayName,
-        coupleCode = ProfileUtils.generateRandomCoupleCode(),
-        avatarUrl = "",
-        securityQuestion = AuthSecurityManager.SECURITY_QUESTIONS[0],
-        securityAnswerHash = secAnswerHash,
-        appPin = "",
-        isPinEnabled = false,
-        role = fixture.role,
-        subscriptionTier = fixture.tier,
-        isVip = (fixture.role == "USER_VIP" || fixture.tier != "FREE")
-      )
-      dao.insertUserAccount(account)
-    }
   }
 
   suspend fun seedTestScenarioAccounts(): Pair<Boolean, String> = withContext(Dispatchers.IO) {
@@ -320,8 +281,23 @@ class AuthRepository(
       return@withContext false to "Vui lòng nhập mật khẩu!"
     }
 
-    // 1. Authoritative check: FirebaseAuth is SSOT (Fail-Closed)
-    val firebaseUid = try {
+    var backendUid: String? = null
+    var backendName = ""
+    if (backendAuth != null && backendAuth.isBackendEnabled()) {
+      when (val sso = backendAuth.loginViaBackend(email, passwordInput, rememberMe)) {
+        is com.example.data.auth.BackendAuthOutcome.Success -> {
+          backendUid = sso.value.uid
+          backendName = sso.value.displayName
+        }
+        is com.example.data.auth.BackendAuthOutcome.Error -> {
+          dao.insertSecurityLog(SecurityAuditLogEntity(accountEmail = email, action = "LOGIN_FAILED", detail = sso.messageVi))
+          return@withContext false to sso.messageVi
+        }
+        com.example.data.auth.BackendAuthOutcome.Unconfigured -> Unit
+      }
+    }
+
+    val firebaseUid = backendUid ?: try {
       auth.signInWithEmail(email, passwordInput).uid
     } catch (e: com.example.data.auth.AuthException) {
       Log.w("AuthRepo", "Firebase Auth sign-in failed: ${e.message}")
@@ -336,20 +312,18 @@ class AuthRepository(
       return@withContext false to message
     }
 
-    // 2. Synchronize Room local account with Firebase authoritative identity
     var account = dao.getUserAccountByEmail(email)
     val salt = AuthSecurityManager.generateSalt()
     val passwordHash = AuthSecurityManager.hashPassword(passwordInput, salt)
     val newSessionToken = AuthSecurityManager.generateSessionToken()
 
     if (account == null) {
-      // Create local cache profile for existing Firebase user logging in on new device
       val newAccount = UserAccountEntity(
         uid = firebaseUid,
         email = email,
         passwordHash = passwordHash,
         salt = salt,
-        displayName = email.substringBefore('@'),
+        displayName = backendName.ifBlank { email.substringBefore('@') },
         coupleCode = ProfileUtils.generateRandomCoupleCode(),
         avatarUrl = "",
         securityQuestion = AuthSecurityManager.SECURITY_QUESTIONS[0],
@@ -365,19 +339,11 @@ class AuthRepository(
       dao.insertUserAccount(newAccount)
       account = newAccount
     } else {
-      // Migrate legacy UID if different from Firebase Auth UID. Also refresh the local
-      // passwordHash (with the account's EXISTING salt — never a new one, see the
-      // no-salt-rotation notes in changePassword: appPin/securityAnswerHash share this salt and
-      // would break if it changed) using the password just verified as correct by
-      // Firebase above. Without this, a password changed via Firebase on ANOTHER device
-      // (or via the official Firebase reset email) never reaches this device's local
-      // cache, so unlockWithAccountPassword (the PIN-fallback screen) keeps rejecting the
-      // user's real, current password here until they log out/in enough times to notice —
-      // this device's local hash is only ever set once, at this device's own registration
-      // or first login.
+      // Refresh local hash with existing salt so appPin/securityAnswerHash stay intact.
       val refreshedHash = AuthSecurityManager.hashPassword(passwordInput, account.salt)
       val updated = account.copy(
         uid = firebaseUid,
+        displayName = account.displayName.ifBlank { backendName },
         passwordHash = refreshedHash,
         failedAttempts = 0,
         lockoutUntil = 0L,
@@ -416,6 +382,9 @@ class AuthRepository(
     } else {
       _authState.value = AuthState.Authenticated(account)
       startSyncCoordinatorSafely(account.uid)
+    }
+    if (backendUid != null) {
+      scope.launch { runCatching { backendAuth?.syncBackendProfileAfterLogin(account) } }
     }
 
     return@withContext true to "Đăng nhập thành công! Chào mừng ${account.displayName} 💕"
@@ -509,19 +478,27 @@ class AuthRepository(
       }
     }
 
-    // Check email uniqueness
-    val existing = dao.getUserAccountByEmail(email)
-    if (existing != null) {
-      return@withContext false to "Email này đã được sử dụng. Vui lòng đăng nhập hoặc dùng email khác!"
-    }
-
-    // Relaxed password length to prevent registration errors
     if (passwordInput.length < 6) {
       return@withContext false to "Mật khẩu phải có tối thiểu 6 ký tự!"
     }
-
     if (passwordInput != confirmPasswordInput) {
       return@withContext false to "Mật khẩu xác nhận không khớp. Vui lòng nhập lại chính xác!"
+    }
+
+    if (backendAuth != null && backendAuth.isBackendEnabled()) {
+      return@withContext when (val res = backendAuth.signupViaBackend(name, email, passwordInput)) {
+        is com.example.data.auth.BackendAuthOutcome.Success ->
+          false to "Đăng ký thành công! Vui lòng mở email $email để xác nhận tài khoản rồi đăng nhập."
+        is com.example.data.auth.BackendAuthOutcome.Error -> false to res.messageVi
+        com.example.data.auth.BackendAuthOutcome.Unconfigured ->
+          false to "Máy chủ đăng ký hiện chưa sẵn sàng."
+      }
+    }
+
+    // Check email uniqueness for local/Firebase fallback
+    val existing = dao.getUserAccountByEmail(email)
+    if (existing != null) {
+      return@withContext false to "Email này đã được sử dụng. Vui lòng đăng nhập hoặc dùng email khác!"
     }
 
     // 1. Authoritative check: Create user in Firebase Auth first (Fail-Closed)
@@ -941,6 +918,26 @@ class AuthRepository(
   fun socialErrorMessage(reason: com.example.data.auth.SocialAuthException.Reason): String =
     com.example.ui.util.socialErrorText(reason, english = false)
 
+  suspend fun loginWithGoogle(
+    activity: android.app.Activity,
+    rememberMe: Boolean = true
+  ): Pair<Boolean, String> {
+    val coord = backendAuth ?: return false to "Đăng nhập Google chưa sẵn sàng."
+    return coord.signInWithGoogle(
+      activity = activity,
+      rememberMe = rememberMe,
+      prefs = prefs,
+      vault = vault,
+      enterScope = { enterScope(it) },
+      syncOnlineUser = { syncOnlineUserWithAccount(it) },
+      onAuthenticated = { acc -> _authState.value = AuthState.Authenticated(acc); startSyncCoordinatorSafely(acc.uid) },
+      onPinLocked = { acc -> _authState.value = AuthState.PinLocked(acc) },
+    )
+  }
+
+  suspend fun resendVerificationEmail(email: String): Pair<Boolean, String> =
+    backendAuth?.resendVerification(email) ?: (false to "Chức năng gửi lại email hiện chưa sẵn sàng.")
+
   /** Epoch millis until which unlock attempts are refused for the current account (0 = not locked). */
   fun lockedUntilMillis(): Long {
     val account = lockedAccount() ?: return 0L
@@ -988,6 +985,7 @@ class AuthRepository(
 
     try {
       auth.signOut()
+      backendAuth?.logoutFromBackend()
     } catch (e: kotlinx.coroutines.CancellationException) {
       throw e
     } catch (_: Exception) {}

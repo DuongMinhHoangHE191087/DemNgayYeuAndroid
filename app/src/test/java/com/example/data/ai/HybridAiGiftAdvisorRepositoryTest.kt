@@ -15,6 +15,12 @@ import com.example.shared.dossier.PartnerDossier
 import com.example.shared.dossier.PartnerFoodAndCare
 import com.example.shared.dossier.SecretHintNote
 import kotlinx.coroutines.runBlocking
+import okhttp3.Interceptor
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -261,5 +267,142 @@ class HybridAiGiftAdvisorRepositoryTest {
         assertNull(bundle.remainingFreeAllowance)
         assertEquals(0, cloudClient.calls.size)
         assertEquals(0, r.readCurrentMonthUsedCount())
+    }
+
+    @Test
+    fun serverAiTakesPriorityOverByokAndMergesLocalSecretHints() = runBlocking {
+        val client = OkHttpClient.Builder()
+            .addInterceptor(Interceptor { chain ->
+                val body = """
+                    {
+                      "source": "server_ai",
+                      "recommendations": [
+                        {
+                          "id": "srv_1",
+                          "title": "Set trà matcha thủ công",
+                          "category": "GIFT",
+                          "reason": "Hợp sở thích matcha",
+                          "preparationSteps": ["Đặt hộp quà"],
+                          "estimatedCostVnd": 450000,
+                          "priceLabel": "450k",
+                          "preparationLeadDays": 2,
+                          "matchedInterests": ["coffee"]
+                        }
+                      ],
+                      "loveNotes": [
+                        {"id": "n1", "tone": "SWEET", "title": "Lời chúc", "body": "Chúc em Valentine ngọt ngào"}
+                      ],
+                      "tabooWarnings": [],
+                      "prepTimeline": ["Chuẩn bị trước 2 ngày"],
+                      "quota": {"tier": "free", "used": 1, "remaining": 2, "limit": 3}
+                    }
+                """.trimIndent()
+                Response.Builder()
+                    .request(chain.request())
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(200)
+                    .message("OK")
+                    .body(body.toResponseBody("application/json".toMediaType()))
+                    .build()
+            })
+            .build()
+
+        val backendClient = BackendAiGiftClient(
+            baseUrlProvider = { "https://api.example.com" },
+            accessTokenProvider = { "token-123" },
+            deviceHashProvider = { "dev-hash" },
+            httpClient = client,
+        )
+        var byokCalled = false
+        val byokGateway = object : com.example.shared.ai.DirectGeminiGateway {
+            override suspend fun testConnection(apiKey: String, modelId: String) = error("unused")
+            override suspend fun generateGiftAdvice(apiKey: String, modelId: String, request: AiGiftRequest): com.example.shared.ai.AiGiftAdviceBundle {
+                byokCalled = true
+                error("should not hit BYOK when server AI succeeds")
+            }
+            override suspend fun askLoveAssistant(apiKey: String, modelId: String, request: com.example.shared.ai.GeminiQaRequest) = error("unused")
+        }
+
+        val r = HybridAiGiftAdvisorRepository(
+            cloudFunctions = cloudClient,
+            prefs = prefs,
+            currentUidProvider = { uid },
+            isOnlineProvider = { true },
+            isVipProvider = { false },
+            clock = { nowMs },
+            byokKeyProvider = { "AIzaSyD-key" },
+            directGeminiGateway = byokGateway,
+            backendAiGiftClient = backendClient,
+            serverAiAvailableProvider = { true },
+        )
+
+        val bundle = r.advise(sampleRequest())
+        assertFalse(byokCalled)
+        assertEquals(AdviceSource.CLOUD_AI, bundle.source)
+        assertTrue(bundle.recommendations.any { it.id.startsWith("secret_") })
+        assertTrue(bundle.recommendations.any { it.id == "srv_1" })
+    }
+
+    @Test
+    fun serverAiDisabledFallsBackToByokAndGuardrailBlocksWithoutByokBypass() = runBlocking {
+        val disabledHttp = OkHttpClient.Builder()
+            .addInterceptor { chain ->
+                Response.Builder()
+                    .request(chain.request())
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(503)
+                    .message("Disabled")
+                    .body("""{"code":"AI_DISABLED","message":"disabled"}""".toResponseBody("application/json".toMediaType()))
+                    .build()
+            }
+            .build()
+        val fakeByok = object : com.example.shared.ai.DirectGeminiGateway {
+            override suspend fun testConnection(apiKey: String, modelId: String) = error("unused")
+            override suspend fun generateGiftAdvice(apiKey: String, modelId: String, request: AiGiftRequest) =
+                com.example.shared.ai.SmartRuleGiftAdvisor.generate(request, nowEpochMs = nowMs).copy(source = AdviceSource.BYOK_DIRECT_GEMINI)
+            override suspend fun askLoveAssistant(apiKey: String, modelId: String, request: com.example.shared.ai.GeminiQaRequest) = error("unused")
+        }
+        val rFallback = HybridAiGiftAdvisorRepository(
+            cloudFunctions = cloudClient,
+            prefs = prefs,
+            currentUidProvider = { uid },
+            isOnlineProvider = { true },
+            clock = { nowMs },
+            byokKeyProvider = { "AIzaSyD-key" },
+            directGeminiGateway = fakeByok,
+            backendAiGiftClient = BackendAiGiftClient({ "https://api.example.com" }, { "tok" }, { "dev" }, httpClient = disabledHttp),
+            serverAiAvailableProvider = { true },
+        )
+        assertEquals(AdviceSource.BYOK_DIRECT_GEMINI, rFallback.advise(sampleRequest()).source)
+
+        val blockedHttp = OkHttpClient.Builder()
+            .addInterceptor { chain ->
+                Response.Builder()
+                    .request(chain.request())
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(400)
+                    .message("Blocked")
+                    .body("""{"code":"PROMPT_INJECTION_BLOCKED","message":"blocked"}""".toResponseBody("application/json".toMediaType()))
+                    .build()
+            }
+            .build()
+        val rBlocked = HybridAiGiftAdvisorRepository(
+            cloudFunctions = cloudClient,
+            prefs = prefs,
+            currentUidProvider = { uid },
+            isOnlineProvider = { true },
+            clock = { nowMs },
+            byokKeyProvider = { "AIzaSyD-key" },
+            directGeminiGateway = fakeByok,
+            backendAiGiftClient = BackendAiGiftClient({ "https://api.example.com" }, { "tok" }, { "dev" }, httpClient = blockedHttp),
+            serverAiAvailableProvider = { true },
+        )
+        var guardrailThrown = false
+        try {
+            rBlocked.advise(sampleRequest())
+        } catch (ex: AiGuardrailException) {
+            guardrailThrown = ex.code == "PROMPT_INJECTION_BLOCKED"
+        }
+        assertTrue(guardrailThrown)
     }
 }

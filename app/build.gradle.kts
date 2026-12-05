@@ -31,7 +31,7 @@ android {
   }
 
   defaultConfig {
-    applicationId = "com.aistudio.inlove.kmrv"
+    applicationId = "com.inlove.lovedays.couple"
     minSdk = 24
     targetSdk = 36
     versionCode = 3
@@ -47,6 +47,7 @@ android {
     buildConfigField("String", "LEGAL_BASE_URL", "\"${getEnv("LEGAL_BASE_URL", "https://inloveapp.com")}\"")
     buildConfigField("String", "INLOVE_API_BASE_URL", "\"${getEnv("INLOVE_API_BASE_URL", "")}\"")
     buildConfigField("String", "ENTITLEMENT_VERIFY_PUBLIC_KEY", "\"${getEnv("ENTITLEMENT_VERIFY_PUBLIC_KEY", "")}\"")
+    buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${getEnv("GOOGLE_WEB_CLIENT_ID", "")}\"")
   }
 
   packaging {
@@ -178,6 +179,7 @@ secrets {
       // Explicit buildConfigField("String", ...) above handles quoting; prevent Secrets Plugin from generating unquoted empty literals
       "INLOVE_API_BASE_URL",
       "ENTITLEMENT_VERIFY_PUBLIC_KEY",
+      "GOOGLE_WEB_CLIENT_ID",
       // Server-only secrets (Vercel + Supabase + Store Server APIs): NEVER expose in APK BuildConfig
       "SUPABASE_URL",
       "SUPABASE_ANON_KEY",
@@ -208,6 +210,9 @@ dependencies {
   // implementation(libs.accompanist.permissions)
   implementation(libs.androidx.activity.compose)
   implementation(libs.androidx.biometric)
+  implementation(libs.androidx.credentials)
+  implementation(libs.androidx.credentials.play.services.auth)
+  implementation(libs.googleid)
   // implementation(libs.androidx.camera.camera2)
   // implementation(libs.androidx.camera.core)
   // implementation(libs.androidx.camera.lifecycle)

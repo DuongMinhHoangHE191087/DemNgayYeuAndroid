@@ -137,7 +137,7 @@ fun LoveCatalogDiscoverySection(
             }
 
             SecondaryButton(
-                text = if (isEnglish) "+ Add Custom" else "+ Thêm gợi ý riêng",
+                text = if (isEnglish) "Add Custom" else "Thêm gợi ý riêng",
                 icon = Icons.Filled.Add,
                 onClick = onOpenCustomItemDialog,
                 modifier = Modifier.heightIn(min = MinTouchBox),

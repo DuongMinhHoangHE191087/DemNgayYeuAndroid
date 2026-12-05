@@ -1,8 +1,10 @@
 package com.example.data.remotesync
 
+import com.example.BuildConfig
 import com.example.shared.sync.DeviceRegistrationPayload
 import com.example.shared.sync.PendingServerMutation
 import com.example.shared.sync.RemoteBootstrapResult
+import com.example.shared.sync.RemoteGiftAiCapability
 import com.example.shared.sync.RemoteSyncGateway
 import com.example.shared.sync.RemoteSyncJson
 import kotlinx.coroutines.Dispatchers
@@ -17,13 +19,16 @@ import java.net.URI
 import java.util.concurrent.TimeUnit
 
 /**
- * HTTPS client communicating with the standalone Vercel backend.
+ * HTTPS client communicating with the standalone app-backend Worker.
+ * Always includes `x-app-id: inlove` (and optional `x-device-hash`) on every call.
  * Silently returns [RemoteBootstrapResult.Unconfigured] when `INLOVE_API_BASE_URL` is blank.
  */
 class VercelRemoteSyncGateway(
     private val baseUrlProvider: () -> String,
     private val idTokenProvider: suspend () -> String?,
     private val appCheckTokenProvider: suspend () -> String? = { null },
+    private val deviceHashProvider: () -> String? = { null },
+    private val allowDebugHttp: Boolean = BuildConfig.DEBUG,
     private val httpClient: OkHttpClient = defaultClient(),
 ) : RemoteSyncGateway {
 
@@ -34,7 +39,7 @@ class VercelRemoteSyncGateway(
     ): RemoteBootstrapResult = withContext(Dispatchers.IO) {
         val baseUrl = validatedBaseUrl() ?: return@withContext RemoteBootstrapResult.Unconfigured
         val url = "$baseUrl/api/v1/sync/bootstrap?country=${countryCode.uppercase()}&locale=$locale"
-        val reqBuilder = Request.Builder().url(url).get()
+        val reqBuilder = baseRequestBuilder(url).get()
         if (!ifNoneMatch.isNullOrBlank()) reqBuilder.header("If-None-Match", ifNoneMatch)
         attachAuthHeaders(reqBuilder)
 
@@ -58,15 +63,38 @@ class VercelRemoteSyncGateway(
         }
     }
 
+    override suspend fun fetchGiftAiStatus(): RemoteGiftAiCapability? = withContext(Dispatchers.IO) {
+        val baseUrl = validatedBaseUrl() ?: return@withContext null
+        val reqBuilder = baseRequestBuilder("$baseUrl/api/v1/ai/status").get()
+        attachAuthHeaders(reqBuilder)
+        runCatching {
+            httpClient.newCall(reqBuilder.build()).execute().use { resp ->
+                if (!resp.isSuccessful) return@withContext null
+                val body = resp.body?.string() ?: return@withContext null
+                val obj = JSONObject(body)
+                val limits = obj.optJSONObject("limits")
+                RemoteGiftAiCapability(
+                    serverEnabled = obj.optBoolean("serverEnabled", false),
+                    hasServerKey = obj.optBoolean("hasServerKey", obj.optBoolean("serverEnabled", false)),
+                    allowByokFallback = obj.optBoolean("allowByokFallback", true),
+                    model = obj.optString("model", "gemini-2.5-flash").ifBlank { "gemini-2.5-flash" },
+                    freeDailyLimit = limits?.optInt("dailyFree", 3) ?: 3,
+                    vipDailyLimit = limits?.optInt("dailyPro", 30) ?: 30,
+                )
+            }
+        }.getOrNull()
+    }
+
     override suspend fun registerDevice(payload: DeviceRegistrationPayload): Boolean = withContext(Dispatchers.IO) {
         val baseUrl = validatedBaseUrl() ?: return@withContext false
         val idToken = idTokenProvider() ?: return@withContext false
         val json = RemoteSyncJson.encodeDeviceRegistration(payload)
-        val reqBuilder = Request.Builder()
-            .url("$baseUrl/api/v1/device/register")
+        val reqBuilder = baseRequestBuilder("$baseUrl/api/v1/device/register")
             .post(json.toRequestBody(JSON_MEDIA))
             .header("Authorization", "Bearer $idToken")
-        appCheckTokenProvider()?.let { reqBuilder.header("X-Firebase-AppCheck", it) }
+        appCheckTokenProvider()?.takeIf { it.isNotBlank() }?.let {
+            reqBuilder.header("X-Firebase-AppCheck", it)
+        }
 
         runCatching {
             httpClient.newCall(reqBuilder.build()).execute().use { it.isSuccessful }
@@ -87,11 +115,12 @@ class VercelRemoteSyncGateway(
                 arr.put(obj)
             }
             val body = JSONObject().put("mutations", arr).toString()
-            val reqBuilder = Request.Builder()
-                .url("$baseUrl/api/v1/couple/sync")
+            val reqBuilder = baseRequestBuilder("$baseUrl/api/v1/couple/sync")
                 .post(body.toRequestBody(JSON_MEDIA))
                 .header("Authorization", "Bearer $idToken")
-            appCheckTokenProvider()?.let { reqBuilder.header("X-Firebase-AppCheck", it) }
+            appCheckTokenProvider()?.takeIf { it.isNotBlank() }?.let {
+                reqBuilder.header("X-Firebase-AppCheck", it)
+            }
 
             runCatching {
                 httpClient.newCall(reqBuilder.build()).execute().use { resp ->
@@ -116,13 +145,22 @@ class VercelRemoteSyncGateway(
             .put("adFormat", adFormat)
             .put("event", event)
             .toString()
-        val reqBuilder = Request.Builder()
-            .url("$baseUrl/api/v1/telemetry/ad-event")
+        val reqBuilder = baseRequestBuilder("$baseUrl/api/v1/telemetry/ad-event")
             .post(body.toRequestBody(JSON_MEDIA))
         attachAuthHeaders(reqBuilder)
         runCatching {
             httpClient.newCall(reqBuilder.build()).execute().use { it.isSuccessful }
         }.getOrDefault(false)
+    }
+
+    private fun baseRequestBuilder(url: String): Request.Builder {
+        val builder = Request.Builder()
+            .url(url)
+            .header(HEADER_APP_ID, APP_ID_INLOVE)
+        deviceHashProvider()?.trim()?.takeIf { it.length in 8..128 }?.let {
+            builder.header(HEADER_DEVICE_HASH, it)
+        }
+        return builder
     }
 
     private suspend fun attachAuthHeaders(builder: Request.Builder) {
@@ -134,16 +172,26 @@ class VercelRemoteSyncGateway(
         }
     }
 
-    private fun validatedBaseUrl(): String? {
-        val raw = baseUrlProvider().trim().trimEnd('/')
-        if (raw.isBlank()) return null
-        val uri = runCatching { URI(raw) }.getOrNull() ?: return null
-        if (!uri.scheme.equals("https", ignoreCase = true) || uri.host.isNullOrBlank()) return null
-        return raw
-    }
+    internal fun validatedBaseUrl(): String? = validateBackendBaseUrl(baseUrlProvider(), allowDebugHttp)
 
     companion object {
+        const val APP_ID_INLOVE = "inlove"
+        const val HEADER_APP_ID = "x-app-id"
+        const val HEADER_DEVICE_HASH = "x-device-hash"
         private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
+        private val LOCAL_DEBUG_HOSTS = setOf("10.0.2.2", "localhost", "127.0.0.1")
+
+        fun validateBackendBaseUrl(rawUrl: String, allowDebugHttp: Boolean): String? {
+            val raw = rawUrl.trim().trimEnd('/')
+            if (raw.isBlank()) return null
+            val uri = runCatching { URI(raw) }.getOrNull() ?: return null
+            val host = uri.host?.lowercase() ?: return null
+            if (uri.scheme.equals("https", ignoreCase = true)) return raw
+            if (allowDebugHttp && uri.scheme.equals("http", ignoreCase = true) && host in LOCAL_DEBUG_HOSTS) {
+                return raw
+            }
+            return null
+        }
 
         fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
             .connectTimeout(12, TimeUnit.SECONDS)

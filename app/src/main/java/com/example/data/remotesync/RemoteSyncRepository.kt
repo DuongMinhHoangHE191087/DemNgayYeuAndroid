@@ -9,6 +9,7 @@ import com.example.shared.sync.DeviceRegistrationPayload
 import com.example.shared.sync.LocalRemoteSyncCache
 import com.example.shared.sync.PendingServerMutation
 import com.example.shared.sync.RemoteBootstrapResult
+import com.example.shared.sync.RemoteGiftAiCapability
 import com.example.shared.sync.RemoteHolidayItem
 import com.example.shared.sync.RemoteSyncGateway
 import com.example.shared.sync.RemoteSyncStore
@@ -23,10 +24,12 @@ import org.json.JSONObject
 data class RemoteSyncUiState(
     val isOnline: Boolean = false,
     val isSyncing: Boolean = false,
+    val isBackendConfigured: Boolean = false,
     val lastSyncedAtMs: Long = 0L,
     val pendingMutationCount: Int = 0,
     val holidays: List<RemoteHolidayItem> = emptyList(),
     val adPolicy: RemoteAdPolicyConfig = RemoteAdPolicyConfig(),
+    val giftAiCapability: RemoteGiftAiCapability = RemoteGiftAiCapability(),
 )
 
 /**
@@ -106,6 +109,7 @@ class RemoteSyncRepository(
                 }
             }
             latestDevicePayload?.let { gateway.registerDevice(it) }
+            val fetchedAiStatus = runCatching { gateway.fetchGiftAiStatus() }.getOrNull()
 
             when (val res = gateway.fetchBootstrap(countryCode, locale, current.etag)) {
                 is RemoteBootstrapResult.Success -> {
@@ -117,22 +121,29 @@ class RemoteSyncRepository(
                         templates = res.payload.notificationTemplates,
                         serverEntitlement = res.payload.entitlement ?: current.serverEntitlement,
                         entitlementJwt = res.payload.entitlement?.entitlementJwt ?: current.entitlementJwt,
+                        giftAiCapability = fetchedAiStatus ?: res.payload.giftAi ?: current.giftAiCapability,
                         lastSyncedAtMs = clock(),
                     )
                     store.save(merged)
                     persistGiftCatalogIfPresent(res.rawJson, res.etag)
-                    applyCache(merged, true)
+                    applyCache(merged, true, backendConfigured = true)
                     true
                 }
                 RemoteBootstrapResult.NotModified -> {
-                    val refreshed = current.copy(lastSyncedAtMs = clock())
+                    val refreshed = current.copy(
+                        giftAiCapability = fetchedAiStatus ?: current.giftAiCapability,
+                        lastSyncedAtMs = clock(),
+                    )
                     store.save(refreshed)
-                    applyCache(refreshed, true)
+                    applyCache(refreshed, true, backendConfigured = true)
                     true
                 }
-                RemoteBootstrapResult.Unconfigured,
+                RemoteBootstrapResult.Unconfigured -> {
+                    applyCache(current, isOnlineFlow.value, backendConfigured = false)
+                    false
+                }
                 is RemoteBootstrapResult.Failure -> {
-                    applyCache(current, isOnlineFlow.value)
+                    applyCache(current, isOnlineFlow.value, backendConfigured = true)
                     false
                 }
             }
@@ -160,7 +171,11 @@ class RemoteSyncRepository(
         }
     }
 
-    private fun applyCache(cache: LocalRemoteSyncCache, online: Boolean) {
+    private fun applyCache(
+        cache: LocalRemoteSyncCache,
+        online: Boolean,
+        backendConfigured: Boolean = _uiState.value.isBackendConfigured,
+    ) {
         val clampedPolicy = cache.adPolicy.clamped()
         adPolicyGate.updateRemoteAdPolicy(clampedPolicy)
         cache.serverEntitlement?.let { ent ->
@@ -173,10 +188,12 @@ class RemoteSyncRepository(
         }
         _uiState.value = _uiState.value.copy(
             isOnline = online,
+            isBackendConfigured = backendConfigured,
             lastSyncedAtMs = cache.lastSyncedAtMs,
             pendingMutationCount = cache.pendingMutations.size,
             holidays = cache.holidays,
             adPolicy = clampedPolicy,
+            giftAiCapability = cache.giftAiCapability,
         )
     }
 }

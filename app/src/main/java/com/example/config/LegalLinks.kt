@@ -12,5 +12,5 @@ object LegalLinks {
   val privacyPolicy: String get() = "$base/privacy"
   val termsOfService: String get() = "$base/terms"
   val accountDeletion: String get() = "$base/delete-account"
-  const val MANAGE_SUBSCRIPTIONS = "https://play.google.com/store/account/subscriptions?package=com.aistudio.inlove.kmrv"
+  const val MANAGE_SUBSCRIPTIONS = "https://play.google.com/store/account/subscriptions?package=com.inlove.lovedays.couple"
 }

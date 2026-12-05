@@ -81,6 +81,14 @@ import com.example.ui.util.withCardFallback
 import com.example.ui.viewmodel.InLoveViewModel
 
 class MainActivity : FragmentActivity() {
+  internal val widgetIntentEpoch = androidx.compose.runtime.mutableIntStateOf(0)
+
+  override fun onNewIntent(intent: android.content.Intent) {
+    super.onNewIntent(intent)
+    setIntent(intent)
+    widgetIntentEpoch.intValue += 1
+  }
+
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     // Giao diện v1 chỉ có chế độ sáng: ép thanh hệ thống kiểu sáng để icon không bị trắng-trên-trắng khi máy ở dark mode.
@@ -243,18 +251,11 @@ fun InLoveApp(viewModel: InLoveViewModel = viewModel()) {
       }
     }
 
-    // Handle deep navigation when opened from an anniversary or reminder notification
     val activity = rawContext as? androidx.activity.ComponentActivity
     var showBoard by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(activity?.intent) {
-      val targetTab = activity?.intent?.getStringExtra("target_tab")
-      if (targetTab == "calendar") {
-        viewModel.setTab(2)
-      } else if (targetTab == "home") {
-        viewModel.setTab(0)
-      } else if (targetTab == "board") {
-        showBoard = true
-      }
+    val widgetEpoch = (activity as? MainActivity)?.widgetIntentEpoch?.intValue ?: 0
+    LaunchedEffect(activity?.intent, widgetEpoch) {
+      com.example.ui.util.WidgetActionRouter.handleIntent(activity?.intent, viewModel) { showBoard = true }
     }
     val boardRelId = viewModel.activeRelationship.collectAsState().value?.relationshipId
     LaunchedEffect(boardRelId) {
@@ -632,6 +633,10 @@ fun InLoveApp(viewModel: InLoveViewModel = viewModel()) {
     }
 
     if (showBoard) CoupleBoardHost(viewModel, onDismiss = { showBoard = false })
+    val showWidgetStudio by viewModel.showWidgetStudio.collectAsState()
+    if (showWidgetStudio) {
+      com.example.ui.screens.widget.WidgetStudioSheet(loveDays, boyName, girlName, anniversaryDate, viewModel.nextOccasionSummary(), appLanguage == AppLanguage.EN, viewModel::showToast, viewModel::closeWidgetStudio)
+    }
 
     if (showVipDialog) {
       com.example.ui.components.AppDialog(

@@ -63,20 +63,26 @@ fun AiGiftConciergeSection(
   remainingAllowance: Int,
   softPaywallPrompt: SoftPaywallPrompt?,
   isEnglish: Boolean,
+  serverAiAvailable: Boolean = false,
+  hasByokKey: Boolean = false,
+  errorMessage: String? = null,
   onSelectTone: (RelationshipTone) -> Unit,
   onGenerateAdvice: () -> Unit,
+  onOpenAssistant: (() -> Unit)? = null,
   onOpenPaywall: () -> Unit,
   onCopyLoveNote: (String) -> Unit,
   onShareText: (String) -> Unit,
   onSaveGiftReminder: (RichGiftRecommendation) -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val isByok = adviceBundle?.source == com.example.shared.ai.AdviceSource.BYOK_DIRECT_GEMINI
+  val isByok = adviceBundle?.source == AdviceSource.BYOK_DIRECT_GEMINI
   val quotaBadge = when {
-    isByok -> if (isEnglish) "Personal Gemini (Unlimited)" else "Gemini cá nhân (Không giới hạn)"
+    isByok -> if (isEnglish) "Personal Gemini" else "Gemini cá nhân"
+    serverAiAvailable -> if (isEnglish) "Server AI Ready" else "AI máy chủ sẵn sàng"
+    hasByokKey -> if (isEnglish) "BYOK Ready" else "BYOK sẵn sàng"
     isVip -> "Pro · $remainingAllowance/${ProTierCatalog.VIP_AI_GENERATIONS_PER_MONTH}"
-    remainingAllowance > 0 -> if (isEnglish) "$remainingAllowance free left" else "Còn $remainingAllowance lượt miễn phí"
-    else -> if (isEnglish) "Free quota used" else "Đã dùng hết lượt miễn phí"
+    remainingAllowance > 0 -> if (isEnglish) "$remainingAllowance free left" else "Còn $remainingAllowance lượt"
+    else -> if (isEnglish) "Offline Smart Mode" else "Gợi ý thông minh"
   }
 
   InLoveTintedCard(
@@ -125,6 +131,30 @@ fun AiGiftConciergeSection(
         .heightIn(min = MinTouchBox),
       testTag = "btn_generate_ai_advice"
     )
+
+    if (onOpenAssistant != null) {
+      SecondaryButton(
+        text = if (serverAiAvailable || hasByokKey) {
+          if (isEnglish) "Ask Gift & Love-Note AI" else "Hỏi Đáp AI Quà Tặng Trực Tiếp"
+        } else {
+          if (isEnglish) "AI Q&A (Set API key in Settings)" else "Hỏi AI Quà Tặng (Cần khóa API khi ngoại tuyến)"
+        },
+        onClick = onOpenAssistant,
+        modifier = Modifier
+          .fillMaxWidth()
+          .heightIn(min = MinTouchBox),
+        testTag = "btn_open_gift_ai_chat"
+      )
+    }
+
+    errorMessage?.let { err ->
+      Text(
+        text = err,
+        fontSize = 12.sp,
+        color = InLoveColors.DangerText,
+        modifier = Modifier.fillMaxWidth(),
+      )
+    }
 
     if (isLoading) {
       Row(

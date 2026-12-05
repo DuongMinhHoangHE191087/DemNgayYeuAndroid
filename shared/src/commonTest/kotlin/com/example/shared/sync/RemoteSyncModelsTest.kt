@@ -56,6 +56,20 @@ class RemoteSyncModelsTest {
                 "adsOverride": "force_hide",
                 "entitlementSource": "test_account"
               },
+              "giftAi": {
+                "serverEnabled": true,
+                "hasServerKey": true,
+                "allowByokFallback": true,
+                "model": "gemini-2.5-flash",
+                "freeDailyLimit": 3,
+                "vipDailyLimit": 30
+              },
+              "coupleSnapshot": {
+                "id": "rel-123",
+                "status": "ACTIVE",
+                "start_date": "2025-02-14",
+                "sync_version": 5
+              },
               "extraFutureField": "ignored"
             }
         """.trimIndent()
@@ -66,5 +80,8 @@ class RemoteSyncModelsTest {
         assertEquals(true, parsed.entitlement?.isTestUser)
         assertEquals("force_hide", parsed.entitlement?.adsOverride)
         assertEquals("test_account", parsed.entitlement?.entitlementSource)
+        assertEquals(true, parsed.giftAi?.isServerReady)
+        assertEquals("gemini-2.5-flash", parsed.giftAi?.model)
+        assertEquals("2025-02-14", parsed.coupleSnapshot?.start_date)
     }
 }

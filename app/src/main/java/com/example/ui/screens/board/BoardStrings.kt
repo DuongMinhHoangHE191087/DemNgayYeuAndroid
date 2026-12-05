@@ -23,6 +23,10 @@ internal class BoardStrings(private val en: Boolean) {
   val proOnly get() = t("Dành cho Pro", "Pro only")
   val empty get() = t("Bảng đang trống. Viết điều gì đó cho người ấy nhé!", "The board is empty. Leave your partner a note!")
   val expiryNote get() = t("Nội dung tự biến mất sau 24 giờ", "Notes fade after 24 hours")
+  val widgetSyncHint get() = t(
+    "Hiện trực tiếp trên Widget màn hình chính của người ấy",
+    "Updates live on your partner's home screen widget",
+  )
   val notPaired get() = t("Ghép đôi online để dùng Bảng Đen", "Pair online to use the board")
   val openBoard get() = t("Mở bảng đen", "Open board")
   val close get() = t("Đóng", "Close")

@@ -73,6 +73,7 @@ fun GeminiAssistantSheet(
     loveDays: Int = 0,
     occasionTitle: String = "",
     isEnglish: Boolean = false,
+    serverAiAvailable: Boolean = controller.isServerAiModeActive,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -81,6 +82,8 @@ fun GeminiAssistantSheet(
     val isAsking by controller.isAsking.collectAsState()
     val errorMessage by controller.errorMessage.collectAsState()
     val savedIds by controller.savedSuggestionIds.collectAsState()
+    val hasByokKey by controller.hasApiKey.collectAsState()
+    val quotaRemaining by controller.lastQuotaRemaining.collectAsState()
 
     var inputPrompt by remember { mutableStateOf("") }
 
@@ -102,9 +105,20 @@ fun GeminiAssistantSheet(
         }
     }
 
+    val modeSubtitle = when {
+        serverAiAvailable -> {
+            val quotaNote = quotaRemaining?.let {
+                if (isEnglish) " • $it left today" else " • Còn $it lượt hôm nay"
+            }.orEmpty()
+            (if (isEnglish) "Protected Server Gift AI · No API key needed" else "AI quà tặng máy chủ · Không cần API key") + quotaNote
+        }
+        hasByokKey -> if (isEnglish) "Personal Gemini Key (Offline/BYOK fallback)" else "Dùng Gemini API key cá nhân (BYOK)"
+        else -> if (isEnglish) "Server AI paused · Add personal key in Settings" else "AI máy chủ đang tắt · Dùng API key cá nhân"
+    }
+
     InLoveSheetModal(
-        title = if (isEnglish) "Gemini Romance Assistant" else "Trợ lý lãng mạn Gemini",
-        subtitle = if (isEnglish) "Direct AI advice & tailored ideas" else "Hỏi đáp & gợi ý lãng mạn trực tiếp từ AI",
+        title = if (isEnglish) "Gift & Romance AI" else "Trợ lý Quà Tặng AI",
+        subtitle = modeSubtitle,
         icon = Icons.Filled.AutoAwesome,
         onDismiss = onDismiss,
         closeContentDescription = if (isEnglish) "Close Assistant" else "Đóng trợ lý",

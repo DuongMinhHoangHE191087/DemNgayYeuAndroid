@@ -3,8 +3,12 @@ package com.example.di
 import android.content.Context
 import com.example.BuildConfig
 import com.example.billing.EntitlementRepository
+import com.example.data.auth.BackendAuthClient
+import com.example.data.auth.BackendAuthOutcome
+import com.example.data.auth.BackendSessionStore
 import com.example.data.catalog.LoveCatalogRepository
 import com.example.data.catalog.LoveCatalogStoreHolder
+import com.example.data.remotesync.DeviceLocaleTimezoneCollector
 import com.example.data.remotesync.LocalJsonRemoteSyncStore
 import com.example.data.remotesync.RemoteSyncRepository
 import com.example.data.remotesync.VercelRemoteSyncGateway
@@ -29,16 +33,29 @@ internal object RemoteSyncServiceLocator {
         catalogRepository: LoveCatalogRepository,
         networkMonitor: NetworkMonitor,
         entitlementRepository: EntitlementRepository? = null,
+        backendSessionStore: BackendSessionStore? = null,
+        backendAuthClient: BackendAuthClient? = null,
     ): RemoteSyncRepository {
         val store = LocalJsonRemoteSyncStore(appContext)
         val gateway = VercelRemoteSyncGateway(
             baseUrlProvider = { BuildConfig.INLOVE_API_BASE_URL },
             idTokenProvider = {
-                runCatching {
-                    if (FirebaseApp.getApps(appContext).isNotEmpty()) {
-                        FirebaseAuth.getInstance().currentUser?.getIdToken(false)?.await()?.token
-                    } else null
-                }.getOrNull()
+                val ssoToken = backendSessionStore?.getValidAccessToken { refreshToken ->
+                    val client = backendAuthClient ?: return@getValidAccessToken null
+                    when (val refreshed = client.refresh(refreshToken)) {
+                        is BackendAuthOutcome.Success -> refreshed.value
+                        else -> null
+                    }
+                }
+                if (!ssoToken.isNullOrBlank()) {
+                    ssoToken
+                } else {
+                    runCatching {
+                        if (FirebaseApp.getApps(appContext).isNotEmpty()) {
+                            FirebaseAuth.getInstance().currentUser?.getIdToken(false)?.await()?.token
+                        } else null
+                    }.getOrNull()
+                }
             },
             appCheckTokenProvider = {
                 runCatching {
@@ -47,6 +64,10 @@ internal object RemoteSyncServiceLocator {
                     } else null
                 }.getOrNull()
             },
+            deviceHashProvider = {
+                DeviceLocaleTimezoneCollector.collect(appContext, "vi").deviceHash
+            },
+            allowDebugHttp = BuildConfig.DEBUG,
         )
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         return RemoteSyncRepository(

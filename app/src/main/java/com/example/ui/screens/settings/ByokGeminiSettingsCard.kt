@@ -81,6 +81,8 @@ fun ByokGeminiSettingsCard(
     loveDays: Int = 0,
     occasionTitle: String = "",
     isEnglish: Boolean = false,
+    serverAiAvailable: Boolean = controller.isServerAiModeActive,
+    allowByokFallback: Boolean = true,
     onOpenAssistant: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
@@ -120,10 +122,17 @@ fun ByokGeminiSettingsCard(
         Spacer(modifier = Modifier.height(6.dp))
 
         Text(
-            text = if (isEnglish) {
-                "Use your own Google AI key for unlimited, high-speed romantic advice & custom ideas."
-            } else {
-                "Sử dụng API key Google AI riêng để nhận gợi ý quà tặng, hẹn hò không giới hạn tốc độ cao."
+            text = when {
+                serverAiAvailable -> if (isEnglish) {
+                    "InLove Server Gift AI is active — get tailored gift suggestions right away without an API key. Adding a personal key acts as your offline/unlimited fallback."
+                } else {
+                    "AI Quà Tặng máy chủ đang bật — dùng ngay không cần API key. Nhập khóa riêng bên dưới nếu muốn dùng dự phòng khi ngoại tuyến hoặc không giới hạn."
+                }
+                else -> if (isEnglish) {
+                    "Server AI is currently paused. Enter your personal Google Gemini API key for direct offline/BYOK romantic & gift suggestions."
+                } else {
+                    "AI máy chủ đang tạm tắt. Nhập API key Google Gemini riêng để tiếp tục hỏi đáp và gợi ý quà tặng trực tiếp."
+                }
             },
             style = InLoveTypography.CardSubtitle,
         )
@@ -335,11 +344,11 @@ fun ByokGeminiSettingsCard(
             }
         }
 
-        if (hasKey) {
+        if (serverAiAvailable || (hasKey && allowByokFallback)) {
             Spacer(modifier = Modifier.height(10.dp))
 
             PrimaryGradientButton(
-                text = if (isEnglish) "Ask Gemini & Explore Ideas" else "Hỏi Gemini & gợi ý thêm dữ liệu",
+                text = if (isEnglish) "Ask Gift AI & Explore Ideas" else "Hỏi Trợ Lý Quà Tặng AI",
                 icon = Icons.Filled.AutoAwesome,
                 onClick = { onOpenAssistant?.invoke() ?: run { showAssistantSheet = true } },
                 modifier = Modifier
@@ -403,6 +412,7 @@ fun ByokGeminiSettingsCard(
             loveDays = loveDays,
             occasionTitle = occasionTitle,
             isEnglish = isEnglish,
+            serverAiAvailable = serverAiAvailable,
             onDismiss = { showAssistantSheet = false },
         )
     }

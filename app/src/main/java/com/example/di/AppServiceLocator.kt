@@ -58,7 +58,26 @@ object AppServiceLocator {
     @Volatile private var _loveCatalogRepository: com.example.data.catalog.LoveCatalogRepository? = null
     @Volatile private var _localGeminiApiKeyStore: com.example.data.ai.LocalGeminiApiKeyStore? = null
     @Volatile private var _directGeminiApiClient: com.example.data.ai.DirectGeminiApiClient? = null
+    @Volatile private var _backendServices: BackendServices? = null
     @Volatile private var _remoteSyncRepository: com.example.data.remotesync.RemoteSyncRepository? = null
+
+    val backendSessionStore: com.example.data.auth.BackendSessionStore
+        get() = _backendServices?.sessionStore ?: error("AppServiceLocator chưa được initialize. Gọi initialize(context) trong onCreate().")
+
+    val backendAuthClient: com.example.data.auth.BackendAuthClient
+        get() = _backendServices?.authClient ?: error("AppServiceLocator chưa được initialize. Gọi initialize(context) trong onCreate().")
+
+    val googleAuthGateway: com.example.data.auth.GoogleAuthGateway
+        get() = _backendServices?.googleGateway ?: error("AppServiceLocator chưa được initialize. Gọi initialize(context) trong onCreate().")
+
+    val backendAuthCoordinatorOrNull: com.example.data.auth.BackendAuthCoordinator?
+        get() = _backendServices?.coordinator
+
+    val backendAiGiftClientOrNull: com.example.data.ai.BackendAiGiftClient?
+        get() = _backendServices?.aiGiftClient
+
+    val remoteSyncRepositoryOrNull: com.example.data.remotesync.RemoteSyncRepository?
+        get() = _remoteSyncRepository
 
     val remoteSyncRepository: com.example.data.remotesync.RemoteSyncRepository
         get() = _remoteSyncRepository ?: error("AppServiceLocator chưa được initialize. Gọi initialize(context) trong onCreate().")
@@ -201,6 +220,8 @@ object AppServiceLocator {
                     _loveCatalogRepository = null
                     _localGeminiApiKeyStore = null
                     _directGeminiApiClient = null
+                    _backendServices = null
+                    _remoteSyncRepository = null
                     _syncCoordinator = null
                     _profileSync = null
                     _initializedContextId = appContextId
@@ -306,6 +327,14 @@ object AppServiceLocator {
             }
         }
 
+        if (_backendServices == null) {
+            synchronized(this) {
+                if (_backendServices == null) {
+                    _backendServices = BackendServiceLocator.create(appContext) { _remoteSyncRepository }
+                }
+            }
+        }
+
         if (_aiGiftAdvisorRepository == null) {
             synchronized(this) {
                 if (_aiGiftAdvisorRepository == null) {
@@ -313,17 +342,25 @@ object AppServiceLocator {
                         cloudFunctions = com.example.data.cloud.AndroidCloudFunctionsClient(),
                         prefs = appContext.getSharedPreferences("inlove_ai_advisor", Context.MODE_PRIVATE),
                         currentUidProvider = {
-                            runCatching {
-                                if (com.google.firebase.FirebaseApp.getApps(appContext).isNotEmpty()) {
-                                    com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
-                                } else null
-                            }.getOrNull()
+                            _backendServices?.sessionStore?.currentSession()?.uid
+                                ?: runCatching {
+                                    if (com.google.firebase.FirebaseApp.getApps(appContext).isNotEmpty()) {
+                                        com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
+                                    } else null
+                                }.getOrNull()
                         },
                         isOnlineProvider = { _networkMonitor?.isOnline?.value ?: true },
                         isVipProvider = { _entitlementRepository?.isVipUser?.value ?: false },
                         byokKeyProvider = { _localGeminiApiKeyStore?.getApiKey() },
                         byokModelProvider = { _localGeminiApiKeyStore?.getSelectedModel() ?: com.example.shared.ai.GeminiModelCatalog.DEFAULT_MODEL_ID },
-                        directGeminiGateway = _directGeminiApiClient
+                        directGeminiGateway = _directGeminiApiClient,
+                        backendAiGiftClient = _backendServices?.aiGiftClient,
+                        serverAiAvailableProvider = {
+                            _remoteSyncRepository?.uiState?.value?.giftAiCapability?.isServerReady == true
+                        },
+                        allowByokFallbackProvider = {
+                            _remoteSyncRepository?.uiState?.value?.giftAiCapability?.allowByokFallback ?: true
+                        },
                     )
                 }
             }
@@ -377,6 +414,8 @@ object AppServiceLocator {
                         catalogRepository = _loveCatalogRepository!!,
                         networkMonitor = _networkMonitor!!,
                         entitlementRepository = _entitlementRepository,
+                        backendSessionStore = _backendServices?.sessionStore,
+                        backendAuthClient = _backendServices?.authClient,
                     )
                 }
             }

@@ -130,6 +130,7 @@ fun AuthScreen(
   val scope = rememberCoroutineScope()
   val focusManager = LocalFocusManager.current
   val authContext = androidx.compose.ui.platform.LocalContext.current
+  val pendingVerificationEmail by viewModel.pendingVerificationEmail.collectAsState()
 
   var selectedTab by remember { mutableIntStateOf(0) } // 0: Đăng nhập, 1: Đăng ký
 
@@ -549,100 +550,49 @@ fun AuthScreen(
             }
 
             Spacer(modifier = Modifier.height(12.dp))
-            val fbLoginEnabled = !isLoggingIn
-            SecondaryButton(
-              text = "Tiếp tục với Facebook",
-              onClick = {
-                if (fbLoginEnabled) {
-                  val activity = authContext.findActivity() ?: return@SecondaryButton
-                  focusManager.clearFocus()
-                  isLoggingIn = true
-                  scope.launch {
-                    val result = viewModel.authRepo.loginWithFacebook(activity, rememberMe)
-                    isLoggingIn = false
-                    viewModel.showToast(result.second)
-                    if (result.first) {
-                      viewModel.closeAuthScreen()
-                      onBackToGuest()
-                    }
-                  }
+            com.example.ui.screens.auth.AuthSocialSection(
+              isBusy = isLoggingIn,
+              pendingVerificationEmail = pendingVerificationEmail,
+              onGoogleClick = {
+                val activity = authContext.findActivity() ?: return@AuthSocialSection
+                focusManager.clearFocus()
+                isLoggingIn = true
+                scope.launch {
+                  val res = viewModel.authRepo.loginWithGoogle(activity, rememberMe)
+                  isLoggingIn = false
+                  viewModel.showToast(res.second)
+                  if (res.first) { viewModel.closeAuthScreen(); onBackToGuest() }
                 }
               },
-              modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = MinTouchBox)
-                .disabledLook(fbLoginEnabled),
-              testTag = "btn_login_facebook"
+              onFacebookClick = {
+                val activity = authContext.findActivity() ?: return@AuthSocialSection
+                focusManager.clearFocus()
+                isLoggingIn = true
+                scope.launch {
+                  val res = viewModel.authRepo.loginWithFacebook(activity, rememberMe)
+                  isLoggingIn = false
+                  viewModel.showToast(res.second)
+                  if (res.first) { viewModel.closeAuthScreen(); onBackToGuest() }
+                }
+              },
+              onResendVerification = { email ->
+                isLoggingIn = true
+                scope.launch {
+                  val res = viewModel.authRepo.resendVerificationEmail(email)
+                  isLoggingIn = false
+                  viewModel.showToast(res.second)
+                }
+              },
+              onDebugTesterClick = { isPartner ->
+                isLoggingIn = true
+                scope.launch {
+                  val res = viewModel.authRepo.loginTestUser(isPartner = isPartner)
+                  isLoggingIn = false
+                  viewModel.showToast(res.second)
+                  if (res.first) { viewModel.closeAuthScreen(); onBackToGuest() }
+                }
+              },
             )
-
-            // Fast Test Login for QA / Developers only — must never reach a release build.
-            // These buttons log in as fixed Firestore fixture accounts with NO credential
-            // check at all; shipping this to real users is a one-tap account takeover of the
-            // shared "Tester A/B" account and whatever private data it holds (this is the same
-            // class of issue as the hardcoded test-account passwords already removed from git
-            // history — a live backdoor instead of a leaked secret).
-            if (BuildConfig.DEBUG) {
-              Spacer(modifier = Modifier.height(16.dp))
-              Text(
-                text = "Tài khoản kiểm thử nhanh (Cloud Fixtures, chỉ debug):",
-                fontSize = 11.5.sp,
-                color = Color.Gray,
-                fontWeight = FontWeight.Medium
-              )
-              Spacer(modifier = Modifier.height(8.dp))
-              Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-              ) {
-                val testerAEnabled = !isLoggingIn
-                SecondaryButton(
-                  text = "Tester A 👨",
-                  onClick = {
-                    if (testerAEnabled) {
-                      isLoggingIn = true
-                      scope.launch {
-                        val res = viewModel.authRepo.loginTestUser(isPartner = false)
-                        isLoggingIn = false
-                        viewModel.showToast(res.second)
-                        if (res.first) {
-                          viewModel.closeAuthScreen()
-                          onBackToGuest()
-                        }
-                      }
-                    }
-                  },
-                  modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = MinTouchBox)
-                    .disabledLook(testerAEnabled),
-                  testTag = "btn_quick_login_tester_a"
-                )
-
-                val testerBEnabled = !isLoggingIn
-                SecondaryButton(
-                  text = "Tester B 👩",
-                  onClick = {
-                    if (testerBEnabled) {
-                      isLoggingIn = true
-                      scope.launch {
-                        val res = viewModel.authRepo.loginTestUser(isPartner = true)
-                        isLoggingIn = false
-                        viewModel.showToast(res.second)
-                        if (res.first) {
-                          viewModel.closeAuthScreen()
-                          onBackToGuest()
-                        }
-                      }
-                    }
-                  },
-                  modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = MinTouchBox)
-                    .disabledLook(testerBEnabled),
-                  testTag = "btn_quick_login_tester_b"
-                )
-              }
-            }
           } else {
             // ==================== TAB 1: ĐĂNG KÝ ====================
             Spacer(modifier = Modifier.height(10.dp))
@@ -991,6 +941,33 @@ fun AuthScreen(
                   modifier = Modifier.size(20.dp)
                 )
               }
+            }
+            if (!pendingVerificationEmail.isNullOrBlank()) {
+              Spacer(modifier = Modifier.height(12.dp))
+              com.example.ui.screens.auth.AuthSocialSection(
+                isBusy = isRegistering,
+                pendingVerificationEmail = pendingVerificationEmail,
+                onGoogleClick = {
+                  val activity = authContext.findActivity() ?: return@AuthSocialSection
+                  focusManager.clearFocus()
+                  isRegistering = true
+                  scope.launch {
+                    val res = viewModel.authRepo.loginWithGoogle(activity, true)
+                    isRegistering = false
+                    viewModel.showToast(res.second)
+                    if (res.first) { viewModel.closeAuthScreen(); onBackToGuest() }
+                  }
+                },
+                onFacebookClick = null,
+                onResendVerification = { email ->
+                  isRegistering = true
+                  scope.launch {
+                    val res = viewModel.authRepo.resendVerificationEmail(email)
+                    isRegistering = false
+                    viewModel.showToast(res.second)
+                  }
+                },
+              )
             }
           }
         }

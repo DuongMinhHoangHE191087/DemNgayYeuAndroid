@@ -58,6 +58,27 @@ data class RemoteEntitlementSummary(
 )
 
 @Serializable
+data class RemoteGiftAiCapability(
+    val serverEnabled: Boolean = false,
+    val hasServerKey: Boolean = false,
+    val allowByokFallback: Boolean = true,
+    val model: String = "gemini-2.5-flash",
+    val freeDailyLimit: Int = 3,
+    val vipDailyLimit: Int = 30,
+) {
+    val isServerReady: Boolean
+        get() = serverEnabled && hasServerKey
+}
+
+@Serializable
+data class RemoteCoupleSnapshot(
+    val id: String = "",
+    val status: String = "",
+    val start_date: String? = null,
+    val sync_version: Long = 1L,
+)
+
+@Serializable
 data class RemoteBootstrapPayload(
     val serverTimeMs: Long = 0L,
     val versions: RemoteVersions = RemoteVersions(),
@@ -65,6 +86,9 @@ data class RemoteBootstrapPayload(
     val holidays: List<RemoteHolidayItem> = emptyList(),
     val notificationTemplates: List<RemoteNotificationTemplate> = emptyList(),
     val entitlement: RemoteEntitlementSummary? = null,
+    val giftAi: RemoteGiftAiCapability? = null,
+    val coupleSnapshot: RemoteCoupleSnapshot? = null,
+    val featureFlags: Map<String, Boolean> = emptyMap(),
 )
 
 @Serializable
@@ -85,6 +109,7 @@ data class LocalRemoteSyncCache(
     val templates: List<RemoteNotificationTemplate> = emptyList(),
     val serverEntitlement: RemoteEntitlementSummary? = null,
     val entitlementJwt: String? = null,
+    val giftAiCapability: RemoteGiftAiCapability = RemoteGiftAiCapability(),
     val lastSyncedAtMs: Long = 0L,
     val pendingMutations: List<PendingServerMutation> = emptyList(),
 )
@@ -132,6 +157,8 @@ interface RemoteSyncGateway {
         adFormat: String,
         event: String,
     ): Boolean
+
+    suspend fun fetchGiftAiStatus(): RemoteGiftAiCapability? = null
 }
 
 interface RemoteSyncStore {

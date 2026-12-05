@@ -33,8 +33,23 @@ struct InLoveBoardProvider: TimelineProvider {
 struct InLoveBoardEntryView: View {
     let entry: InLoveBoardEntry
 
+    private var isVietnamese: Bool {
+        Locale.preferredLanguages.first?.hasPrefix("vi") == true
+    }
+
+    private var activeReactions: [String] {
+        guard let doc = entry.doc else { return [] }
+        let nowMs = Int64(entry.date.timeIntervalSince1970 * 1000.0)
+        let visible = BoardExpiry.visible(doc, nowMs: nowMs)
+        return visible.reactions
+            .sorted { $0.value.at > $1.value.at }
+            .map { $0.value.e }
+            .prefix(2)
+            .map { $0 }
+    }
+
     var body: some View {
-        Group {
+        ZStack(alignment: .bottomTrailing) {
             if let doc = entry.doc {
                 Canvas { context, size in
                     let side = min(size.width, size.height)
@@ -43,17 +58,29 @@ struct InLoveBoardEntryView: View {
                         BoardCGRenderer.draw(in: cg, doc: doc, now: entry.date, size: side)
                     }
                 }
+                if !activeReactions.isEmpty {
+                    HStack(spacing: 4) {
+                        ForEach(Array(activeReactions.enumerated()), id: \.offset) { _, emoji in
+                            Text(emoji).font(.system(size: 14))
+                        }
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(.ultraThinMaterial, in: Capsule())
+                    .padding(6)
+                }
             } else {
-                Text("Ghép đôi online để dùng Bảng Đen")
+                Text(isVietnamese ? "Ghép đôi online để dùng Bảng Đen" : "Pair online to use the board")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.white)
                     .multilineTextAlignment(.center)
                     .padding()
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .widgetURL(URL(string: "inlove://board"))
         .containerBackground(for: .widget) {
-            Color.black
+            Color(red: 0.106, green: 0.106, blue: 0.106)
         }
     }
 }
@@ -63,8 +90,12 @@ struct InLoveBoardWidget: Widget {
         StaticConfiguration(kind: BoardWidgetContract.kind, provider: InLoveBoardProvider()) { entry in
             InLoveBoardEntryView(entry: entry)
         }
-        .configurationDisplayName(Locale.preferredLanguages.first?.hasPrefix("vi") == true ? "Bảng Đen" : "Chalkboard")
-        .description(Locale.preferredLanguages.first?.hasPrefix("vi") == true ? "Bảng vẽ chung của hai bạn, ngay trên màn hình chính." : "Your shared drawing board, right on your home screen.")
-        .supportedFamilies([.systemSmall, .systemLarge])
+        .configurationDisplayName(Locale.preferredLanguages.first?.hasPrefix("vi") == true ? "Bảng Đen Đôi" : "Couple Board")
+        .description(
+            Locale.preferredLanguages.first?.hasPrefix("vi") == true
+                ? "Bảng vẽ chung của hai bạn hiển thị trực tiếp trên màn hình chính."
+                : "Your shared drawing board updated live on both partners' home screens."
+        )
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }

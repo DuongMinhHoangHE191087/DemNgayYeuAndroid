@@ -288,6 +288,13 @@
     <string name="widget_days_label">days together</string>
     <string name="widget_signed_out">Open InLove to begin</string>
     <string name="couple_board_widget_label">Couple Board</string>
+    <string name="action_widget">Widget</string>
+    <string name="widget_studio_title">Home Widget Studio</string>
+    <string name="widget_studio_subtitle">Customize frames, themes, custom note and app quick actions</string>
+    <string name="widget_pin_couple">Pin Love Counter</string>
+    <string name="widget_pin_board">Pin Couple Board</string>
+    <string name="auth_continue_google">Continue with Google</string>
+    <string name="auth_resend_verification">Resend verification email</string>
     <string-array name="board_emoji_packs">
         <item>Love</item>
         <item>Faces</item>

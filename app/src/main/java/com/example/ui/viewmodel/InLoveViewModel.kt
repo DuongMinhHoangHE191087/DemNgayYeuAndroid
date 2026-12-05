@@ -110,6 +110,7 @@ class InLoveViewModel @JvmOverloads constructor(
   val onlineRepo: OnlineCoupleRepository
   val authRepo: AuthRepository
   val authState: StateFlow<AuthState>
+  val pendingVerificationEmail: StateFlow<String?>
 
   private val uiState = DialogUiStateController()
   private val coupleController: CoupleProfileController
@@ -129,6 +130,9 @@ class InLoveViewModel @JvmOverloads constructor(
 
   private val _upcomingMilestones = MutableStateFlow<List<LoveMilestoneInfo>>(emptyList())
   val upcomingMilestones: StateFlow<List<LoveMilestoneInfo>> = _upcomingMilestones.asStateFlow()
+
+  private val _showWidgetStudio = MutableStateFlow(false)
+  val showWidgetStudio: StateFlow<Boolean> = _showWidgetStudio.asStateFlow()
 
   val milestones: StateFlow<List<MilestoneEntity>>
   val giftIdeas: StateFlow<List<GiftIdeaEntity>>
@@ -158,6 +162,10 @@ class InLoveViewModel @JvmOverloads constructor(
   val isVip: StateFlow<Boolean>
   val isOnline: StateFlow<Boolean>
   val onlineSyncPhase: StateFlow<OnlineSyncPhase>
+  val aiConciergeError: StateFlow<String?>
+  val remoteSyncUiState: StateFlow<com.example.data.remotesync.RemoteSyncUiState> =
+    AppServiceLocator.remoteSyncRepositoryOrNull?.uiState
+      ?: MutableStateFlow(com.example.data.remotesync.RemoteSyncUiState())
 
   val showVipDialog: StateFlow<Boolean> = uiState.showVipDialog
   val showPairingScreen: StateFlow<Boolean> = uiState.showPairingScreen
@@ -313,9 +321,11 @@ class InLoveViewModel @JvmOverloads constructor(
           reconciler.requestResyncIfCurrent(after) { scheduler.requestResync() }
         }
       ),
-      dossierFiles = AppServiceLocator.partnerDossierRepository as? com.example.data.dossier.LocalJsonPartnerDossierRepository
+      dossierFiles = AppServiceLocator.partnerDossierRepository as? com.example.data.dossier.LocalJsonPartnerDossierRepository,
+      backendAuth = AppServiceLocator.backendAuthCoordinatorOrNull,
     )
     authState = authRepo.authState
+    pendingVerificationEmail = authRepo.pendingVerificationEmail
     viewModelScope.launch { reconciler.start(AccountDataVault.epoch.get()) }
 
     currentOnlineUser = onlineRepo.currentUser
@@ -369,6 +379,7 @@ class InLoveViewModel @JvmOverloads constructor(
     aiAdviceBundle = conciergeController.adviceBundle
     aiRemainingAllowance = conciergeController.remainingAllowance
     aiSoftPaywallPrompt = conciergeController.softPaywallPrompt
+    aiConciergeError = conciergeController.errorMessage
 
     dynamicCatalogController = DynamicCatalogController(
       repository = AppServiceLocator.loveCatalogRepository,
@@ -377,6 +388,13 @@ class InLoveViewModel @JvmOverloads constructor(
       keyStore = AppServiceLocator.localGeminiApiKeyStore,
       directGateway = AppServiceLocator.directGeminiApiClient,
       onSaveIdeaToCatalog = { item -> dynamicCatalogController.saveAiSuggestedItem(item) },
+      backendAiGiftClient = AppServiceLocator.backendAiGiftClientOrNull,
+      serverAiAvailableProvider = {
+        AppServiceLocator.remoteSyncRepositoryOrNull?.uiState?.value?.giftAiCapability?.isServerReady == true
+      },
+      allowByokFallbackProvider = {
+        AppServiceLocator.remoteSyncRepositoryOrNull?.uiState?.value?.giftAiCapability?.allowByokFallback ?: true
+      },
     )
 
     userRole = combine(currentOnlineUser, authState) { user, auth ->
@@ -570,6 +588,25 @@ class InLoveViewModel @JvmOverloads constructor(
         noDateSwept = !hasDate
       }
     }
+
+    viewModelScope.launch {
+      combine(boyName, girlName, anniversaryDate, nextOccasionReadiness, _appLanguage) { b, g, start, nextOcc, lang ->
+        val eng = lang == AppLanguage.EN
+        val nextText = nextOcc?.let {
+          val label = if (eng) it.titleEn else it.titleVi
+          if (eng) "In ${it.daysRemaining}d · $label" else "Còn ${it.daysRemaining} ngày · $label"
+        }.orEmpty()
+        arrayOf(b, g, start, nextText)
+      }.collect { vals ->
+        com.example.widget.CoupleWidgetStore.updateCoupleMeta(
+          context = application,
+          boyName = vals[0],
+          girlName = vals[1],
+          startDateText = vals[2],
+          nextMilestoneText = vals[3],
+        )
+      }
+    }
   }
 
   val coupleLoaded: StateFlow<Boolean> = flow {
@@ -595,6 +632,14 @@ class InLoveViewModel @JvmOverloads constructor(
   fun selectAnniversaryFilter(filter: String) = uiState.selectAnniversaryFilter(filter)
   fun openAuthScreen() = uiState.openAuthScreen()
   fun closeAuthScreen() = uiState.closeAuthScreen()
+  fun openWidgetStudio() { _showWidgetStudio.value = true }
+  fun closeWidgetStudio() { _showWidgetStudio.value = false }
+  fun nextOccasionSummary(): String {
+    val next = nextOccasionReadiness.value ?: return ""
+    val eng = _appLanguage.value == AppLanguage.EN
+    val title = if (eng) next.titleEn else next.titleVi
+    return if (eng) "In ${next.daysRemaining}d · $title" else "Còn ${next.daysRemaining} ngày · $title"
+  }
   fun openEditCoupleDialog() = uiState.openEditCoupleDialog()
   fun closeEditCoupleDialog() = uiState.closeEditCoupleDialog()
   fun openAddReminderDialog() = uiState.openAddReminderDialog()

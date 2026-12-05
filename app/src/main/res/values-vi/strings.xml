@@ -287,6 +287,13 @@
     <string name="widget_days_label">ngày bên nhau</string>
     <string name="widget_signed_out">Mở InLove để bắt đầu</string>
     <string name="couple_board_widget_label">Bảng Đen Đôi</string>
+    <string name="action_widget">Widget</string>
+    <string name="widget_studio_title">Thiết Kế Widget Màn Hình Chính</string>
+    <string name="widget_studio_subtitle">Tùy chỉnh khung viền, chủ đề, lời nhắn và phím tắt ứng dụng</string>
+    <string name="widget_pin_couple">Ghim Đếm Ngày</string>
+    <string name="widget_pin_board">Ghim Bảng Đôi</string>
+    <string name="auth_continue_google">Tiếp tục với Google</string>
+    <string name="auth_resend_verification">Gửi lại email xác nhận</string>
     <string-array name="board_emoji_packs">
         <item>Yêu thương</item>
         <item>Biểu cảm</item>
