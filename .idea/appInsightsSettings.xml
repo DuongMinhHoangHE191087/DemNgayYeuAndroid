@@ -9,10 +9,10 @@
             <InsightsFilterSettings>
               <option name="connection">
                 <ConnectionSetting>
-                  <option name="appId" value="com.aistudio.inlove.kmrv" />
-                  <option name="mobileSdkAppId" value="1:447878876613:android:0445b69cca2684b4860fac" />
-                  <option name="projectId" value="demngayyeuandroid" />
-                  <option name="projectNumber" value="447878876613" />
+                  <option name="appId" value="test.sdk.zd" />
+                  <option name="mobileSdkAppId" value="1:922380678659:android:b10572b8864a81b89d0036" />
+                  <option name="projectId" value="test-d-56f09" />
+                  <option name="projectNumber" value="922380678659" />
                 </ConnectionSetting>
               </option>
               <option name="signal" value="SIGNAL_UNSPECIFIED" />

@@ -31,7 +31,7 @@ android {
   }
 
   defaultConfig {
-    applicationId = "com.inlove.lovedays.couple"
+    applicationId = "com.inlove.couple"
     minSdk = 24
     targetSdk = 36
     versionCode = 3

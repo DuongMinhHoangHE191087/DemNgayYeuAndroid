@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const CLI = path.join(DIR, 'check-aasa.mjs');
 const TEMPLATE = path.join(DIR, 'apple-app-site-association.template.json');
-const BUNDLE = 'com.inlove.lovedays.couple';
+const BUNDLE = 'com.inlove.couple';
 const TEAM = 'ABCDE12345';
 
 // ---- AASA component matcher ------------------------------------------------

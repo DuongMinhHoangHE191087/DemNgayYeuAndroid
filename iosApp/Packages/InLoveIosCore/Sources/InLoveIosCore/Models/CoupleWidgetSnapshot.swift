@@ -65,7 +65,7 @@ public struct CoupleWidgetSnapshot: Codable, Equatable, Sendable {
 }
 
 public enum WidgetSnapshotStorage {
-    public static let appGroupIdentifier = "group.com.inlove.lovedays.couple"
+    public static let appGroupIdentifier = "group.com.inlove.couple"
     public static let snapshotFileName = "widget_snapshot_v1.json"
 
     public static func defaultSnapshotURL(

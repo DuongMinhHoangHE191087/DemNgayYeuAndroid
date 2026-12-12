@@ -8,9 +8,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const GROUP = 'group.com.inlove.lovedays.couple';
+const GROUP = 'group.com.inlove.couple';
 const PROTECTION = 'NSFileProtectionCompleteUntilFirstUserAuthentication';
-const REFRESH_ID = 'com.inlove.lovedays.couple.refresh';
+const REFRESH_ID = 'com.inlove.couple.refresh';
 const FORBIDDEN_INFO_KEYS = [/^NSLocation/, /^NSMicrophoneUsageDescription$/, /^NSPhotoLibraryAddUsageDescription$/];
 // Danh sách mã lý do cho phép theo nhóm API (r1). Mã lạ hoặc sai nhóm là FAIL.
 const ALLOWED_REASONS = {

@@ -37,7 +37,7 @@ struct CoupleWidgetSnapshotRecord: Codable, Equatable {
     }
 
     static func loadFromAppGroup() -> CoupleWidgetSnapshotRecord {
-        let groupId = "group.com.inlove.lovedays.couple"
+        let groupId = "group.com.inlove.couple"
         guard let containerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupId) else {
             return .preview
         }

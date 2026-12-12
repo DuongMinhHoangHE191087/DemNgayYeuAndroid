@@ -1,5 +1,5 @@
 // InLove iOS shared build configuration
-PRODUCT_BUNDLE_IDENTIFIER = com.inlove.lovedays.couple
+PRODUCT_BUNDLE_IDENTIFIER = com.inlove.couple
 PRODUCT_NAME = InLove
 MARKETING_VERSION = 1.1.0
 CURRENT_PROJECT_VERSION = 3
@@ -14,7 +14,7 @@ ENABLE_USER_SCRIPT_SANDBOXING = YES
 INFOPLIST_FILE = InLoveIos/Info.plist
 CODE_SIGN_ENTITLEMENTS = InLoveIos/InLoveIos.entitlements
 LEGAL_BASE_URL = https://inloveapp.com
-APP_GROUP_IDENTIFIER = group.com.inlove.lovedays.couple
+APP_GROUP_IDENTIFIER = group.com.inlove.couple
 // Override INLOVE_API_BASE_URL & ENTITLEMENT_VERIFY_PUBLIC_KEY in gitignored Secrets.xcconfig
 INLOVE_API_BASE_URL =
 ENTITLEMENT_VERIFY_PUBLIC_KEY =

@@ -9,9 +9,9 @@ import { fileURLToPath } from 'node:url';
 import { check, parsePlist, parseStrings } from './check-platform-config.mjs';
 
 const CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), 'check-platform-config.mjs');
-const GROUP = 'group.com.inlove.lovedays.couple';
+const GROUP = 'group.com.inlove.couple';
 const PROTECTION = 'NSFileProtectionCompleteUntilFirstUserAuthentication';
-const REFRESH = 'com.inlove.lovedays.couple.refresh';
+const REFRESH = 'com.inlove.couple.refresh';
 const CAMERA_VI = 'InLove cần dùng máy ảnh để bạn chụp ảnh đại diện và ảnh kỷ niệm.';
 const FACE_VI = 'InLove dùng Face ID để mở khóa app của bạn.';
 const FACE_EN = 'InLove uses Face ID to unlock your app.';

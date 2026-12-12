@@ -30,6 +30,7 @@
             <option value="$PROJECT_DIR$/appplugin/appplugin-game" />
             <option value="$PROJECT_DIR$/appplugin/appplugin-max" />
             <option value="$PROJECT_DIR$/appplugin/appplugin-nextgen" />
+            <option value="$PROJECT_DIR$/shared" />
           </set>
         </option>
       </GradleProjectSettings>

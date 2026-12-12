@@ -15,7 +15,7 @@ set "PATH=%JAVA_HOME%\bin;%ANDROID_SDK%\platform-tools;%PATH%"
 
 set "AVD_NAME=medium_phone"
 set "APK_PATH=%~dp0app\build\outputs\apk\debug\app-debug.apk"
-set "PACKAGE_NAME=com.inlove.lovedays.couple"
+set "PACKAGE_NAME=com.inlove.couple"
 set "ACTIVITY_NAME=com.example.MainActivity"
 
 :: ================================================================

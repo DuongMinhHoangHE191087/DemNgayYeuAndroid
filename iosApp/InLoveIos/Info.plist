@@ -29,7 +29,7 @@
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>CFBundleURLName</key>
-			<string>com.inlove.lovedays.couple</string>
+			<string>com.inlove.couple</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>inlove</string>
@@ -50,7 +50,7 @@
 	<string>InLove uses Face ID to unlock your app.</string>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
-		<string>com.inlove.lovedays.couple.refresh</string>
+		<string>com.inlove.couple.refresh</string>
 	</array>
 	<key>UIBackgroundModes</key>
 	<array>

@@ -1,21 +1,21 @@
 {
   "project_info": {
-    "project_number": "447878876613",
-    "project_id": "demngayyeuandroid",
-    "storage_bucket": "demngayyeuandroid.firebasestorage.app"
+    "project_number": "65286529355",
+    "project_id": "cominlovecouple",
+    "storage_bucket": "cominlovecouple.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:447878876613:android:0445b69cca2684b4860fac",
+        "mobilesdk_app_id": "1:65286529355:android:dbf39496976b2d8c5488ce",
         "android_client_info": {
-          "package_name": "com.inlove.lovedays.couple"
+          "package_name": "com.inlove.couple"
         }
       },
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyDlbXzWv1eZdoYpYe0QwRKL9Ou2bB56b9s"
+          "current_key": "AIzaSyAJJptIMlZkMXBXI_Wn54OYOsNkEH9eBGU"
         }
       ],
       "services": {
