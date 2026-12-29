@@ -2,14 +2,15 @@
 
 package com.example.ui.screens.board
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -32,6 +33,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -50,13 +52,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -72,14 +77,25 @@ import com.example.shared.board.BoardPolicy
 import com.example.shared.board.QPoint
 import com.example.shared.board.StrokeCodec
 import com.example.ui.components.AppAlertDialog
+import com.example.ui.components.SecondaryButton
+import com.example.ui.components.pressClickable
+import com.example.ui.designsystem.InLoveBorders
 import com.example.ui.designsystem.InLoveColors
+import com.example.ui.designsystem.InLoveRadii
 import com.example.ui.designsystem.InLoveSpacing
+import com.example.ui.designsystem.InLoveStatusPill
 import com.example.ui.designsystem.InLoveTextField
+import com.example.ui.theme.MinTouchBox
 import com.example.ui.theme.TextDarkPlum
 import com.example.ui.theme.TextSubtlePlum
+import com.example.ui.viewmodel.BoardAttribution
 import com.example.ui.viewmodel.BoardTool
 import com.example.ui.viewmodel.CoupleBoardViewModel
 import com.example.widget.BoardBitmapRenderer
+import com.example.widget.CoupleBoardWidgetProvider
+import com.example.widget.PinWidgetResult
+import com.example.widget.WidgetPinHelper
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /** The couple-board editor. Pro-only choices by a free user call [onProLocked] (the VM's own paywall event does too). */
@@ -92,6 +108,8 @@ internal fun CoupleBoardScreen(
   onProLocked: () -> Unit,
 ) {
   val s = remember(en) { BoardStrings(en) }
+  val ctx = LocalContext.current
+  val scope = androidx.compose.runtime.rememberCoroutineScope()
   val state by vm.state.collectAsState()
   val renderNow by vm.renderNowMs.collectAsState()
   val snackbar = remember { SnackbarHostState() }
@@ -99,6 +117,8 @@ internal fun CoupleBoardScreen(
   var moreReactions by remember { mutableStateOf(false) }
   var textAt by remember { mutableStateOf<QPoint?>(null) }
   val onProLockedNow by rememberUpdatedState(onProLocked)
+  val attribution = remember(state.draft, renderNow) { vm.attributionFor(state.draft, renderNow) }
+  val remainingMs = remember(state.draft, renderNow) { BoardExpiry.remainingUntilEmptyMs(state.draft, renderNow) }
 
   LaunchedEffect(vm) { vm.events.collect { onProLockedNow() } }
   LaunchedEffect(state.message) {
@@ -128,6 +148,31 @@ internal fun CoupleBoardScreen(
         }
       }
 
+      if (attribution != BoardAttribution.NONE || remainingMs != null) {
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = InLoveSpacing.Xxs),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          if (attribution != BoardAttribution.NONE) {
+            InLoveStatusPill(
+              text = s.attribution(attribution),
+              containerColor = InLoveColors.RoseTint,
+              contentColor = InLoveColors.RoseHighlight,
+            )
+          }
+          remainingMs?.let { rem ->
+            InLoveStatusPill(
+              text = s.countdown(rem),
+              containerColor = InLoveColors.WarmPearl,
+              contentColor = TextDarkPlum,
+            )
+          }
+        }
+      }
+
       BoardCanvas(vm, state, renderNow, emoji, s) { textAt = it }
 
       Column(
@@ -147,22 +192,92 @@ internal fun CoupleBoardScreen(
           ReactionButton("…", selected = false, description = s.icon) { moreReactions = true }
         }
         Text(s.expiryNote, fontSize = 12.sp, color = TextSubtlePlum)
-        BoardToolbar(
-          vm = vm,
-          state = state,
-          isPro = isPro,
-          s = s,
-          pickedEmoji = emoji,
-          onEmojiPicked = { emoji = it },
-          onProLocked = onProLocked,
-        )
+        Surface(
+          shape = RoundedCornerShape(InLoveRadii.Card),
+          color = InLoveColors.WarmPearl.copy(alpha = 0.93f),
+          border = BorderStroke(InLoveBorders.Hairline, InLoveColors.BorderRose),
+          shadowElevation = 3.dp,
+          modifier = Modifier.fillMaxWidth(),
+        ) {
+          BoardToolbar(
+            vm = vm,
+            state = state,
+            isPro = isPro,
+            s = s,
+            pickedEmoji = emoji,
+            onEmojiPicked = { emoji = it },
+            onProLocked = onProLocked,
+            modifier = Modifier.padding(InLoveSpacing.Sm),
+          )
+        }
       }
 
-      Button(
-        onClick = vm::send,
-        enabled = state.hasUnsent && !state.sending,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = InLoveSpacing.Xxs),
-      ) { Text(if (state.sending) s.sending else s.send) }
+      val fontScale = LocalConfiguration.current.fontScale
+      Surface(
+        shape = RoundedCornerShape(InLoveRadii.Card),
+        color = InLoveColors.WarmPearl.copy(alpha = 0.95f),
+        border = BorderStroke(InLoveBorders.Hairline, InLoveColors.BorderRose),
+        shadowElevation = 4.dp,
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(vertical = InLoveSpacing.Xxs),
+      ) {
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth().padding(8.dp)) {
+          val compactFooter = maxWidth < 380.dp || fontScale >= 1.35f
+          val onPinWidget = {
+            if (state.hasUnsent && !state.sending) vm.send()
+            CoupleBoardWidgetProvider.refresh(ctx)
+            val res = WidgetPinHelper.requestPinBoardWidget(ctx)
+            scope.launch {
+              snackbar.showSnackbar(
+                when (res) {
+                  PinWidgetResult.REQUESTED ->
+                    if (en) "Board synced — confirm adding the 24h widget!" else "Đã đồng bộ bảng — xác nhận ghim Widget 24h nhé!"
+                  PinWidgetResult.UNSUPPORTED_LAUNCHER ->
+                    if (en) "Board synced! Long-press home screen > Widgets > InLove." else "Đã đồng bộ! Nhấn giữ màn hình chính > Tiện ích > InLove."
+                },
+              )
+            }
+            Unit
+          }
+          if (compactFooter) {
+            Column(
+              modifier = Modifier.fillMaxWidth(),
+              verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+              Button(
+                onClick = vm::send,
+                enabled = state.hasUnsent && !state.sending,
+                modifier = Modifier.fillMaxWidth().heightIn(min = MinTouchBox),
+              ) { Text(if (state.sending) s.sending else s.send) }
+              SecondaryButton(
+                text = s.sendToWidgetCta,
+                onClick = onPinWidget,
+                modifier = Modifier.fillMaxWidth().heightIn(min = MinTouchBox),
+                testTag = "btn_pin_board_cta",
+              )
+            }
+          } else {
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              Button(
+                onClick = vm::send,
+                enabled = state.hasUnsent && !state.sending,
+                modifier = Modifier.weight(1f).heightIn(min = MinTouchBox),
+              ) { Text(if (state.sending) s.sending else s.send) }
+              SecondaryButton(
+                text = s.sendToWidgetCta,
+                onClick = onPinWidget,
+                modifier = Modifier.weight(1.4f).heightIn(min = MinTouchBox),
+                testTag = "btn_pin_board_cta",
+              )
+            }
+          }
+        }
+      }
     }
   }
 
@@ -202,7 +317,7 @@ private fun ReactionButton(emoji: String, selected: Boolean, description: String
       .clip(CircleShape)
       .background(if (selected) InLoveColors.RoseTintHigh else Color.Transparent)
       .semantics { contentDescription = description }
-      .clickable(role = Role.Button, onClick = onClick),
+      .pressClickable(role = Role.Button, onClick = onClick),
     contentAlignment = Alignment.Center,
   ) { Text(emoji, fontSize = 24.sp) }
 }
@@ -255,6 +370,8 @@ private fun BoardCanvas(
     if (boardPx > 0) renderer.render(state.draft, renderNow, boardPx).asImageBitmap() else null
   }
   val live = remember { mutableStateListOf<Offset>() }
+  val livePath = remember { Path() }
+  val chalkDash = remember { PathEffect.dashPathEffect(floatArrayOf(12f, 6f), 0f) }
   val cur by rememberUpdatedState(state)
   val nowRef by rememberUpdatedState(renderNow)
   val emojiRef by rememberUpdatedState(emoji)
@@ -333,12 +450,48 @@ private fun BoardCanvas(
         drawCircle(Color.White, radius = 28.dp.toPx(), center = live[0], style = Stroke(width = 3.dp.toPx()))
       } else {
         val width = (BoardPolicy.strokeWidthUnits(cur.widthLevel) * size.width / 1024f).coerceAtLeast(1f)
-        val path = Path().apply {
-          moveTo(live[0].x, live[0].y)
-          if (live.size == 1) lineTo(live[0].x, live[0].y)
-          for (i in 1 until live.size) lineTo(live[i].x, live[i].y)
+        livePath.reset()
+        livePath.moveTo(live[0].x, live[0].y)
+        if (live.size == 1) {
+          livePath.lineTo(live[0].x, live[0].y)
+        } else {
+          for (i in 1 until live.size - 1) {
+            val midX = (live[i].x + live[i + 1].x) * 0.5f
+            val midY = (live[i].y + live[i + 1].y) * 0.5f
+            livePath.quadraticTo(live[i].x, live[i].y, midX, midY)
+          }
+          val lastPt = live[live.size - 1]
+          livePath.lineTo(lastPt.x, lastPt.y)
         }
-        drawPath(path, penColor, style = Stroke(width = width, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        when (cur.brush) {
+          "marker" -> drawPath(
+            path = livePath,
+            color = penColor.copy(alpha = 0.6f),
+            style = Stroke(width = width * 1.6f, cap = StrokeCap.Square, join = StrokeJoin.Round),
+          )
+          "neon" -> {
+            drawPath(
+              path = livePath,
+              color = penColor.copy(alpha = 0.42f),
+              style = Stroke(width = width * 2.2f, cap = StrokeCap.Round, join = StrokeJoin.Round),
+            )
+            drawPath(
+              path = livePath,
+              color = Color.White,
+              style = Stroke(width = (width * 0.45f).coerceAtLeast(1f), cap = StrokeCap.Round, join = StrokeJoin.Round),
+            )
+          }
+          "chalk" -> drawPath(
+            path = livePath,
+            color = penColor.copy(alpha = 0.8f),
+            style = Stroke(width = width, cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = chalkDash),
+          )
+          else -> drawPath(
+            path = livePath,
+            color = penColor,
+            style = Stroke(width = width, cap = StrokeCap.Round, join = StrokeJoin.Round),
+          )
+        }
       }
     }
     if (empty) {

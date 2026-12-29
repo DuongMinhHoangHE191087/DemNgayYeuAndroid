@@ -49,19 +49,38 @@ class LocalJsonLoveCatalogStore(
     )
 
     private val mutex = Mutex()
+    private val seedMutex = Mutex()
 
     @Volatile
     private var bundledSeedCache: String? = null
 
-    override suspend fun loadBundledSeedJson(): String = withContext(ioDispatcher) {
-        bundledSeedCache ?: synchronized(this) {
-            bundledSeedCache ?: run {
-                val raw = runCatching {
-                    kotlinx.coroutines.runBlocking(ioDispatcher) { assetLoader() }
-                }.getOrElse { "" }
-                bundledSeedCache = raw
-                raw
+    @Volatile
+    private var bundledDocCache: Pair<String, LoveCatalogDocument>? = null
+
+    @Volatile
+    private var remoteDocCache: Pair<String, LoveCatalogDocument>? = null
+
+    private data class MergedSnapshot(
+        val bundledIdentity: String,
+        val remoteLength: Long,
+        val remoteModified: Long,
+        val overlayLength: Long,
+        val overlayModified: Long,
+        val document: LoveCatalogDocument,
+    )
+
+    @Volatile
+    private var mergedSnapshot: MergedSnapshot? = null
+
+    override suspend fun loadBundledSeedJson(): String {
+        bundledSeedCache?.let { return it }
+        return seedMutex.withLock {
+            bundledSeedCache?.let { return@withLock it }
+            val raw = withContext(ioDispatcher) {
+                runCatching { assetLoader() }.getOrElse { "" }
             }
+            bundledSeedCache = raw
+            raw
         }
     }
 
@@ -85,6 +104,8 @@ class LocalJsonLoveCatalogStore(
             atomicWrite(File(catalogDir, REMOTE_PACK_FILE), rawJson)
             val metaJson = LoveCatalogJson.encodeMetadata(metadata)
             atomicWrite(File(catalogDir, REMOTE_META_FILE), metaJson)
+            remoteDocCache = null
+            mergedSnapshot = null
         }
     }
 
@@ -126,16 +147,50 @@ class LocalJsonLoveCatalogStore(
             val stamped = overlay.copy(updatedAtEpochMs = clock())
             val raw = LoveCatalogJson.encodeOverlay(stamped)
             atomicWrite(File(catalogDir, OVERLAY_FILE), raw)
+            mergedSnapshot = null
         }
     }
 
     override suspend fun getMergedCatalog(): LoveCatalogDocument {
         val bundledJson = loadBundledSeedJson()
-        val bundled = LoveCatalogJson.decodeDocumentOrNull(bundledJson) ?: LoveCatalogDocument()
+        val remoteFile = File(catalogDir, REMOTE_PACK_FILE)
+        val overlayFile = File(catalogDir, OVERLAY_FILE)
+        val remoteLen = if (remoteFile.exists() && remoteFile.isFile) remoteFile.length() else -1L
+        val remoteMod = if (remoteLen > 0L) remoteFile.lastModified() else -1L
+        val overlayLen = if (overlayFile.exists() && overlayFile.isFile) overlayFile.length() else -1L
+        val overlayMod = if (overlayLen > 0L) overlayFile.lastModified() else -1L
+
+        mergedSnapshot?.let { snap ->
+            if (snap.bundledIdentity === bundledJson &&
+                snap.remoteLength == remoteLen &&
+                snap.remoteModified == remoteMod &&
+                snap.overlayLength == overlayLen &&
+                snap.overlayModified == overlayMod
+            ) {
+                return snap.document
+            }
+        }
+
+        val bundled = bundledDocCache?.takeIf { it.first === bundledJson }?.second
+            ?: (LoveCatalogJson.decodeDocumentOrNull(bundledJson) ?: LoveCatalogDocument()).also {
+                bundledDocCache = bundledJson to it
+            }
         val remoteJson = loadCachedRemoteJson()
-        val remote = remoteJson?.let { LoveCatalogJson.decodeDocumentOrNull(it) }
+        val remote = remoteJson?.let { raw ->
+            remoteDocCache?.takeIf { it.first == raw }?.second
+                ?: LoveCatalogJson.decodeDocumentOrNull(raw)?.also { remoteDocCache = raw to it }
+        }
         val overlay = loadUserOverlay()
-        return LoveCatalogMerger.merge(bundled, remote, overlay)
+        val merged = LoveCatalogMerger.merge(bundled, remote, overlay)
+        mergedSnapshot = MergedSnapshot(
+            bundledIdentity = bundledJson,
+            remoteLength = remoteLen,
+            remoteModified = remoteMod,
+            overlayLength = overlayLen,
+            overlayModified = overlayMod,
+            document = merged,
+        )
+        return merged
     }
 
     suspend fun clearUserOverlay(): Unit = mutex.withLock {
@@ -144,6 +199,7 @@ class LocalJsonLoveCatalogStore(
             if (file.exists()) {
                 file.delete()
             }
+            mergedSnapshot = null
         }
     }
 

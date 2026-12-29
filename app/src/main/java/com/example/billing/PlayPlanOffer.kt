@@ -45,11 +45,3 @@ fun ProductDetails.findBestOffer(preferFreeTrial: Boolean = false): ProductDetai
   // Default: base plan (without promotional offerId) or first available offer
   return offers.firstOrNull { it.offerId == null } ?: offers.firstOrNull()
 }
-
-fun ProductDetails.getFormattedPrice(preferFreeTrial: Boolean = false): String? {
-  oneTimePurchaseOfferDetails?.formattedPrice?.let { return it }
-  val offer = findBestOffer(preferFreeTrial)
-  val phases = offer?.pricingPhases?.pricingPhaseList
-  return phases?.lastOrNull { it.priceAmountMicros > 0 }?.formattedPrice
-    ?: phases?.firstOrNull()?.formattedPrice
-}

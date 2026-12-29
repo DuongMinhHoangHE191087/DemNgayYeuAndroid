@@ -70,18 +70,6 @@ internal fun buildNotificationItems(
 internal fun topNotification(items: List<NotificationItem>): NotificationItem? =
   items.firstOrNull { it.urgent } ?: items.firstOrNull()
 
-/** The most important unread notification, or null when nothing is pending / all read. */
-@Composable
-internal fun rememberTopNotification(viewModel: InLoveViewModel): NotificationItem? {
-  val milestones by viewModel.upcomingMilestones.collectAsState()
-  val reminders by viewModel.customReminders.collectAsState()
-  val isAllRead by viewModel.isAllNotificationsRead.collectAsState()
-  val isEnglish = viewModel.appLanguage.collectAsState().value == AppLanguage.EN
-  return remember(milestones, reminders, isAllRead, isEnglish) {
-    if (isAllRead) null else topNotification(buildNotificationItems(milestones, reminders, isEnglish))
-  }
-}
-
 /** True when there is something to announce and the user has not yet marked it all read. */
 @Composable
 fun rememberHasUnreadNotifications(viewModel: InLoveViewModel): Boolean {

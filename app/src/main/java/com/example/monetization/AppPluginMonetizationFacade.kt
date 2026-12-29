@@ -29,12 +29,14 @@ object DefaultAppPluginBridge : AppPluginBridge {
                 brainEnabled = false
                 brainRolloutFraction = 0.05
                 childDirected = false
+                underAgeOfConsent = false
                 if (!playerId.isNullOrBlank()) {
                     this.playerId = playerId
                 }
                 inappProducts = listOf(VipProductIds.LIFETIME)
                 subsProducts = listOf(VipProductIds.MONTHLY, VipProductIds.YEARLY)
                 removeAdsProducts = VipProductIds.ALL
+                removeAdsMasks = VipProductIds.ALL.associateWith { com.app.plugin.ads.RemoveAdsMask.ALL }
             }
         }
     }

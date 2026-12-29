@@ -131,7 +131,7 @@ class CoupleWidgetProvider : AppWidgetProvider() {
             views.setTextColor(R.id.widget_custom_note, primaryColor)
             views.setTextColor(R.id.widget_meta, secondaryColor)
 
-            val days = prefs(context).getLong(KEY_START, 0L).takeIf { it > 0 }?.let { loveDays(it, nowMillis()) } ?: 0
+            val days = currentLoveDays(context)
             if (days > 0) {
                 views.setViewVisibility(R.id.widget_days, View.VISIBLE)
                 views.setTextViewText(R.id.widget_days, days.toString())
@@ -205,6 +205,9 @@ class CoupleWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(R.id.widget_root, open)
             return views
         }
+
+        internal fun currentLoveDays(context: Context, nowMs: Long = nowMillis()): Int =
+            prefs(context).getLong(KEY_START, 0L).takeIf { it > 0 }?.let { loveDays(it, nowMs) } ?: 0
 
         private fun alarmManager(context: Context) =
             context.getSystemService(Context.ALARM_SERVICE) as AlarmManager

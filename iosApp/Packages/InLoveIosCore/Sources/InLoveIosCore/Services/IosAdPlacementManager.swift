@@ -22,6 +22,7 @@ public final class IosAdPlacementManager: ObservableObject {
     @Published public private(set) var hasConsent: Bool
     @Published public private(set) var isCelebrationDay: Bool
     @Published public private(set) var remoteConfig: RemoteAdPolicyConfig = RemoteAdPolicyConfig()
+    @Published public private(set) var resolvedAdUnits: RemoteAdUnitsPlatform = RemoteAdUnitsPlatform()
     @Published public private(set) var rewardedAdFreeUntilEpochMs: Int64 = 0
 
     public let sessionStartEpochMs: Int64
@@ -53,6 +54,18 @@ public final class IosAdPlacementManager: ObservableObject {
 
     public func applyRemoteConfig(_ config: RemoteAdPolicyConfig) {
         self.remoteConfig = config.clamped()
+    }
+
+    public func applyRemoteAdUnits(
+        _ bundle: RemoteAdUnitsBundle,
+        fallback: RemoteAdUnitsPlatform = RemoteAdUnitsPlatform(),
+        isDebugBuild: Bool
+    ) {
+        self.resolvedAdUnits = IosAdUnitsResolver.resolveIos(
+            bundle: bundle,
+            fallback: fallback,
+            isDebugBuild: isDebugBuild
+        )
     }
 
     public func grantRewardedAdFree(hours: Int, nowEpochMs: Int64 = Int64(Date().timeIntervalSince1970 * 1000)) {

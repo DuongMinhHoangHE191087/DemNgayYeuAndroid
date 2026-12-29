@@ -3,6 +3,8 @@ package com.example.shared.board
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class StrokeCodecTest {
@@ -83,5 +85,34 @@ class StrokeCodecTest {
         val bent = listOf(QPoint(0, 0), QPoint(50, 40), QPoint(100, 0))
         assertEquals(bent, StrokeCodec.simplify(bent, 2.0))
         assertEquals(listOf(QPoint(0, 0), QPoint(100, 0)), StrokeCodec.simplify(bent, 100.0))
+    }
+
+    @Test
+    fun encode_compressesDenseCurveWithinPolicyBounds() {
+        val raw = List(300) { i ->
+            val x = (i * 3).coerceIn(0, 1023)
+            val y = (512 + kotlin.math.sin(i * 0.08) * 120).toInt().coerceIn(0, 1023)
+            QPoint(x, y)
+        }
+        val encoded = StrokeCodec.encode(raw)
+        val decoded = StrokeCodec.decode(encoded)
+        assertTrue(encoded.length <= BoardPolicy.MAX_STROKE_B64)
+        assertTrue(decoded.size in 2 until raw.size)
+    }
+
+    @Test
+    fun boardExpiry_activeAt23h59m59s_andExpiredAt24h00m01s() {
+        val t0 = 1_700_000_000_000L
+        val doc = BoardDoc(
+            elements = mapOf(
+                "s1" to BoardElement(t = BoardElementType.STROKE, by = "u1", at = t0, p = "AA=="),
+            ),
+        )
+        val at23h59m59s = t0 + BoardPolicy.TTL_MS - 1_000L
+        val at24h00m01s = t0 + BoardPolicy.TTL_MS + 1_000L
+        assertTrue(BoardExpiry.hasActiveElements(doc, at23h59m59s))
+        assertEquals(1_000L, BoardExpiry.remainingUntilEmptyMs(doc, at23h59m59s))
+        assertFalse(BoardExpiry.hasActiveElements(doc, at24h00m01s))
+        assertNull(BoardExpiry.remainingUntilEmptyMs(doc, at24h00m01s))
     }
 }

@@ -9,12 +9,17 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
+import androidx.work.Configuration
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
+import androidx.work.testing.WorkManagerTestInitHelper
 import com.example.R
 import com.example.data.board.BoardWidgetCache
 import com.example.shared.board.BoardDoc
 import com.example.shared.board.BoardElement
 import com.example.shared.board.BoardElementType
 import com.example.shared.board.BoardPolicy
+import com.example.shared.widget.CoupleWidgetConfig
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertFalse
@@ -131,5 +136,61 @@ class CoupleBoardWidgetProviderTest {
         val view = shadowOf(AppWidgetManager.getInstance(ctx)).getViewFor(id)
         assertEquals(View.VISIBLE, view.findViewById<View>(R.id.board_placeholder).visibility)
         assertNull(alarms().peekNextScheduledAlarm())
+    }
+
+    @Test
+    fun before24hShowsWhiteboard_andAfter24hFallsBackToLoveDays() {
+        val createdAt = 1_700_000_000_000L
+        val startMs = createdAt - 100L * BoardPolicy.TTL_MS
+        ctx.getSharedPreferences("couple_widget", Context.MODE_PRIVATE).edit()
+            .putLong("start_millis", startMs)
+            .commit()
+        CoupleWidgetStore.updateCoupleMeta(ctx, "Minh", "Linh", "12/02/2026", "200 ngày", refreshWidgets = false)
+        CoupleWidgetStore.saveConfig(ctx, CoupleWidgetConfig(fallbackToLoveDaysOnExpiry = true), refreshWidgets = false)
+
+        val cache = cached(createdAt)
+        val at23h59m59s = createdAt + BoardPolicy.TTL_MS - 1_000L
+        val activeView = CoupleBoardWidgetProvider.buildViews(ctx, cache, at23h59m59s, 300).apply(ctx, FrameLayout(ctx))
+        assertEquals(View.VISIBLE, activeView.findViewById<View>(R.id.board_image).visibility)
+        assertEquals(View.VISIBLE, activeView.findViewById<View>(R.id.board_meta_badge).visibility)
+        assertEquals(View.GONE, activeView.findViewById<View>(R.id.board_fallback_counter).visibility)
+
+        val at24h00m01s = createdAt + BoardPolicy.TTL_MS + 1_000L
+        val expiredView = CoupleBoardWidgetProvider.buildViews(ctx, cache, at24h00m01s, 300).apply(ctx, FrameLayout(ctx))
+        assertEquals(View.GONE, expiredView.findViewById<View>(R.id.board_image).visibility)
+        assertEquals(View.GONE, expiredView.findViewById<View>(R.id.board_reactions).visibility)
+        assertEquals(View.GONE, expiredView.findViewById<View>(R.id.board_placeholder).visibility)
+        assertEquals(View.VISIBLE, expiredView.findViewById<View>(R.id.board_fallback_counter).visibility)
+        assertEquals("102", expiredView.findViewById<TextView>(R.id.board_fallback_days).text.toString())
+        val names = expiredView.findViewById<TextView>(R.id.board_fallback_names).text.toString()
+        assertTrue(names.contains("Minh") && names.contains("Linh"))
+    }
+
+    @Test
+    fun after24hWithFallbackDisabledKeepsEmptyBoard() {
+        val createdAt = 1_700_000_000_000L
+        CoupleWidgetStore.saveConfig(ctx, CoupleWidgetConfig(fallbackToLoveDaysOnExpiry = false), refreshWidgets = false)
+        val at24h00m01s = createdAt + BoardPolicy.TTL_MS + 1_000L
+        val v = CoupleBoardWidgetProvider.buildViews(ctx, cached(createdAt), at24h00m01s, 300).apply(ctx, FrameLayout(ctx))
+        assertEquals(View.VISIBLE, v.findViewById<View>(R.id.board_image).visibility)
+        assertEquals(View.GONE, v.findViewById<View>(R.id.board_fallback_counter).visibility)
+        assertEquals(View.GONE, v.findViewById<View>(R.id.board_meta_badge).visibility)
+    }
+
+    @Test
+    fun scheduleExpiryEnqueuesAndCancelsWorkManager() {
+        WorkManagerTestInitHelper.initializeTestWorkManager(ctx, Configuration.Builder().build())
+        CoupleBoardWidgetProvider.scheduleExpiry(ctx, cached(now), now)
+        val scheduled = WorkManager.getInstance(ctx)
+            .getWorkInfosForUniqueWork(BoardWidgetExpiryWorker.WORK_NAME)
+            .get()
+        assertEquals(1, scheduled.size)
+        assertEquals(WorkInfo.State.ENQUEUED, scheduled[0].state)
+
+        CoupleBoardWidgetProvider.scheduleExpiry(ctx, null, now)
+        val cancelled = WorkManager.getInstance(ctx)
+            .getWorkInfosForUniqueWork(BoardWidgetExpiryWorker.WORK_NAME)
+            .get()
+        assertTrue(cancelled.isEmpty() || cancelled.all { it.state == WorkInfo.State.CANCELLED })
     }
 }

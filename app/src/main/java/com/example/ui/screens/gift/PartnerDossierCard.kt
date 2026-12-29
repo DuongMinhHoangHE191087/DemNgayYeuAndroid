@@ -1,6 +1,9 @@
 @file:Suppress("FunctionName")
 package com.example.ui.screens.gift
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -12,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -69,12 +73,17 @@ fun PartnerDossierCard(
       )
       Text(
         text = "$completeness%",
-        style = InLoveTypography.TabularMetric,
+        style = InLoveTypography.TabularMetric.copy(color = InLoveColors.RoseHighlight),
       )
     }
 
+    val animatedProgress by animateFloatAsState(
+      targetValue = (completeness / 100f).coerceIn(0f, 1f),
+      animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
+      label = "dossier_completeness_progress",
+    )
     LinearProgressIndicator(
-      progress = { (completeness / 100f).coerceIn(0f, 1f) },
+      progress = { animatedProgress },
       modifier = Modifier
         .fillMaxWidth()
         .height(7.dp)

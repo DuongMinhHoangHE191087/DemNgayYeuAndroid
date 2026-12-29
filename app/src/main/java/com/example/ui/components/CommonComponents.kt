@@ -83,9 +83,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.SubcomposeAsyncImage
+import com.example.ui.designsystem.InLoveColors
+import com.example.ui.designsystem.InLoveLayoutGrid
 import com.example.ui.theme.OnSurface
 import com.example.ui.theme.OnSurfaceVariant
-import com.example.ui.designsystem.InLoveLayoutGrid
 import com.example.ui.theme.CardBorder
 import com.example.ui.theme.InLoveFonts
 import com.example.ui.theme.Primary
@@ -361,9 +362,9 @@ fun InLoveBottomNav(
   ) {
     Surface(
       shape = RoundedCornerShape(28.dp),
-      color = Color.White.copy(alpha = 0.98f),
-      shadowElevation = 8.dp,
-      border = BorderStroke(1.2.dp, CardBorder),
+      color = Color.White.copy(alpha = 0.92f),
+      shadowElevation = 10.dp,
+      border = BorderStroke(1.dp, InLoveColors.BorderRose),
       modifier = Modifier
         .fillMaxWidth()
         .height(58.dp)
@@ -377,14 +378,14 @@ fun InLoveBottomNav(
         tabs.forEachIndexed { index, tab ->
           val isSelected = selectedTab == index
           val icon = if (isSelected) tab.activeIcon else tab.inactiveIcon
-          val spring = spring<Float>(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)
+          val spring = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
           val weight by animateFloatAsState(if (isSelected) 2f else 1f, spring, label = "nav_weight")
-          val iconScale by animateFloatAsState(if (isSelected) 1.12f else 1f, spring, label = "nav_icon_scale")
+          val iconScale by animateFloatAsState(if (isSelected) 1.1f else 1f, spring, label = "nav_icon_scale")
           val pill by animateColorAsState(
-            if (isSelected) PrimaryFixed.copy(alpha = 0.75f) else Color.Transparent,
+            if (isSelected) PrimaryFixed.copy(alpha = 0.78f) else Color.Transparent,
             label = "nav_pill"
           )
-          val tint by animateColorAsState(if (isSelected) Primary else OnSurfaceVariant, label = "nav_tint")
+          val tint by animateColorAsState(if (isSelected) InLoveColors.RoseHighlight else OnSurfaceVariant, label = "nav_tint")
 
           Box(
             modifier = Modifier
@@ -411,8 +412,9 @@ fun InLoveBottomNav(
                   text = tab.title,
                   fontSize = 11.sp,
                   fontWeight = FontWeight.ExtraBold,
-                  color = Primary,
+                  color = InLoveColors.RoseHighlight,
                   maxLines = 1,
+                  overflow = TextOverflow.Ellipsis,
                   modifier = Modifier.padding(start = 4.dp)
                 )
               }
@@ -570,64 +572,6 @@ fun Modifier.animateDialogEntrance(): Modifier {
     scaleY = scale
     translationY = translateY
     this.alpha = alpha
-  }
-}
-
-/**
- * Romantic reload & data syncing badge with rotating heart and gentle glowing pulse.
- */
-@Composable
-fun RomanticSyncingBadge(
-  text: String,
-  modifier: Modifier = Modifier
-) {
-  val infiniteTransition = rememberInfiniteTransition(label = "sync_badge_pulse")
-  val rotateAngle by infiniteTransition.animateFloat(
-    initialValue = 0f,
-    targetValue = 360f,
-    animationSpec = infiniteRepeatable(
-      animation = tween(1200, easing = LinearEasing),
-      repeatMode = RepeatMode.Restart
-    ),
-    label = "sync_badge_rotation"
-  )
-  val pulseAlpha by infiniteTransition.animateFloat(
-    initialValue = 0.6f,
-    targetValue = 1.0f,
-    animationSpec = infiniteRepeatable(
-      animation = tween(800, easing = FastOutSlowInEasing),
-      repeatMode = RepeatMode.Reverse
-    ),
-    label = "sync_badge_alpha"
-  )
-
-  Surface(
-    shape = RoundedCornerShape(20.dp),
-    color = Color.White.copy(alpha = 0.92f),
-    border = BorderStroke(1.dp, Primary.copy(alpha = 0.35f)),
-    shadowElevation = 4.dp,
-    modifier = modifier.graphicsLayer { alpha = pulseAlpha }
-  ) {
-    Row(
-      modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-      verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-      Icon(
-        imageVector = Icons.Filled.Favorite,
-        contentDescription = null,
-        tint = Primary,
-        modifier = Modifier
-          .size(16.dp)
-          .graphicsLayer { rotationZ = rotateAngle }
-      )
-      Text(
-        text = text,
-        fontSize = 12.sp,
-        fontWeight = FontWeight.SemiBold,
-        color = Primary
-      )
-    }
   }
 }
 

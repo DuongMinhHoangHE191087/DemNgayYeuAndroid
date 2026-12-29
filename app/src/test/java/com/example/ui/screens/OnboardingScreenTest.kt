@@ -22,6 +22,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.util.Locale
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -33,9 +34,12 @@ class OnboardingScreenTest {
     private lateinit var db: AppDatabase
     private val viewModelStore = ViewModelStore()
     private lateinit var viewModel: InLoveViewModel
+    private lateinit var previousLocale: Locale
 
     @Before
     fun setUp() {
+        previousLocale = Locale.getDefault()
+        Locale.setDefault(Locale.forLanguageTag("vi"))
         val context = ApplicationProvider.getApplicationContext<Application>()
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
         injectDatabase(db)
@@ -47,6 +51,7 @@ class OnboardingScreenTest {
 
     @After
     fun tearDown() {
+        Locale.setDefault(previousLocale)
         viewModelStore.clear()
         injectDatabase(null)
         db.close()

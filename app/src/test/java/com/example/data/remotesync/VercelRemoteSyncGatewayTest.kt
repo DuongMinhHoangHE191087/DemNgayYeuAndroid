@@ -1,5 +1,7 @@
 package com.example.data.remotesync
 
+import com.example.BuildConfig
+import com.example.shared.sync.RemoteBootstrapResult
 import kotlinx.coroutines.runBlocking
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -89,5 +91,59 @@ class VercelRemoteSyncGatewayTest {
             idTokenProvider = { null },
         ).fetchGiftAiStatus()
         assertNull(offlineCap)
+    }
+
+    @Test
+    fun debugBuildConfigDefaultsToEmulatorLocalBackend_andReleaseRejectsCleartext() {
+        assertEquals("http://10.0.2.2:8787", BuildConfig.INLOVE_API_BASE_URL)
+        assertEquals(
+            "http://10.0.2.2:8787",
+            VercelRemoteSyncGateway.validateBackendBaseUrl(BuildConfig.INLOVE_API_BASE_URL, allowDebugHttp = true),
+        )
+        assertNull(
+            VercelRemoteSyncGateway.validateBackendBaseUrl(BuildConfig.INLOVE_API_BASE_URL, allowDebugHttp = false),
+        )
+        assertEquals("", VercelRemoteSyncGateway.defaultRuntimeBaseUrl())
+    }
+
+    @Test
+    fun fetchBootstrap_sendsInloveHeaderAndParsesAdUnits() = runBlocking {
+        var capturedAppId: String? = null
+        val client = OkHttpClient.Builder().addInterceptor { chain ->
+            val req = chain.request()
+            capturedAppId = req.header("x-app-id")
+            val body = """
+                {
+                  "ok": true,
+                  "appId": "inlove",
+                  "adUnits": {
+                    "android": {
+                      "banner": "ca-app-pub-3940256099942544/6300978111",
+                      "interstitial": "ca-app-pub-3940256099942544/1033173712",
+                      "appOpen": "ca-app-pub-3940256099942544/9257395921"
+                    }
+                  }
+                }
+            """.trimIndent()
+            Response.Builder()
+                .request(req)
+                .protocol(Protocol.HTTP_1_1)
+                .code(200)
+                .message("OK")
+                .body(body.toResponseBody("application/json".toMediaType()))
+                .build()
+        }.build()
+
+        val gateway = VercelRemoteSyncGateway(
+            baseUrlProvider = { "http://10.0.2.2:8787" },
+            idTokenProvider = { null },
+            allowDebugHttp = true,
+            httpClient = client,
+        )
+        val res = gateway.fetchBootstrap(countryCode = "VN", locale = "vi", ifNoneMatch = null)
+        assertEquals("inlove", capturedAppId)
+        assertTrue(res is RemoteBootstrapResult.Success)
+        val adUnits = (res as RemoteBootstrapResult.Success).payload.adUnits
+        assertEquals("ca-app-pub-3940256099942544/6300978111", adUnits?.android?.banner)
     }
 }

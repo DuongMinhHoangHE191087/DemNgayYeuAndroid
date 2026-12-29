@@ -10,14 +10,6 @@ import com.example.shared.dossier.PartnerInterestCatalog
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class ByokGeminiConfig(
-    val apiKey: String = "",
-    val modelId: String = GeminiModelCatalog.DEFAULT_MODEL_ID,
-    val customPrompt: String = "",
-    val isEnabled: Boolean = true,
-)
-
-@Serializable
 data class GeminiModelOption(
     val id: String,
     val displayName: String,

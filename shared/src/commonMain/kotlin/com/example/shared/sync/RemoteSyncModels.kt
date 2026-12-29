@@ -79,10 +79,67 @@ data class RemoteCoupleSnapshot(
 )
 
 @Serializable
+data class RemoteAdUnitsPlatform(
+    val banner: String? = null,
+    val interstitial: String? = null,
+    val rewarded: String? = null,
+    val app_open: String? = null,
+    val native: String? = null,
+    val rewarded_interstitial: String? = null,
+)
+
+@Serializable
+data class RemoteAdUnitsBundle(
+    val android: RemoteAdUnitsPlatform? = null,
+    val ios: RemoteAdUnitsPlatform? = null,
+)
+
+/**
+ * Validates and resolves AdMob unit IDs from `sync/bootstrap` `adUnits` with build-type safety.
+ * Release builds strictly reject Google's sample test publisher ID (`3940256099942544`).
+ */
+object RemoteAdUnitsResolver {
+    private const val GOOGLE_TEST_PUBLISHER = "3940256099942544"
+    private val AD_UNIT_REGEX = Regex("""^ca-app-pub-\d{16}/\d{10}$""")
+
+    fun isValidUnitId(raw: String?, isDebugBuild: Boolean): Boolean {
+        val trimmed = raw?.trim().orEmpty()
+        if (!AD_UNIT_REGEX.matches(trimmed)) return false
+        if (!isDebugBuild && trimmed.contains(GOOGLE_TEST_PUBLISHER)) return false
+        return true
+    }
+
+    fun resolveUnit(remoteCandidate: String?, fallbackBuildConfig: String, isDebugBuild: Boolean): String {
+        val remoteTrimmed = remoteCandidate?.trim().orEmpty()
+        if (isValidUnitId(remoteTrimmed, isDebugBuild)) return remoteTrimmed
+        val fallbackTrimmed = fallbackBuildConfig.trim()
+        if (isValidUnitId(fallbackTrimmed, isDebugBuild)) return fallbackTrimmed
+        return ""
+    }
+
+    fun resolveAndroid(
+        bundle: RemoteAdUnitsBundle?,
+        fallback: RemoteAdUnitsPlatform,
+        isDebugBuild: Boolean,
+    ): RemoteAdUnitsPlatform {
+        val remote = bundle?.android
+        return RemoteAdUnitsPlatform(
+            banner = resolveUnit(remote?.banner, fallback.banner.orEmpty(), isDebugBuild).ifBlank { null },
+            interstitial = resolveUnit(remote?.interstitial, fallback.interstitial.orEmpty(), isDebugBuild).ifBlank { null },
+            rewarded = resolveUnit(remote?.rewarded, fallback.rewarded.orEmpty(), isDebugBuild).ifBlank { null },
+            app_open = resolveUnit(remote?.app_open, fallback.app_open.orEmpty(), isDebugBuild).ifBlank { null },
+            native = resolveUnit(remote?.native, fallback.native.orEmpty(), isDebugBuild).ifBlank { null },
+            rewarded_interstitial = resolveUnit(remote?.rewarded_interstitial, fallback.rewarded_interstitial.orEmpty(), isDebugBuild).ifBlank { null },
+        )
+    }
+}
+
+@Serializable
 data class RemoteBootstrapPayload(
     val serverTimeMs: Long = 0L,
     val versions: RemoteVersions = RemoteVersions(),
     val adPolicy: RemoteAdPolicyConfig? = null,
+    val adUnits: RemoteAdUnitsBundle? = null,
     val holidays: List<RemoteHolidayItem> = emptyList(),
     val notificationTemplates: List<RemoteNotificationTemplate> = emptyList(),
     val entitlement: RemoteEntitlementSummary? = null,
@@ -105,6 +162,7 @@ data class LocalRemoteSyncCache(
     val etag: String? = null,
     val versions: RemoteVersions = RemoteVersions(),
     val adPolicy: RemoteAdPolicyConfig = RemoteAdPolicyConfig(),
+    val adUnits: RemoteAdUnitsBundle = RemoteAdUnitsBundle(),
     val holidays: List<RemoteHolidayItem> = emptyList(),
     val templates: List<RemoteNotificationTemplate> = emptyList(),
     val serverEntitlement: RemoteEntitlementSummary? = null,

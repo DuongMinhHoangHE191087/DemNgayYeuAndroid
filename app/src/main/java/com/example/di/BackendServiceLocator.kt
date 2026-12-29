@@ -10,8 +10,10 @@ import com.example.data.auth.BackendAuthOutcome
 import com.example.data.auth.BackendSessionStore
 import com.example.data.auth.GoogleAuthGateway
 import com.example.data.db.AppDatabase
+import com.example.data.feedback.FeedbackTicketClient
 import com.example.data.remotesync.DeviceLocaleTimezoneCollector
 import com.example.data.remotesync.RemoteSyncRepository
+import com.example.data.remotesync.VercelRemoteSyncGateway
 import com.google.firebase.FirebaseApp
 import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.auth.FirebaseAuth
@@ -22,6 +24,7 @@ internal data class BackendServices(
     val authClient: BackendAuthClient,
     val googleGateway: GoogleAuthGateway,
     val aiGiftClient: BackendAiGiftClient,
+    val feedbackClient: FeedbackTicketClient,
     val coordinator: BackendAuthCoordinator,
 )
 
@@ -49,7 +52,7 @@ internal object BackendServiceLocator {
             prefs = appContext.getSharedPreferences("inlove_backend_session", Context.MODE_PRIVATE),
         )
         val authClient = BackendAuthClient(
-            baseUrlProvider = { BuildConfig.INLOVE_API_BASE_URL },
+            baseUrlProvider = { VercelRemoteSyncGateway.defaultRuntimeBaseUrl() },
             deviceHashProvider = deviceHash,
             appCheckTokenProvider = appCheckToken,
             allowDebugHttp = BuildConfig.DEBUG,
@@ -57,25 +60,33 @@ internal object BackendServiceLocator {
         val googleGateway = AndroidGoogleAuthGateway(
             webClientIdProvider = { BuildConfig.GOOGLE_WEB_CLIENT_ID },
         )
+        val accessToken: suspend () -> String? = {
+            val ssoToken = sessionStore.getValidAccessToken { refreshToken ->
+                when (val refreshed = authClient.refresh(refreshToken)) {
+                    is BackendAuthOutcome.Success -> refreshed.value
+                    else -> null
+                }
+            }
+            if (!ssoToken.isNullOrBlank()) {
+                ssoToken
+            } else {
+                runCatching {
+                    if (FirebaseApp.getApps(appContext).isNotEmpty()) {
+                        FirebaseAuth.getInstance().currentUser?.getIdToken(false)?.await()?.token
+                    } else null
+                }.getOrNull()
+            }
+        }
         val aiGiftClient = BackendAiGiftClient(
-            baseUrlProvider = { BuildConfig.INLOVE_API_BASE_URL },
-            accessTokenProvider = {
-                val ssoToken = sessionStore.getValidAccessToken { refreshToken ->
-                    when (val refreshed = authClient.refresh(refreshToken)) {
-                        is BackendAuthOutcome.Success -> refreshed.value
-                        else -> null
-                    }
-                }
-                if (!ssoToken.isNullOrBlank()) {
-                    ssoToken
-                } else {
-                    runCatching {
-                        if (FirebaseApp.getApps(appContext).isNotEmpty()) {
-                            FirebaseAuth.getInstance().currentUser?.getIdToken(false)?.await()?.token
-                        } else null
-                    }.getOrNull()
-                }
-            },
+            baseUrlProvider = { VercelRemoteSyncGateway.defaultRuntimeBaseUrl() },
+            accessTokenProvider = accessToken,
+            deviceHashProvider = deviceHash,
+            appCheckTokenProvider = appCheckToken,
+            allowDebugHttp = BuildConfig.DEBUG,
+        )
+        val feedbackClient = FeedbackTicketClient(
+            baseUrlProvider = { VercelRemoteSyncGateway.defaultRuntimeBaseUrl() },
+            accessTokenProvider = accessToken,
             deviceHashProvider = deviceHash,
             appCheckTokenProvider = appCheckToken,
             allowDebugHttp = BuildConfig.DEBUG,
@@ -93,6 +104,7 @@ internal object BackendServiceLocator {
             authClient = authClient,
             googleGateway = googleGateway,
             aiGiftClient = aiGiftClient,
+            feedbackClient = feedbackClient,
             coordinator = coordinator,
         )
     }

@@ -93,6 +93,7 @@ fun WidgetStudioSheet(
 ) {
     val context = LocalContext.current
     var config by remember { mutableStateOf(CoupleWidgetStore.loadConfig(context)) }
+    var previewActiveBoard by remember { mutableStateOf(false) }
     val meta = remember(boyName, girlName, startDateText, nextMilestoneText) {
         CoupleWidgetMeta(boyName, girlName, startDateText, nextMilestoneText)
     }
@@ -156,11 +157,30 @@ fun WidgetStudioSheet(
             }
         },
     ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            InLoveChoiceChip(
+                label = if (isEnglish) "Active 24h Board" else "Bảng Đang Vẽ (24h)",
+                selected = previewActiveBoard,
+                onClick = { previewActiveBoard = true },
+                testTag = "chip_preview_active_board",
+            )
+            InLoveChoiceChip(
+                label = if (isEnglish) "Expired → Love Days" else "Hết 24h → Đếm Ngày",
+                selected = !previewActiveBoard,
+                onClick = { previewActiveBoard = false },
+                testTag = "chip_preview_expired_fallback",
+            )
+        }
+        Spacer(modifier = Modifier.height(6.dp))
         LiveWidgetPreviewCard(
             config = config,
             loveDays = loveDays,
             meta = meta,
             isEnglish = isEnglish,
+            previewActiveBoard = previewActiveBoard,
         )
 
         Spacer(modifier = Modifier.height(6.dp))
@@ -294,6 +314,11 @@ fun WidgetStudioSheet(
             checked = config.showQuickActions,
             onCheckedChange = { config = config.copy(showQuickActions = it) },
         )
+        ToggleRow(
+            label = if (isEnglish) "Auto-show Love Days after 24h board expires" else "Bảng Đôi tự chuyển Đếm Ngày sau 24h",
+            checked = config.fallbackToLoveDaysOnExpiry,
+            onCheckedChange = { config = config.copy(fallbackToLoveDaysOnExpiry = it) },
+        )
 
         if (config.showQuickActions) {
             SectionLabel(if (isEnglish) "Quick Actions (Max 4)" else "Phím Tắt Mở Tính Năng (Tối đa 4)")
@@ -332,6 +357,7 @@ private fun LiveWidgetPreviewCard(
     loveDays: Int,
     meta: CoupleWidgetMeta,
     isEnglish: Boolean,
+    previewActiveBoard: Boolean = false,
 ) {
     val clean = config.sanitized()
     val theme = clean.resolvedTheme()
@@ -357,79 +383,101 @@ private fun LiveWidgetPreviewCard(
             .testTag("widget_live_preview"),
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            Image(
-                bitmap = previewBitmap,
-                contentDescription = null,
-                contentScale = ContentScale.FillBounds,
-                modifier = Modifier.fillMaxSize(),
-            )
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(14.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                val names = meta.formattedNames().ifBlank { if (isEnglish) "You ❤ Partner" else "Bạn ❤ Người ấy" }
-                if (clean.showCoupleNames) {
+            if (previewActiveBoard) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color(0xFF16221B))
+                        .padding(14.dp),
+                ) {
                     Text(
-                        text = names,
-                        fontSize = 12.sp,
+                        text = if (isEnglish) "You · 23h left" else "Bạn vẽ · Còn 23g",
+                        color = Color(0xFFFFD6DF),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.align(Alignment.TopStart),
+                    )
+                    Text(
+                        text = "❤️  🤗  ✨",
+                        fontSize = 18.sp,
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                    )
+                }
+            } else {
+                Image(
+                    bitmap = previewBitmap,
+                    contentDescription = null,
+                    contentScale = ContentScale.FillBounds,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    val names = meta.formattedNames().ifBlank { if (isEnglish) "You ❤ Partner" else "Bạn ❤ Người ấy" }
+                    if (clean.showCoupleNames) {
+                        Text(
+                            text = names,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = accentColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Text(
+                        text = loveDays.coerceAtLeast(1).toString(),
+                        fontFamily = fontFamily,
+                        fontSize = 34.sp,
                         fontWeight = FontWeight.Bold,
-                        color = accentColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Text(
-                    text = loveDays.coerceAtLeast(1).toString(),
-                    fontFamily = fontFamily,
-                    fontSize = 34.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = primaryColor,
-                )
-                Text(
-                    text = if (isEnglish) "days together" else "ngày bên nhau",
-                    fontSize = 12.sp,
-                    color = secondaryColor,
-                )
-                if (clean.customNote.isNotBlank()) {
-                    Text(
-                        text = "“${clean.customNote}”",
-                        fontSize = 11.5.sp,
-                        fontStyle = FontStyle.Italic,
                         color = primaryColor,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
-                }
-                val metaParts = buildList {
-                    if (clean.showStartDate && meta.startDateText.isNotBlank()) add(meta.startDateText)
-                    if (clean.showNextMilestone && meta.nextMilestoneText.isNotBlank()) add(meta.nextMilestoneText)
-                }
-                if (metaParts.isNotEmpty()) {
                     Text(
-                        text = metaParts.joinToString(" • "),
-                        fontSize = 10.5.sp,
+                        text = if (isEnglish) "days together" else "ngày bên nhau",
+                        fontSize = 12.sp,
                         color = secondaryColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
-                }
-                if (clean.showQuickActions && clean.quickActions.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                    ) {
-                        clean.quickActions.forEach { action ->
-                            Text(
-                                text = "${action.emoji} ${if (isEnglish) action.labelEn else action.labelVi}",
-                                fontSize = 10.5.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = accentColor,
-                            )
+                    if (clean.customNote.isNotBlank()) {
+                        Text(
+                            text = "“${clean.customNote}”",
+                            fontSize = 11.5.sp,
+                            fontStyle = FontStyle.Italic,
+                            color = primaryColor,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    val metaParts = buildList {
+                        if (clean.showStartDate && meta.startDateText.isNotBlank()) add(meta.startDateText)
+                        if (clean.showNextMilestone && meta.nextMilestoneText.isNotBlank()) add(meta.nextMilestoneText)
+                    }
+                    if (metaParts.isNotEmpty()) {
+                        Text(
+                            text = metaParts.joinToString(" • "),
+                            fontSize = 10.5.sp,
+                            color = secondaryColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (clean.showQuickActions && clean.quickActions.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceEvenly,
+                        ) {
+                            clean.quickActions.forEach { action ->
+                                Text(
+                                    text = "${action.emoji} ${if (isEnglish) action.labelEn else action.labelVi}",
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = accentColor,
+                                )
+                            }
                         }
                     }
                 }

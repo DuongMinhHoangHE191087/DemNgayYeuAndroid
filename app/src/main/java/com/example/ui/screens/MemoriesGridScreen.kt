@@ -114,6 +114,7 @@ import com.example.domain.media.MediaKind
 import com.example.domain.media.MemoryMediaFile
 import com.example.domain.media.formatMediaSize
 import com.example.ui.components.PrimaryGradientButton
+import com.example.ui.components.pressClickable
 import com.example.ui.components.rememberMemoryUri
 import com.example.ui.components.SecondaryButton
 import com.example.ui.components.disabledLook
@@ -346,7 +347,7 @@ private fun MemoryCardItem(
       .aspectRatio(0.82f)
       .clip(RoundedCornerShape(20.dp))
       .border(1.2.dp, Color(0xFFFFE0E9), RoundedCornerShape(20.dp))
-      .clickable { onClick() }
+      .pressClickable(onClick = onClick)
       .testTag("memory_card_${memory.id}")
   ) {
     Box(modifier = Modifier.fillMaxSize().background(Color(0xFFFFE9F0))) {
@@ -544,31 +545,15 @@ private fun MemoryCardItem(
 }
 
 @Composable
-private fun EmptyMemoriesCard(
-  strings: com.example.ui.util.AppStrings,
-  selectedFilter: String,
-  onAddClick: () -> Unit,
-  isEnglish: Boolean = false
-) {
+private fun EmptyMemoriesCard(strings: com.example.ui.util.AppStrings, selectedFilter: String, onAddClick: () -> Unit, isEnglish: Boolean = false) {
   Surface(
     shape = RoundedCornerShape(26.dp),
     color = Color.White.copy(alpha = 0.98f),
-    modifier = Modifier
-      .fillMaxWidth()
-      .padding(vertical = 12.dp)
-      .border(1.dp, Color(0xFFFFDDE6), RoundedCornerShape(26.dp)),
+    modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp).border(1.dp, Color(0xFFFFDDE6), RoundedCornerShape(26.dp)),
     shadowElevation = 1.dp
   ) {
-    Column(
-      horizontalAlignment = Alignment.CenterHorizontally,
-      modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp)
-    ) {
-      Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-          .size(52.dp)
-          .background(Color(0xFFFFF0F5), CircleShape)
-      ) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp)) {
+      Box(contentAlignment = Alignment.Center, modifier = Modifier.size(52.dp).background(Color(0xFFFFF0F5), CircleShape)) {
         Icon(
           imageVector = when (selectedFilter) {
             "fav" -> Icons.Default.Favorite
@@ -582,7 +567,6 @@ private fun EmptyMemoriesCard(
       }
 
       Spacer(modifier = Modifier.height(10.dp))
-
       Text(
         text = when (selectedFilter) {
           "fav" -> if (isEnglish) "No favorite memories yet" else "Chưa có ảnh/video yêu thích nào"
@@ -594,7 +578,10 @@ private fun EmptyMemoriesCard(
         color = Color(0xFF880E4F),
         textAlign = TextAlign.Center
       )
-
+      Spacer(modifier = Modifier.height(4.dp))
+      Text(text = strings.memoryEmptySubtitle, style = MaterialTheme.typography.bodySmall, color = Color(0xFF4A1934), textAlign = TextAlign.Center)
+      Spacer(modifier = Modifier.height(12.dp))
+      PrimaryGradientButton(text = strings.btnAddMemory, onClick = onAddClick, modifier = Modifier.fillMaxWidth().heightIn(min = MinTouchBox))
     }
   }
 }

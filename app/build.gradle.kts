@@ -45,9 +45,12 @@ android {
 
     // Owner-controlled HTTPS site hosting /privacy, /terms and /delete-account (see docs/release/PLAY_RELEASE_CHECKLIST.md)
     buildConfigField("String", "LEGAL_BASE_URL", "\"${getEnv("LEGAL_BASE_URL", "https://inloveapp.com")}\"")
-    buildConfigField("String", "INLOVE_API_BASE_URL", "\"${getEnv("INLOVE_API_BASE_URL", "")}\"")
     buildConfigField("String", "ENTITLEMENT_VERIFY_PUBLIC_KEY", "\"${getEnv("ENTITLEMENT_VERIFY_PUBLIC_KEY", "")}\"")
     buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${getEnv("GOOGLE_WEB_CLIENT_ID", "")}\"")
+  }
+
+  androidResources {
+    localeFilters += listOf("vi", "en")
   }
 
   packaging {
@@ -56,8 +59,21 @@ android {
         "META-INF/LICENSE.md",
         "META-INF/LICENSE.txt",
         "META-INF/NOTICE.md",
-        "META-INF/NOTICE.txt"
+        "META-INF/NOTICE.txt",
+        "DebugProbesKt.bin",
+        "kotlin-tooling-metadata.json"
       )
+    }
+  }
+
+  if (findProperty("INLOVE_ABI_SPLITS")?.toString()?.toBoolean() == true) {
+    splits {
+      abi {
+        isEnable = true
+        reset()
+        include("arm64-v8a")
+        isUniversalApk = false
+      }
     }
   }
 
@@ -77,6 +93,8 @@ android {
     }
   }
 
+  val configuredBackendUrl = ((findProperty("INLOVE_API_BASE_URL") as String?) ?: getEnv("INLOVE_API_BASE_URL", "")).trim()
+
   buildTypes {
     release {
       isCrunchPngs = false
@@ -84,6 +102,8 @@ android {
       isShrinkResources = true
       signingConfig = signingConfigs.getByName("release")
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+      val releaseBackendUrl = if (configuredBackendUrl.startsWith("https://", ignoreCase = true)) configuredBackendUrl else ""
+      buildConfigField("String", "INLOVE_API_BASE_URL", "\"$releaseBackendUrl\"")
       val releaseAppId = project.findProperty("ADMOB_APP_ID_RELEASE")?.toString() ?: ""
       val releaseBannerId = project.findProperty("ADMOB_BANNER_ID_RELEASE")?.toString() ?: ""
       val releaseInterstitialId = project.findProperty("ADMOB_INTERSTITIAL_ID_RELEASE")?.toString() ?: ""
@@ -96,6 +116,8 @@ android {
     }
     debug {
       signingConfig = signingConfigs.getByName("debugConfig")
+      val debugBackendUrl = configuredBackendUrl.ifBlank { "http://10.0.2.2:8787" }
+      buildConfigField("String", "INLOVE_API_BASE_URL", "\"$debugBackendUrl\"")
       manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
       buildConfigField("String", "ADMOB_BANNER_ID", "\"ca-app-pub-3940256099942544/6300978111\"")
       buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"ca-app-pub-3940256099942544/1033173712\"")
@@ -117,6 +139,8 @@ android {
       isIncludeAndroidResources = true
       // CI logs show only the exception class otherwise; print expected/actual of a failing test.
       all {
+        it.maxHeapSize = "1024m"
+        it.forkEvery = 30
         it.testLogging { events("failed"); exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
         // repo1.maven.org rate-limits CI runners (HTTP 429) when Robolectric fetches android-all; use Google's Maven Central mirror.
         it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
@@ -192,7 +216,12 @@ secrets {
       "ENTITLEMENT_SIGNING_KEY_ID",
       "GOOGLE_PLAY_SERVICE_ACCOUNT_JSON",
       "GOOGLE_RTDN_VERIFICATION_TOKEN",
-      "APPLE_IAP_PRIVATE_KEY_P8"
+      "APPLE_IAP_PRIVATE_KEY_P8",
+      // Signing / local keystore env keys must never leak into BuildConfig (even typos in local .env)
+      "STORE_PASSWORD",
+      "KEY_PASSWORD",
+      "KEYSTORE_PATH",
+      "nSTORE_PASSWORD"
     )
   )
 }
@@ -308,6 +337,7 @@ gradle.taskGraph.whenReady {
     listOf("ADMOB_APP_ID_RELEASE", "ADMOB_BANNER_ID_RELEASE").forEach {
       val v = project.findProperty(it)?.toString()
       if (v.isNullOrBlank()) add("-P$it (gradle property)")
+      else if (v.contains("3940256099942544")) add("-P$it không được dùng Google Test ID (3940256099942544) trong release")
       else if (!Regex("""ca-app-pub-\d{16}[~/]\d{10}""").matches(v)) add("-P$it sai định dạng (ca-app-pub-XXXXXXXXXXXXXXXX~NNNNNNNNNN)")
     }
     listOf("STORE_PASSWORD", "KEY_PASSWORD").forEach { if (System.getenv(it).isNullOrBlank()) add("env $it") }

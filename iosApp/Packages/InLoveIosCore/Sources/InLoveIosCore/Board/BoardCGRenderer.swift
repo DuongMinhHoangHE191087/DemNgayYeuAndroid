@@ -14,6 +14,21 @@ public enum BoardCGRenderer {
         defer { ctx.restoreGState() }
         ctx.setFillColor(color(BoardPolicy.backgroundColor(doc.background)))
         ctx.fill(CGRect(x: 0, y: 0, width: size, height: size))
+        if doc.background == "slate_green" {
+            let step = size / 8
+            ctx.saveGState()
+            ctx.setStrokeColor(CGColor(red: 1, green: 1, blue: 1, alpha: 0.055))
+            ctx.setLineWidth(max(1, scale * 1.5))
+            for i in 1..<8 {
+                let offset = CGFloat(i) * step
+                ctx.move(to: CGPoint(x: offset, y: 0))
+                ctx.addLine(to: CGPoint(x: offset, y: size))
+                ctx.move(to: CGPoint(x: 0, y: offset))
+                ctx.addLine(to: CGPoint(x: size, y: offset))
+            }
+            ctx.strokePath()
+            ctx.restoreGState()
+        }
         for entry in BoardExpiry.ordered(BoardExpiry.visible(doc, nowMs: nowMs)) {
             ctx.saveGState()
             switch entry.element.t {

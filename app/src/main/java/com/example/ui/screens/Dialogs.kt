@@ -3,11 +3,7 @@ package com.example.ui.screens
 
 import androidx.compose.runtime.Composable
 import com.example.data.model.GiftIdeaEntity
-import com.example.ui.designsystem.inLoveOutlinedTextFieldColors
 import com.example.ui.viewmodel.InLoveViewModel
-
-@Composable
-fun dialogTextFieldColors() = inLoveOutlinedTextFieldColors()
 
 @Composable
 fun AddReminderDialog(

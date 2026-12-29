@@ -1,0 +1,12 @@
+// InLove iOS Release configuration — 1-step swap via Secrets.xcconfig or remote bootstrap adUnits.
+// NEVER put Google Test publisher ID (3940256099942544) in Release.
+#include "Base.xcconfig"
+
+ADMOB_APP_ID =
+ADMOB_BANNER_UNIT_ID =
+ADMOB_INTERSTITIAL_UNIT_ID =
+ADMOB_REWARDED_UNIT_ID =
+ADMOB_APP_OPEN_UNIT_ID =
+ADMOB_NATIVE_UNIT_ID =
+ADMOB_REWARDED_INTERSTITIAL_UNIT_ID =
+#include? "Secrets.xcconfig"

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.Celebration
@@ -42,9 +43,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.components.PrimaryGradientButton
 import com.example.ui.components.SecondaryButton
+import com.example.ui.designsystem.InLoveColors
 import com.example.ui.designsystem.InLoveLayoutGrid
+import com.example.ui.designsystem.InLoveStatusPill
 import com.example.ui.theme.CardBorder
 import com.example.ui.theme.InLoveFonts
+import com.example.ui.theme.LocalSeasonalTheme
 import com.example.ui.theme.MinTouchBox
 import com.example.ui.theme.Primary
 import com.example.ui.theme.TextDarkPlum
@@ -67,7 +71,11 @@ internal fun HomeNextMilestoneCard(
   onOpenGifts: () -> Unit,
   onOpenCalendar: () -> Unit,
   onCelebrate: () -> Unit,
+  landmarkBadge: String? = null,
+  logMemoryLabel: String = "",
+  onLogMemory: (() -> Unit)? = null,
 ) {
+  val seasonal = LocalSeasonalTheme.current
   val animatedMilestoneProgress by animateFloatAsState(
     targetValue = milestoneProgress,
     animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
@@ -77,7 +85,7 @@ internal fun HomeNextMilestoneCard(
   Card(
     shape = RoundedCornerShape(24.dp),
     colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = 0.98f)),
-    border = BorderStroke(1.2.dp, CardBorder),
+    border = BorderStroke(1.2.dp, if (seasonal.isCozyChristmas) seasonal.frameBorderColor else CardBorder),
     elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
     modifier = Modifier.fillMaxWidth()
   ) {
@@ -110,11 +118,21 @@ internal fun HomeNextMilestoneCard(
               fontSize = 12.sp,
               fontWeight = FontWeight.SemiBold,
               fontFeatureSettings = "tnum",
-              color = Primary,
+              color = InLoveColors.RoseHighlight,
             ),
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
           )
         }
+      }
+
+      landmarkBadge?.let { badge ->
+        Spacer(modifier = Modifier.height(6.dp))
+        InLoveStatusPill(
+          text = badge,
+          containerColor = InLoveColors.RoseTint,
+          contentColor = InLoveColors.RoseHighlight,
+          modifier = Modifier.testTag("milestone_landmark_badge"),
+        )
       }
 
       Spacer(modifier = Modifier.height(12.dp))
@@ -132,7 +150,7 @@ internal fun HomeNextMilestoneCard(
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             fontFeatureSettings = "tnum",
-            color = Primary,
+            color = InLoveColors.RoseHighlight,
           )
         )
       }
@@ -145,8 +163,8 @@ internal fun HomeNextMilestoneCard(
           .fillMaxWidth()
           .height(8.dp)
           .clip(RoundedCornerShape(50.dp)),
-        color = Primary,
-        trackColor = Color(0xFFFFD1DF)
+        color = if (seasonal.isCozyChristmas) seasonal.pineAccent else Primary,
+        trackColor = if (seasonal.isCozyChristmas) seasonal.pineTint else Color(0xFFFFD1DF)
       )
 
       Spacer(modifier = Modifier.height(10.dp))
@@ -188,6 +206,17 @@ internal fun HomeNextMilestoneCard(
           color = Color.White,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis
+        )
+      }
+
+      if (onLogMemory != null && logMemoryLabel.isNotBlank()) {
+        Spacer(modifier = Modifier.height(8.dp))
+        SecondaryButton(
+          text = logMemoryLabel,
+          onClick = onLogMemory,
+          icon = Icons.Filled.Bookmarks,
+          modifier = Modifier.fillMaxWidth().heightIn(min = MinTouchBox),
+          testTag = "btn_milestone_log_memory",
         )
       }
     }

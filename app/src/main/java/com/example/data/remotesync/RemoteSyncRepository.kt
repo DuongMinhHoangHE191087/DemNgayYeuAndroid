@@ -8,6 +8,7 @@ import com.example.shared.monetization.RemoteAdPolicyConfig
 import com.example.shared.sync.DeviceRegistrationPayload
 import com.example.shared.sync.LocalRemoteSyncCache
 import com.example.shared.sync.PendingServerMutation
+import com.example.shared.sync.RemoteAdUnitsBundle
 import com.example.shared.sync.RemoteBootstrapResult
 import com.example.shared.sync.RemoteGiftAiCapability
 import com.example.shared.sync.RemoteHolidayItem
@@ -29,6 +30,7 @@ data class RemoteSyncUiState(
     val pendingMutationCount: Int = 0,
     val holidays: List<RemoteHolidayItem> = emptyList(),
     val adPolicy: RemoteAdPolicyConfig = RemoteAdPolicyConfig(),
+    val adUnits: RemoteAdUnitsBundle = RemoteAdUnitsBundle(),
     val giftAiCapability: RemoteGiftAiCapability = RemoteGiftAiCapability(),
 )
 
@@ -47,6 +49,8 @@ class RemoteSyncRepository(
     private val scope: CoroutineScope = CoroutineScope(Dispatchers.IO),
     private val clock: () -> Long = { System.currentTimeMillis() },
     private val onServerEntitlement: ((isVip: Boolean, productId: String?, revokedByAdmin: Boolean, isTestUser: Boolean) -> Unit)? = null,
+    private val onAdUnitsUpdated: ((RemoteAdUnitsBundle) -> Unit)? = null,
+    private val onAppPluginPlacementJson: ((String) -> Unit)? = null,
 ) {
     private val _uiState = MutableStateFlow(RemoteSyncUiState(isOnline = isOnlineFlow.value))
     val uiState: StateFlow<RemoteSyncUiState> = _uiState.asStateFlow()
@@ -117,6 +121,7 @@ class RemoteSyncRepository(
                         etag = res.etag ?: current.etag,
                         versions = res.payload.versions,
                         adPolicy = res.payload.adPolicy?.clamped() ?: current.adPolicy,
+                        adUnits = res.payload.adUnits ?: current.adUnits,
                         holidays = res.payload.holidays,
                         templates = res.payload.notificationTemplates,
                         serverEntitlement = res.payload.entitlement ?: current.serverEntitlement,
@@ -126,6 +131,7 @@ class RemoteSyncRepository(
                     )
                     store.save(merged)
                     persistGiftCatalogIfPresent(res.rawJson, res.etag)
+                    applyAppPluginRcIfPresent(res.rawJson)
                     applyCache(merged, true, backendConfigured = true)
                     true
                 }
@@ -164,6 +170,19 @@ class RemoteSyncRepository(
         catalogRepository?.initialize()
     }
 
+    private fun applyAppPluginRcIfPresent(rawBootstrapJson: String) {
+        val callback = onAppPluginPlacementJson ?: return
+        val placementJson = runCatching {
+            val rc = JSONObject(rawBootstrapJson).optJSONObject("appPluginRc") ?: return
+            when (val cf = rc.opt("cf_ads_placement")) {
+                is JSONObject -> cf.toString()
+                is String -> cf.trim().takeIf { it.startsWith("{") }
+                else -> null
+            }
+        }.getOrNull() ?: return
+        callback(placementJson)
+    }
+
     fun reportAdEvent(countryCode: String, adFormat: String, event: String) {
         if (!isOnlineFlow.value) return
         scope.launch {
@@ -186,6 +205,7 @@ class RemoteSyncRepository(
             }
             onServerEntitlement?.invoke(ent.isVip, ent.activeProductId, ent.revokedByAdmin, ent.isTestUser)
         }
+        onAdUnitsUpdated?.invoke(cache.adUnits)
         _uiState.value = _uiState.value.copy(
             isOnline = online,
             isBackendConfigured = backendConfigured,
@@ -193,6 +213,7 @@ class RemoteSyncRepository(
             pendingMutationCount = cache.pendingMutations.size,
             holidays = cache.holidays,
             adPolicy = clampedPolicy,
+            adUnits = cache.adUnits,
             giftAiCapability = cache.giftAiCapability,
         )
     }

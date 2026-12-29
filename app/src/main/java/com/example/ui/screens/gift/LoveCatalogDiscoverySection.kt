@@ -78,6 +78,7 @@ fun LoveCatalogDiscoverySection(
     modifier: Modifier = Modifier,
 ) {
     val selectedMarket by controller.selectedMarket.collectAsState()
+    val mergedCatalog by controller.mergedCatalog.collectAsState()
     val selectedTab by controller.selectedTab.collectAsState()
     val flowerFilter by controller.flowerPairingFilter.collectAsState()
     val searchQuery by controller.searchQuery.collectAsState()
@@ -235,11 +236,13 @@ fun LoveCatalogDiscoverySection(
         )
 
         // Render Active List Content
+        val onResetFilters = { controller.clearFilters() }
         when (selectedTab) {
             CatalogCategoryTab.COMBOS -> {
-                val combos = remember(selectedMarket, flowerFilter, searchQuery, selectedBudgetTier, dossier) {
+                val combos = remember(mergedCatalog, selectedMarket, flowerFilter, searchQuery, selectedBudgetTier, dossier) {
                     controller.recommendGiftCombos(dossier, isEnglish)
                 }
+                if (combos.isEmpty()) EmptyCatalogSearchCard(isEnglish = isEnglish, onReset = onResetFilters)
                 combos.forEach { scored ->
                     GiftComboCard(
                         scored = scored,
@@ -250,9 +253,10 @@ fun LoveCatalogDiscoverySection(
                 }
             }
             CatalogCategoryTab.COUPLE_ITEMS -> {
-                val items = remember(selectedMarket, selectedSubtlety, searchQuery, selectedBudgetTier, dossier) {
+                val items = remember(mergedCatalog, selectedMarket, selectedSubtlety, searchQuery, selectedBudgetTier, dossier) {
                     controller.recommendCoupleItems(dossier, isEnglish)
                 }
+                if (items.isEmpty()) EmptyCatalogSearchCard(isEnglish = isEnglish, onReset = onResetFilters)
                 items.forEach { scored ->
                     CoupleItemCard(
                         scored = scored,
@@ -262,9 +266,10 @@ fun LoveCatalogDiscoverySection(
                 }
             }
             CatalogCategoryTab.DINING -> {
-                val spots = remember(selectedMarket, searchQuery, selectedBudgetTier, dossier) {
+                val spots = remember(mergedCatalog, selectedMarket, searchQuery, selectedBudgetTier, dossier) {
                     controller.recommendDiningSpots(dossier, isEnglish)
                 }
+                if (spots.isEmpty()) EmptyCatalogSearchCard(isEnglish = isEnglish, onReset = onResetFilters)
                 spots.forEach { scored ->
                     DiningSpotCard(
                         scored = scored,
@@ -274,9 +279,10 @@ fun LoveCatalogDiscoverySection(
                 }
             }
             CatalogCategoryTab.OUTINGS -> {
-                val trends = remember(selectedMarket, searchQuery, selectedBudgetTier, dossier) {
+                val trends = remember(mergedCatalog, selectedMarket, searchQuery, selectedBudgetTier, dossier) {
                     controller.recommendOutingTrends(dossier, isEnglish)
                 }
+                if (trends.isEmpty()) EmptyCatalogSearchCard(isEnglish = isEnglish, onReset = onResetFilters)
                 trends.forEach { scored ->
                     OutingTrendCard(
                         scored = scored,
@@ -286,14 +292,39 @@ fun LoveCatalogDiscoverySection(
                 }
             }
             CatalogCategoryTab.MILESTONES -> {
-                val milestones = remember(selectedMarket, searchQuery) {
+                val milestones = remember(mergedCatalog, selectedMarket, searchQuery) {
                     controller.filterMilestones(searchQuery)
                 }
+                if (milestones.isEmpty()) EmptyCatalogSearchCard(isEnglish = isEnglish, onReset = onResetFilters)
                 milestones.forEach { item ->
                     MilestoneCard(item = item, isEnglish = isEnglish)
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun EmptyCatalogSearchCard(isEnglish: Boolean, onReset: () -> Unit) {
+    InLoveSurfaceCard(
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = 16.dp,
+        containerColor = InLoveColors.SoftBlushCard,
+        borderColor = InLoveColors.BorderRose,
+    ) {
+        Text(
+            text = if (isEnglish) "No matching ideas found" else "Chưa tìm thấy gợi ý phù hợp",
+            style = InLoveTypography.CardTitle,
+        )
+        Text(
+            text = if (isEnglish) "Try clearing search or filter chips to browse all curated romance ideas." else "Thử xóa từ khóa hoặc bộ lọc để xem toàn bộ gợi ý lãng mạn.",
+            style = InLoveTypography.CardSubtitle,
+        )
+        SecondaryButton(
+            text = if (isEnglish) "Reset filters" else "Đặt lại bộ lọc",
+            onClick = onReset,
+            modifier = Modifier.fillMaxWidth().heightIn(min = MinTouchBox),
+        )
     }
 }
 
@@ -322,9 +353,10 @@ private fun GiftComboCard(
             )
             Text(
                 text = "${scored.score}%",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = Primary,
+                style = InLoveTypography.TabularMetric.copy(
+                    fontSize = 12.sp,
+                    color = InLoveColors.RoseHighlight,
+                ),
             )
         }
 

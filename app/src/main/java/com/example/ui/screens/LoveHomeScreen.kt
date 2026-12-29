@@ -31,6 +31,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,23 +42,33 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.ContentScale
+import android.content.Context
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.data.model.PRIVACY_PRIVATE
+import com.example.data.prompts.DailyCoupleQuestionStore
+import com.example.shared.prompts.DailyCoupleQuestionCatalog
 import com.example.ui.components.AnniversaryMemoriesWidget
 import com.example.ui.components.LoveDaysCalculatorWidget
 import com.example.ui.components.MilestoneBadgeDashboardCard
 import com.example.ui.components.pressClickable
 import com.example.ui.designsystem.InLoveLayoutGrid
+import com.example.ui.screens.home.AmbientChristmasSnowCanvas
 import com.example.ui.screens.home.AmbientFloatingHeartsCanvasContent
+import com.example.ui.screens.home.DailyCoupleQuestionCard
 import com.example.ui.screens.home.HomeCoupleProfileCard
 import com.example.ui.screens.home.HomeCoupleReflectionsCard
 import com.example.ui.screens.home.HomeDaysCounterHero
 import com.example.ui.screens.home.HomeNextMilestoneCard
 import com.example.ui.screens.home.HomeStatusBanners
+import com.example.ui.screens.settings.HomeSeasonalThemeChip
+import com.example.ui.theme.InLoveThemeMode
+import com.example.ui.theme.LocalSeasonalTheme
 import com.example.ui.screens.home.NextOccasionReadinessCard
 import com.example.ui.theme.CardBorder
 import com.example.ui.theme.MinTouchBox
@@ -66,8 +77,11 @@ import com.example.ui.util.LocalizedStrings
 import com.example.ui.util.displayMeName
 import com.example.ui.util.displayPartnerName
 import com.example.ui.viewmodel.InLoveViewModel
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 const val CHERRY_BLOSSOM_BG =
   "https://images.unsplash.com/photo-1522383225653-ed111181a951?q=80&w=1080&auto=format&fit=crop"
@@ -107,17 +121,33 @@ fun LoveHomeScreen(
   val nextReadiness by viewModel.nextOccasionReadiness.collectAsState()
   val isSacredCelebrationToday by viewModel.isSacredCelebrationToday.collectAsState()
   val appLanguage by viewModel.appLanguage.collectAsState()
+  val themeMode by viewModel.themeMode.collectAsState()
+  val christmasFrameEnabled by viewModel.christmasHeroFrameEnabled.collectAsState()
+  val seasonal = LocalSeasonalTheme.current
   val strings = LocalizedStrings.get(appLanguage)
   val isEnglish = appLanguage == AppLanguage.EN
   val meLabel = displayMeName(boyName, isEnglish)
   val partnerLabel = displayPartnerName(girlName, isEnglish)
 
+  val context = LocalContext.current
+  val coroutineScope = rememberCoroutineScope()
+  val dailyQuestionStore = remember(context) {
+    DailyCoupleQuestionStore(
+      context.applicationContext.getSharedPreferences(
+        DailyCoupleQuestionStore.PREF_FILE_NAME,
+        Context.MODE_PRIVATE
+      )
+    )
+  }
+  var dailyQuestionState by remember { mutableStateOf(dailyQuestionStore.loadForDate()) }
+
   val scrollState = rememberScrollState()
   var showEditLoveTitleDialog by remember { mutableStateOf(false) }
 
-  val nextMilestone = ((loveDays / 100) + 1) * 100
+  val nextMilestone = DailyCoupleQuestionCatalog.nextLandmarkMilestone(loveDays)
   val daysRemaining = (nextMilestone - loveDays).coerceAtLeast(1)
-  val milestoneProgress = ((loveDays % 100).toFloat() / 100f).coerceIn(0.05f, 1f)
+  val milestoneProgress = DailyCoupleQuestionCatalog.milestoneProgressFraction(loveDays)
+  val landmarkBadge = DailyCoupleQuestionCatalog.landmarkBadgeText(nextMilestone, isEnglish)
   // No start date = no count: the counter toasts hint at the start date instead of printing "0 days".
   val noDateHint = if (isEnglish) "Set your start date to count the days together" else "Hãy chọn ngày bắt đầu để đếm ngày yêu nhau"
 
@@ -154,13 +184,13 @@ fun LoveHomeScreen(
     Box(
       modifier = Modifier
         .fillMaxSize()
-        .background(
-          Brush.verticalGradient(
-            listOf(Color(0x70FFF5F8), Color(0x55FFE4E1), Color(0x75FCE4EC), Color(0xF5FFF0F5))
-          )
-        )
+        .background(Brush.verticalGradient(seasonal.backdropTintColors))
     )
-    AmbientFloatingHeartsCanvas(modifier = Modifier.fillMaxSize())
+    if (seasonal.isCozyChristmas) {
+      AmbientChristmasSnowCanvas(modifier = Modifier.fillMaxSize())
+    } else {
+      AmbientFloatingHeartsCanvas(modifier = Modifier.fillMaxSize())
+    }
 
     Column(
       modifier = Modifier
@@ -218,6 +248,21 @@ fun LoveHomeScreen(
 
       Spacer(modifier = Modifier.height(8.dp))
 
+      HomeSeasonalThemeChip(
+        currentMode = themeMode,
+        isEnglish = isEnglish,
+        onToggleMode = {
+          val next = if (themeMode == InLoveThemeMode.COZY_CHRISTMAS) {
+            InLoveThemeMode.ROMANTIC_ROSE
+          } else {
+            InLoveThemeMode.COZY_CHRISTMAS
+          }
+          viewModel.setThemeMode(next)
+        },
+      )
+
+      Spacer(modifier = Modifier.height(8.dp))
+
       HomeStatusBanners(
         isOnline = isOnline,
         hasLocalOrOnlineName = currentOnlineUser.isProfileSetup || boyName.isNotBlank(),
@@ -244,7 +289,8 @@ fun LoveHomeScreen(
           val toastMsg = if (isEnglish) "$loveDays wonderful days together" else "Bên nhau $loveDays ngày thật ngọt ngào"
           viewModel.showToast(if (loveDays > 0) toastMsg else noDateHint)
         },
-        onEditTitleClick = { showEditLoveTitleDialog = true }
+        onEditTitleClick = { showEditLoveTitleDialog = true },
+        christmasFrameEnabled = christmasFrameEnabled,
       )
 
       Spacer(modifier = Modifier.height(14.dp))
@@ -349,7 +395,10 @@ fun LoveHomeScreen(
           celebrationButtonLabel = strings.milestoneCelebrationBtn,
           onOpenGifts = onNavigateToGifts,
           onOpenCalendar = onNavigateToCalendar,
-          onCelebrate = { viewModel.celebrateMilestoneAnniversary(if (isMilestoneReached) loveDays else nextMilestone) }
+          onCelebrate = { viewModel.celebrateMilestoneAnniversary(if (isMilestoneReached) loveDays else nextMilestone) },
+          landmarkBadge = landmarkBadge,
+          logMemoryLabel = if (isEnglish) "Log milestone memory" else "Ghi kỷ niệm cột mốc",
+          onLogMemory = onNavigateToMemories,
         )
       }
 
@@ -360,9 +409,58 @@ fun LoveHomeScreen(
           isSacredCelebrationToday = isSacredCelebrationToday,
           isEnglish = isEnglish,
           onOpenGifts = onNavigateToGifts,
-          onOpenCalendar = onNavigateToCalendar
+          onOpenCalendar = onNavigateToCalendar,
+          onLogMemory = onNavigateToMemories,
         )
       }
+
+      Spacer(modifier = Modifier.height(14.dp))
+
+      DailyCoupleQuestionCard(
+        state = dailyQuestionState,
+        isEnglish = isEnglish,
+        meLabel = meLabel,
+        partnerLabel = partnerLabel,
+        onSaveAnswer = { answer, partnerNote ->
+          dailyQuestionState = dailyQuestionStore.saveAnswer(answer = answer, partnerNote = partnerNote)
+          viewModel.triggerFloatingHearts()
+          viewModel.showToast(
+            if (isEnglish) "Today's couple note saved!" else "Đã lưu câu trả lời hôm nay!"
+          )
+        },
+        onSaveToMemory = {
+          if (dailyQuestionState.savedToMemory) {
+            onNavigateToMemories()
+          } else {
+            val snapshot = dailyQuestionState
+            val promptTitle = if (isEnglish) snapshot.question.promptEn else snapshot.question.promptVi
+            val fullNote = buildString {
+              append(meLabel).append(": ").append(snapshot.myAnswer)
+              if (snapshot.partnerPreviewNote.isNotBlank()) {
+                append("\n").append(partnerLabel).append(": ").append(snapshot.partnerPreviewNote)
+              }
+            }
+            val dateText = LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+            val privacy = if (currentOnlineUser.uid.isBlank()) PRIVACY_PRIVATE else "COUPLE_ONLY"
+            coroutineScope.launch {
+              val saved = viewModel.saveSharedMemory(
+                title = promptTitle.take(72),
+                dateText = dateText,
+                photoUri = "",
+                note = fullNote,
+                location = "",
+                media = null,
+                coverUri = null,
+                privacyLevel = privacy,
+                anniversaryTitle = if (isEnglish) "Daily Prompt" else "Hỏi Đáp Mỗi Ngày",
+              )
+              if (saved) {
+                dailyQuestionState = dailyQuestionStore.markSavedToMemory()
+              }
+            }
+          }
+        },
+      )
       com.example.ui.screens.home.HomeReleaseCards(isEnglish = isEnglish)
 
       Spacer(modifier = Modifier.height(14.dp))

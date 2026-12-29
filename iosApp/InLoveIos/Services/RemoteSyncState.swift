@@ -61,6 +61,20 @@ public final class RemoteSyncState: ObservableObject {
         pendingMutationsCount = cache.pendingMutations.count
         lastSyncedAtMs = cache.lastSyncedAtMs
         adManager.applyRemoteConfig(cache.adPolicy)
+        #if DEBUG
+        let isDebug = true
+        #else
+        let isDebug = false
+        #endif
+        let fallbackUnits = RemoteAdUnitsPlatform(
+            banner: Bundle.main.object(forInfoDictionaryKey: "ADMOB_BANNER_UNIT_ID") as? String,
+            interstitial: Bundle.main.object(forInfoDictionaryKey: "ADMOB_INTERSTITIAL_UNIT_ID") as? String,
+            rewarded: Bundle.main.object(forInfoDictionaryKey: "ADMOB_REWARDED_UNIT_ID") as? String,
+            app_open: Bundle.main.object(forInfoDictionaryKey: "ADMOB_APP_OPEN_UNIT_ID") as? String,
+            native: Bundle.main.object(forInfoDictionaryKey: "ADMOB_NATIVE_UNIT_ID") as? String,
+            rewarded_interstitial: Bundle.main.object(forInfoDictionaryKey: "ADMOB_REWARDED_INTERSTITIAL_UNIT_ID") as? String
+        )
+        adManager.applyRemoteAdUnits(cache.adUnits, fallback: fallbackUnits, isDebugBuild: isDebug)
         if let ent = cache.entitlement {
             serverIsVip = ent.isVip
             serverIsTestUser = ent.isTestUser

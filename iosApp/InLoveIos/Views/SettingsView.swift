@@ -5,6 +5,7 @@ public struct SettingsView: View {
     @EnvironmentObject private var env: AppEnvironment
     @State private var showProfileEditor = false
     @State private var showPrivacyDisclosure = false
+    @State private var showSupportTicketSheet = false
     @State private var copiedCode = false
 
     public init() {}
@@ -21,6 +22,7 @@ public struct SettingsView: View {
                     notificationsCard
                     AppLockSettingsSection()
                     ByokGeminiSettingsSection()
+                    supportTicketCard
                     legalLinksCard
                 }
                 .padding(.horizontal, InLoveMetrics.screenMargin)
@@ -30,6 +32,10 @@ public struct SettingsView: View {
             .navigationTitle(env.isEnglish ? "Settings" : "Cài Đặt")
             .sheet(isPresented: $showProfileEditor) {
                 CoupleProfileEditSheet()
+                    .environmentObject(env)
+            }
+            .sheet(isPresented: $showSupportTicketSheet) {
+                SupportTicketSheet(coupleCode: env.coupleCode)
                     .environmentObject(env)
             }
         }
@@ -253,6 +259,32 @@ public struct SettingsView: View {
                 .frame(minHeight: InLoveMetrics.minTapTarget)
         }
         .foregroundStyle(InLoveColors.deepPlum)
+        .inLoveCard()
+    }
+
+    private var supportTicketCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label(
+                env.isEnglish ? "Support & Bug Report" : "Hỗ trợ & Báo lỗi",
+                systemImage: "ladybug.fill"
+            )
+            .font(InLoveTypography.serifHeadline)
+            .foregroundStyle(InLoveColors.deepPlum)
+
+            Text(
+                env.isEnglish
+                    ? "Send a structured support ticket or track your ticket code."
+                    : "Gửi báo lỗi chi tiết hoặc tra cứu mã phiếu hỗ trợ của bạn."
+            )
+            .font(.caption)
+            .foregroundStyle(InLoveColors.subtlePlum)
+
+            Button(env.isEnglish ? "Report Issue / Support Ticket" : "Gửi phiếu hỗ trợ / Báo lỗi") {
+                showSupportTicketSheet = true
+            }
+            .buttonStyle(InLoveSecondaryButtonStyle())
+            .inLoveTapTarget()
+        }
         .inLoveCard()
     }
 

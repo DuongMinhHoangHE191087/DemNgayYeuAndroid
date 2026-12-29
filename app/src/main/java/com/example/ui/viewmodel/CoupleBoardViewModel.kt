@@ -32,6 +32,8 @@ enum class BoardTool { PEN, ERASER, TEXT, ICON, MOVE }
 
 enum class BoardMessage { QUEUED_OFFLINE, SEND_FAILED, FULL, KEEPSAKE_SAVED, KEEPSAKE_FAILED, KEEPSAKE_EMPTY }
 
+enum class BoardAttribution { NONE, MINE, PARTNER, BOTH }
+
 sealed interface BoardEvent {
     data object OpenPaywall : BoardEvent
 }
@@ -148,6 +150,26 @@ class CoupleBoardViewModel(
         val d = _state.value.draft
         val id = BoardHitTest.hit(BoardExpiry.visible(d, nowMs()), x, y) ?: return
         commit(d.copy(elements = d.elements - id))
+    }
+
+    /** Clears all currently visible elements into the undo stack. */
+    fun clearBoard() {
+        val d = _state.value.draft
+        val visibleKeys = BoardExpiry.visible(d, nowMs()).elements.keys
+        if (visibleKeys.isEmpty()) return
+        commit(d.copy(elements = d.elements - visibleKeys))
+    }
+
+    fun attributionFor(doc: BoardDoc, now: Long): BoardAttribution {
+        val elements = BoardExpiry.visible(doc, now).elements.values
+        if (elements.isEmpty()) return BoardAttribution.NONE
+        var hasMine = false
+        var hasPartner = false
+        for (e in elements) {
+            if (e.by == uid) hasMine = true else hasPartner = true
+            if (hasMine && hasPartner) return BoardAttribution.BOTH
+        }
+        return if (hasMine) BoardAttribution.MINE else BoardAttribution.PARTNER
     }
 
     /** Text/icons: [x],[y] is the new position. Strokes have no x/y: [x],[y] is the drag delta applied to every point. */
@@ -312,8 +334,10 @@ class CoupleBoardViewModel(
                 // Catch the render clock up first, so an element that is already expired is hidden now.
                 _renderNowMs.value = nowMs()
                 while (true) {
-                    val next = BoardExpiry.nextExpiryMs(d, nowMs()) ?: break
-                    delay(next + 1 - nowMs())
+                    val cur = nowMs()
+                    val next = BoardExpiry.nextExpiryMs(d, cur) ?: break
+                    val waitMs = minOf(next + 1 - cur, COUNTDOWN_TICK_MS).coerceAtLeast(100L)
+                    delay(waitMs)
                     _renderNowMs.value = nowMs()
                     _state.update { it.withReactions(it.base) }
                 }
@@ -323,5 +347,6 @@ class CoupleBoardViewModel(
 
     private companion object {
         val HEX = Regex("^#[0-9A-F]{6}$")
+        const val COUNTDOWN_TICK_MS = 60_000L
     }
 }

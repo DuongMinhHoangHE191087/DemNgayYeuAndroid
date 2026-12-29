@@ -19,6 +19,7 @@ public struct URLSessionRemoteSyncTransport: RemoteSyncTransport {
         var req = URLRequest(url: url)
         req.httpMethod = "GET"
         req.timeoutInterval = 15
+        req.setValue("inlove", forHTTPHeaderField: "x-app-id")
         if let ifNoneMatch, !ifNoneMatch.isEmpty {
             req.setValue(ifNoneMatch, forHTTPHeaderField: "If-None-Match")
         }
@@ -35,6 +36,7 @@ public struct URLSessionRemoteSyncTransport: RemoteSyncTransport {
         req.httpMethod = "POST"
         req.timeoutInterval = 15
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue("inlove", forHTTPHeaderField: "x-app-id")
         if let idToken, !idToken.isEmpty {
             req.setValue("Bearer \(idToken)", forHTTPHeaderField: "Authorization")
         }
@@ -146,6 +148,7 @@ public actor IosRemoteSyncService {
                 etag: etag ?? current.etag,
                 versions: bootstrap.versions,
                 adPolicy: bootstrap.adPolicy?.clamped() ?? current.adPolicy,
+                adUnits: bootstrap.adUnits ?? current.adUnits,
                 holidays: bootstrap.holidays,
                 entitlement: bootstrap.entitlement ?? current.entitlement,
                 lastSyncedAtMs: nowMs,

@@ -11,6 +11,7 @@ public struct CoupleWidgetSnapshot: Codable, Equatable, Sendable {
     public var nextOccasionDaysRemaining: Int?
     public var redacted: Bool
     public var updatedAtEpochMs: Int64
+    public var fallbackToLoveDaysOnExpiry: Bool
 
     public init(
         version: Int = 1,
@@ -22,7 +23,8 @@ public struct CoupleWidgetSnapshot: Codable, Equatable, Sendable {
         nextOccasionTitle: String = "",
         nextOccasionDaysRemaining: Int? = nil,
         redacted: Bool = false,
-        updatedAtEpochMs: LongLike = 0
+        updatedAtEpochMs: LongLike = 0,
+        fallbackToLoveDaysOnExpiry: Bool = true
     ) {
         self.version = version
         self.coupleTitle = coupleTitle
@@ -34,6 +36,36 @@ public struct CoupleWidgetSnapshot: Codable, Equatable, Sendable {
         self.nextOccasionDaysRemaining = nextOccasionDaysRemaining
         self.redacted = redacted
         self.updatedAtEpochMs = updatedAtEpochMs
+        self.fallbackToLoveDaysOnExpiry = fallbackToLoveDaysOnExpiry
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case version
+        case coupleTitle
+        case partner1Name
+        case partner2Name
+        case loveDays
+        case startDateIso
+        case nextOccasionTitle
+        case nextOccasionDaysRemaining
+        case redacted
+        case updatedAtEpochMs
+        case fallbackToLoveDaysOnExpiry
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        version = try c.decodeIfPresent(Int.self, forKey: .version) ?? 1
+        coupleTitle = try c.decodeIfPresent(String.self, forKey: .coupleTitle) ?? ""
+        partner1Name = try c.decodeIfPresent(String.self, forKey: .partner1Name) ?? ""
+        partner2Name = try c.decodeIfPresent(String.self, forKey: .partner2Name) ?? ""
+        loveDays = try c.decodeIfPresent(Int.self, forKey: .loveDays) ?? 0
+        startDateIso = try c.decodeIfPresent(String.self, forKey: .startDateIso) ?? ""
+        nextOccasionTitle = try c.decodeIfPresent(String.self, forKey: .nextOccasionTitle) ?? ""
+        nextOccasionDaysRemaining = try c.decodeIfPresent(Int.self, forKey: .nextOccasionDaysRemaining)
+        redacted = try c.decodeIfPresent(Bool.self, forKey: .redacted) ?? false
+        updatedAtEpochMs = try c.decodeIfPresent(Int64.self, forKey: .updatedAtEpochMs) ?? 0
+        fallbackToLoveDaysOnExpiry = try c.decodeIfPresent(Bool.self, forKey: .fallbackToLoveDaysOnExpiry) ?? true
     }
 
     public typealias LongLike = Int64

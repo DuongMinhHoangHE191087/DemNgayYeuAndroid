@@ -1,5 +1,6 @@
 package com.example.ui.screens.board
 
+import com.example.ui.viewmodel.BoardAttribution
 import com.example.ui.viewmodel.BoardMessage
 
 /** All couple-board copy (vi / en). Kept out of strings.xml and Localization.kt on purpose. */
@@ -8,9 +9,11 @@ internal class BoardStrings(private val en: Boolean) {
 
   val title get() = t("Bảng Đen Đôi", "Couple Board")
   val send get() = t("Gửi", "Send")
+  val sendToWidgetCta get() = t("Gửi lên Widget màn hình chính (24h)", "Send to Home Widget (24h)")
   val sending get() = t("Đang gửi…", "Sending…")
   val undo get() = t("Hoàn tác", "Undo")
   val redo get() = t("Làm lại", "Redo")
+  val clear get() = t("Xoá bảng", "Clear")
   val pen get() = t("Bút", "Pen")
   val eraser get() = t("Tẩy", "Eraser")
   val text get() = t("Chữ", "Text")
@@ -66,12 +69,30 @@ internal class BoardStrings(private val en: Boolean) {
     else -> id
   }
 
+  fun attribution(attr: BoardAttribution): String = when (attr) {
+    BoardAttribution.MINE -> t("Bạn vẽ", "You drew")
+    BoardAttribution.PARTNER -> t("Người ấy vẽ", "Partner drew")
+    BoardAttribution.BOTH -> t("Bạn & Người ấy vẽ", "You & Partner drew")
+    BoardAttribution.NONE -> ""
+  }
+
+  fun countdown(remainingMs: Long): String {
+    val totalMin = (remainingMs / 60_000L).coerceAtLeast(0L)
+    val h = totalMin / 60L
+    val m = totalMin % 60L
+    return if (en) {
+      if (h > 0) "${h}h ${m}m left" else "${m.coerceAtLeast(1)}m left"
+    } else {
+      if (h > 0) "Còn ${h}g ${m}p" else "Còn ${m.coerceAtLeast(1)}p"
+    }
+  }
+
   fun backgroundName(id: String) = when (id) {
-    "black" -> t("Đen", "Black")
-    "slate_green" -> t("Xanh rêu", "Green")
-    "navy" -> t("Xanh navy", "Navy")
-    "plum" -> t("Tím mận", "Plum")
-    "kraft" -> "Kraft"
+    "black" -> t("Nhung tối", "Dark Velvet")
+    "slate_green" -> t("Bảng lưới", "Slate Grid")
+    "navy" -> t("Đêm xanh", "Midnight")
+    "plum" -> t("Hồng mận", "Blush Plum")
+    "kraft" -> t("Giấy kem", "Cream Kraft")
     else -> id
   }
 

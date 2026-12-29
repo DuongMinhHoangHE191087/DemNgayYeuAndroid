@@ -30,16 +30,53 @@ object GiftRanker {
   /** Quà hợp [occasion] theo cùng luật mà [rank] dùng để cộng điểm. */
   fun fitsOccasion(g: GiftIdeaEntity, occasion: String): Boolean = occasionFits(g, occasion.trim().lowercase())
 
+  /** Quét trực tiếp chuỗi targetInterests sau khi lowercase(), giữ nguyên ngữ nghĩa Unicode của split(',').trim(). */
+  private fun hasTargetInterest(lowerTargets: String, key: String): Boolean {
+    if (lowerTargets.isEmpty() || key.isEmpty()) return false
+    var start = 0
+    val len = lowerTargets.length
+    while (start <= len) {
+      val comma = lowerTargets.indexOf(',', start)
+      val end = if (comma == -1) len else comma
+      var s = start
+      var e = end
+      while (s < e && lowerTargets[s].isWhitespace()) s++
+      while (e > s && lowerTargets[e - 1].isWhitespace()) e--
+      if (e - s == key.length && lowerTargets.regionMatches(s, key, 0, key.length, ignoreCase = false)) {
+        return true
+      }
+      if (comma == -1) break
+      start = comma + 1
+    }
+    return false
+  }
+
+  private fun scoreIdea(g: GiftIdeaEntity, keys: List<String>, occ: String): Int {
+    val lowerTargets = g.targetInterests.lowercase()
+    val lowerText = text(g)
+    var s = 0
+    for (i in keys.indices) {
+      val k = keys[i]
+      if (hasTargetInterest(lowerTargets, k)) s += 3
+      if (lowerText.contains(k)) s += 1
+    }
+    if (occasionFits(g, occ)) s += 2
+    return s
+  }
+
   fun rank(ideas: List<GiftIdeaEntity>, interests: Set<String>, occasion: String = ""): List<GiftIdeaEntity> {
+    if (ideas.size <= 1) return ideas.toList()
     val keys = normalize(interests)
     val occ = occasion.trim().lowercase()
-    fun score(g: GiftIdeaEntity): Int {
-      val target = targets(g)
-      val text = text(g)
-      var s = keys.sumOf { k -> (if (k in target) 3 else 0) + (if (text.contains(k)) 1 else 0) }
-      if (occasionFits(g, occ)) s += 2
-      return s
+    if (keys.isEmpty() && occ.isEmpty()) return ideas.toList()
+
+    val n = ideas.size
+    val scores = IntArray(n) { idx -> scoreIdea(ideas[idx], keys, occ) }
+    val indices = Array(n) { it }
+    indices.sortWith { a, b ->
+      val cmp = scores[b].compareTo(scores[a])
+      if (cmp != 0) cmp else a.compareTo(b)
     }
-    return ideas.sortedByDescending { score(it) } // sortedBy ổn định
+    return List(n) { i -> ideas[indices[i]] }
   }
 }

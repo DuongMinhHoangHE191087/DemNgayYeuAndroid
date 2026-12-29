@@ -4,6 +4,8 @@ import android.app.Activity
 import android.app.Application
 import android.content.Context
 import com.example.shared.monetization.SacredZone
+import com.example.shared.sync.RemoteAdUnitsBundle
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Contract trừu tượng hóa toàn bộ nghiệp vụ quảng cáo Google AdMob.
@@ -22,7 +24,13 @@ interface AdsManager {
      * Trạng thái đồng thuận hiển thị quảng cáo từ UMP (User Messaging Platform).
      * Chỉ nạp hoặc hiển thị quảng cáo khi [canRequestAds] là true.
      */
-    val canRequestAds: kotlinx.coroutines.flow.StateFlow<Boolean>
+    val canRequestAds: StateFlow<Boolean>
+
+    /** Resolved AdMob Banner unit ID (remote `adUnits.android.banner` with BuildConfig fallback). */
+    val bannerAdUnitId: StateFlow<String>
+
+    /** Apply remote `adUnits` from `/api/v1/sync/bootstrap` with release test-ID protection. */
+    fun updateRemoteAdUnits(bundle: RemoteAdUnitsBundle) {}
 
     /** Khởi tạo Google Mobile Ads SDK và cấu hình Test Device IDs */
     fun initialize(context: Context)

@@ -80,27 +80,3 @@ fun ComposeBannerAd(
         )
     }
 }
-
-/**
- * Alias ngược tương thích với code cũ dùng [AdBannerPlaceholder].
- * Các màn hình đang gọi [AdBannerPlaceholder] không cần đổi tên — delegate về [ComposeBannerAd].
- *
- * @param isVip Nếu true, ẩn hoàn toàn banner.
- * @param onClick Không dùng nữa (banner tự xử lý click) — giữ signature để tránh breaking change.
- * @param onUpgradeClick Callback mở dialog nâng cấp VIP.
- * @param modifier Modifier tùy chỉnh.
- */
-@Composable
-fun AdBannerPlaceholder(
-    modifier: Modifier = Modifier,
-    isVip: Boolean = false,
-    onClick: (() -> Unit)? = null,
-    onUpgradeClick: (() -> Unit)? = null
-) {
-    // Delegate sang ComposeBannerAd thực — tham số onClick/onUpgradeClick không còn dùng
-    // nhưng giữ lại để không phải đổi tất cả call site trong MainActivity
-    ComposeBannerAd(
-        isVip = isVip,
-        modifier = modifier
-    )
-}

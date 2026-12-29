@@ -49,6 +49,7 @@ fun NextOccasionReadinessCard(
   isEnglish: Boolean,
   onOpenGifts: () -> Unit,
   onOpenCalendar: () -> Unit,
+  onLogMemory: (() -> Unit)? = null,
   modifier: Modifier = Modifier,
 ) {
   val isCelebration = isSacredCelebrationToday || readiness.stage == PreparationStage.TODAY_CELEBRATION
@@ -166,6 +167,17 @@ fun NextOccasionReadinessCard(
             .weight(1f)
             .heightIn(min = MinTouchBox),
           testTag = "btn_readiness_calendar"
+        )
+      }
+      if (onLogMemory != null) {
+        Spacer(modifier = Modifier.height(8.dp))
+        SecondaryButton(
+          text = if (isEnglish) "Log memory for this occasion" else "Ghi lại kỷ niệm dịp này",
+          onClick = onLogMemory,
+          modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = MinTouchBox),
+          testTag = "btn_readiness_log_memory"
         )
       }
     }

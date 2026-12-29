@@ -367,4 +367,41 @@ class CoupleBoardViewModelTest {
         assertEquals(t0 + 5001, vm.renderNowMs.value)
         assertTrue(BoardExpiry.visible(vm.draft, vm.renderNowMs.value).elements.isEmpty())
     }
+
+    @Test
+    fun clearBoard_removesElements_andSupportsUndoAndSend() {
+        val vm = vm(BoardDoc(elements = mapOf("e1" to el(recent), "e2" to el(recent))))
+        assertEquals(2, vm.draft.elements.size)
+        vm.clearBoard()
+        assertTrue(vm.draft.elements.isEmpty())
+        assertTrue(vm.state.value.canUndo)
+
+        vm.undo()
+        assertEquals(2, vm.draft.elements.size)
+
+        vm.redo()
+        assertTrue(vm.draft.elements.isEmpty())
+        vm.send()
+        val patch = repo.sentPatches.single()
+        assertEquals(setOf("e1", "e2"), patch.delete)
+        assertTrue(patch.set.isEmpty())
+    }
+
+    @Test
+    fun attributionFor_distinguishesSelfPartnerBothAndNone() {
+        val vm = vm(
+            BoardDoc(
+                elements = mapOf(
+                    "mine" to el(recent).copy(by = "me"),
+                    "theirs" to el(recent + 500).copy(by = "partner"),
+                ),
+            ),
+        )
+        assertEquals(BoardAttribution.BOTH, vm.attributionFor(vm.draft, t0))
+        val onlyMine = BoardDoc(elements = mapOf("mine" to el(recent).copy(by = "me")))
+        assertEquals(BoardAttribution.MINE, vm.attributionFor(onlyMine, t0))
+        val onlyPartner = BoardDoc(elements = mapOf("theirs" to el(recent).copy(by = "partner")))
+        assertEquals(BoardAttribution.PARTNER, vm.attributionFor(onlyPartner, t0))
+        assertEquals(BoardAttribution.NONE, vm.attributionFor(BoardDoc(), t0))
+    }
 }

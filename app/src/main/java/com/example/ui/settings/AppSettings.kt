@@ -14,4 +14,8 @@ interface AppSettings {
   fun saveSoundEnabled(enabled: Boolean)
   fun anniversaryNotificationsEnabled(): Boolean
   fun setAnniversaryNotificationsEnabled(enabled: Boolean)
+  fun seasonalThemeMode(): String = "romantic_rose"
+  fun saveSeasonalThemeMode(key: String) {}
+  fun christmasHeroFrameEnabled(): Boolean = true
+  fun setChristmasHeroFrameEnabled(enabled: Boolean) {}
 }

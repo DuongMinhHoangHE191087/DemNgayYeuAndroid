@@ -12,6 +12,62 @@ struct CoupleWidgetSnapshotRecord: Codable, Equatable {
     var nextOccasionDaysRemaining: Int?
     var redacted: Bool
     var updatedAtEpochMs: Int64
+    var fallbackToLoveDaysOnExpiry: Bool = true
+
+    enum CodingKeys: String, CodingKey {
+        case version
+        case coupleTitle
+        case partner1Name
+        case partner2Name
+        case loveDays
+        case startDateIso
+        case nextOccasionTitle
+        case nextOccasionDaysRemaining
+        case redacted
+        case updatedAtEpochMs
+        case fallbackToLoveDaysOnExpiry
+    }
+
+    init(
+        version: Int,
+        coupleTitle: String,
+        partner1Name: String,
+        partner2Name: String,
+        loveDays: Int,
+        startDateIso: String,
+        nextOccasionTitle: String,
+        nextOccasionDaysRemaining: Int?,
+        redacted: Bool,
+        updatedAtEpochMs: Int64,
+        fallbackToLoveDaysOnExpiry: Bool = true
+    ) {
+        self.version = version
+        self.coupleTitle = coupleTitle
+        self.partner1Name = partner1Name
+        self.partner2Name = partner2Name
+        self.loveDays = loveDays
+        self.startDateIso = startDateIso
+        self.nextOccasionTitle = nextOccasionTitle
+        self.nextOccasionDaysRemaining = nextOccasionDaysRemaining
+        self.redacted = redacted
+        self.updatedAtEpochMs = updatedAtEpochMs
+        self.fallbackToLoveDaysOnExpiry = fallbackToLoveDaysOnExpiry
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        version = try c.decodeIfPresent(Int.self, forKey: .version) ?? 1
+        coupleTitle = try c.decodeIfPresent(String.self, forKey: .coupleTitle) ?? ""
+        partner1Name = try c.decodeIfPresent(String.self, forKey: .partner1Name) ?? ""
+        partner2Name = try c.decodeIfPresent(String.self, forKey: .partner2Name) ?? ""
+        loveDays = try c.decodeIfPresent(Int.self, forKey: .loveDays) ?? 0
+        startDateIso = try c.decodeIfPresent(String.self, forKey: .startDateIso) ?? ""
+        nextOccasionTitle = try c.decodeIfPresent(String.self, forKey: .nextOccasionTitle) ?? ""
+        nextOccasionDaysRemaining = try c.decodeIfPresent(Int.self, forKey: .nextOccasionDaysRemaining)
+        redacted = try c.decodeIfPresent(Bool.self, forKey: .redacted) ?? false
+        updatedAtEpochMs = try c.decodeIfPresent(Int64.self, forKey: .updatedAtEpochMs) ?? 0
+        fallbackToLoveDaysOnExpiry = try c.decodeIfPresent(Bool.self, forKey: .fallbackToLoveDaysOnExpiry) ?? true
+    }
 
     static let preview = CoupleWidgetSnapshotRecord(
         version: 1,

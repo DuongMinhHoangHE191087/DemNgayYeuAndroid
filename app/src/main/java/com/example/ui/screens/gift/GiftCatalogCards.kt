@@ -365,12 +365,6 @@ fun GiftIllustrationCaption(isEnglish: Boolean, modifier: Modifier = Modifier) {
   }
 }
 
-fun giftChipIcon(key: String): ImageVector = when (key) {
-  GiftCatalog.ALL_KEY -> Icons.Filled.GridView
-  GiftCatalog.AI_KEY -> Icons.Filled.AutoFixHigh
-  else -> giftCategoryIcon(key)
-}
-
 fun giftCategoryIcon(categoryKey: String): ImageVector = when (categoryKey) {
   GiftCatalog.ROMANTIC -> Icons.Filled.Favorite
   GiftCatalog.JEWELRY -> Icons.Filled.AutoAwesome

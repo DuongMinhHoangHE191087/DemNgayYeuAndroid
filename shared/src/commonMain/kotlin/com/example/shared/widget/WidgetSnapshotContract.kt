@@ -18,6 +18,7 @@ data class CoupleWidgetSnapshot(
     val nextOccasionTitle: String = "",
     val nextOccasionDaysRemaining: Int? = null,
     val redacted: Boolean = false,
+    val fallbackToLoveDaysOnExpiry: Boolean = true,
     val updatedAtEpochMs: Long = 0L,
 ) {
     companion object {

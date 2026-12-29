@@ -53,6 +53,29 @@ public enum BoardExpiry {
         return Set(doc.elements.filter { $0.value.at <= cutoff }.keys)
     }
 
+    /// True when at least one drawing element (stroke, text, icon) is still within its 24h TTL.
+    public static func hasActiveElements(_ doc: BoardDoc, nowMs: Int64, ttlMs: Int64 = BoardPolicy.ttlMs) -> Bool {
+        let cutoff = nowMs - ttlMs
+        return doc.elements.values.contains { $0.at > cutoff }
+    }
+
+    /// Milliseconds remaining until the last visible element expires, or nil when already empty.
+    public static func remainingUntilEmptyMs(_ doc: BoardDoc, nowMs: Int64, ttlMs: Int64 = BoardPolicy.ttlMs) -> Int64? {
+        let cutoff = nowMs - ttlMs
+        var latestExpiry: Int64? = nil
+        for elem in doc.elements.values where elem.at > cutoff {
+            let (exp, overflow) = elem.at.addingReportingOverflow(ttlMs)
+            if !overflow && exp > nowMs {
+                if let current = latestExpiry {
+                    if exp > current { latestExpiry = exp }
+                } else {
+                    latestExpiry = exp
+                }
+            }
+        }
+        return latestExpiry.map { $0 - nowMs }
+    }
+
     /// Smallest `at + ttlMs` strictly after nowMs over elements and reactions; nil when none.
     public static func nextExpiryMs(_ doc: BoardDoc, nowMs: Int64, ttlMs: Int64 = BoardPolicy.ttlMs) -> Int64? {
         futureExpiries(doc, nowMs: nowMs, ttlMs: ttlMs).first

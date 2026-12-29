@@ -9,8 +9,8 @@ import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +30,7 @@ import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -42,10 +43,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.ui.components.pressClickable
+import com.example.ui.designsystem.InLoveBorders
+import com.example.ui.designsystem.InLoveColors
 import com.example.ui.theme.InLoveFonts
-import com.example.ui.theme.Primary
+import com.example.ui.theme.LocalReduceMotion
+import com.example.ui.theme.LocalSeasonalTheme
 import com.example.ui.theme.TextDarkPlum
 import com.example.ui.theme.TextSubtlePlum
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * Large circular Days-in-Love counter with zero-recomposition DrawScope aura sweep.
@@ -64,18 +72,26 @@ fun HomeDaysCounterHero(
   daysInLoveLabelSize: TextUnit,
   onCounterClick: () -> Unit,
   onEditTitleClick: () -> Unit,
+  christmasFrameEnabled: Boolean = false,
   modifier: Modifier = Modifier,
 ) {
-  val infiniteTransition = rememberInfiniteTransition(label = "counter_aura")
-  val counterAuraAngle: State<Float> = infiniteTransition.animateFloat(
-    initialValue = 0f,
-    targetValue = 360f,
-    animationSpec = infiniteRepeatable(
-      animation = tween(12000, easing = LinearEasing),
-      repeatMode = RepeatMode.Restart
-    ),
-    label = "counter_aura_angle"
-  )
+  val seasonal = LocalSeasonalTheme.current
+  val reduceMotion = LocalReduceMotion.current
+  val showFestiveFrame = seasonal.isCozyChristmas && christmasFrameEnabled
+  val counterAuraAngle: State<Float> = if (reduceMotion) {
+    androidx.compose.runtime.remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+  } else {
+    val infiniteTransition = rememberInfiniteTransition(label = "counter_aura")
+    infiniteTransition.animateFloat(
+      initialValue = 0f,
+      targetValue = 360f,
+      animationSpec = infiniteRepeatable(
+        animation = tween(12000, easing = LinearEasing),
+        repeatMode = RepeatMode.Restart
+      ),
+      label = "counter_aura_angle"
+    )
+  }
   val animatedLoveDays: State<Int> = animateIntAsState(
     targetValue = loveDays,
     animationSpec = tween(durationMillis = 900, easing = FastOutSlowInEasing),
@@ -87,38 +103,68 @@ fun HomeDaysCounterHero(
     modifier = modifier
       .size(counterBoxSize)
       .clip(CircleShape)
-      .clickable(onClick = onCounterClick)
+      .pressClickable(onClick = onCounterClick)
       .testTag("love_circle_days_counter")
   ) {
     // Read animated angle inside Canvas DrawScope to avoid per-frame recompositions.
     Canvas(modifier = Modifier.fillMaxSize()) {
       val strokeWidth = 5.dp.toPx()
+      val ringRadius = size.minDimension / 2 - strokeWidth / 2
       drawCircle(
-        color = Color(0xFFFFE4EE).copy(alpha = 0.85f),
-        radius = size.minDimension / 2 - strokeWidth / 2,
+        color = if (showFestiveFrame) seasonal.pineAccent.copy(alpha = 0.25f) else Color(0xFFFFE4EE).copy(alpha = 0.85f),
+        radius = ringRadius,
         style = Stroke(width = strokeWidth)
       )
       drawArc(
         brush = Brush.sweepGradient(
-          listOf(
-            Color(0xFFFFB6C1),
-            Color(0xFFFF4081),
-            Color(0xFFFF80AB),
-            Color(0xFFF48FB1),
-            Color(0xFFFFB6C1)
-          )
+          if (showFestiveFrame) {
+            listOf(
+              seasonal.pineAccent,
+              seasonal.goldAccent,
+              seasonal.accentPrimary,
+              seasonal.goldAccent,
+              seasonal.pineAccent,
+            )
+          } else {
+            listOf(
+              Color(0xFFFFB6C1),
+              Color(0xFFFF4081),
+              Color(0xFFFF80AB),
+              Color(0xFFF48FB1),
+              Color(0xFFFFB6C1)
+            )
+          }
         ),
         startAngle = counterAuraAngle.value,
         sweepAngle = 280f,
         useCenter = false,
         style = Stroke(width = strokeWidth + 2.dp.toPx(), cap = StrokeCap.Round)
       )
+      if (showFestiveFrame) {
+        // Subtle pine needles & champagne gold berry glints spaced evenly around the hero ring
+        val cx = size.width / 2f
+        val cy = size.height / 2f
+        for (i in 0 until 8) {
+          val rad = (i * 45.0) * Math.PI / 180.0
+          val px = cx + (ringRadius - 1.dp.toPx()) * cos(rad).toFloat()
+          val py = cy + (ringRadius - 1.dp.toPx()) * sin(rad).toFloat()
+          drawCircle(
+            color = if (i % 2 == 0) seasonal.goldAccent else seasonal.accentPrimary,
+            radius = if (i % 2 == 0) 3.5.dp.toPx() else 2.8.dp.toPx(),
+            center = Offset(px, py),
+          )
+        }
+      }
     }
 
     Surface(
       shape = CircleShape,
-      color = Color.White.copy(alpha = 0.98f),
+      color = if (showFestiveFrame) seasonal.goldSubtleBg else Color.White.copy(alpha = 0.98f),
       shadowElevation = 8.dp,
+      border = BorderStroke(
+        width = if (showFestiveFrame) 1.5.dp else InLoveBorders.Hairline,
+        color = if (showFestiveFrame) seasonal.frameBorderColor else InLoveColors.BorderRose,
+      ),
       modifier = Modifier.size(counterSurfaceSize)
     ) {
       Column(
@@ -132,7 +178,7 @@ fun HomeDaysCounterHero(
           modifier = Modifier
             .widthIn(max = counterSurfaceSize - 24.dp)
             .clip(RoundedCornerShape(8.dp))
-            .clickable(onClick = onEditTitleClick)
+            .pressClickable(onClick = onEditTitleClick)
             .padding(horizontal = 4.dp, vertical = 2.dp)
         ) {
           Text(
@@ -140,7 +186,7 @@ fun HomeDaysCounterHero(
             fontFamily = InLoveFonts.DisplaySerif,
             fontSize = daysTitleFontSize,
             fontWeight = FontWeight.Bold,
-            color = Primary,
+            color = InLoveColors.RoseHighlight,
             textAlign = TextAlign.Center,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -156,6 +202,7 @@ fun HomeDaysCounterHero(
             fontFamily = InLoveFonts.DisplaySerif,
             fontSize = daysCountFontSize,
             lineHeight = daysCountLineHeight,
+            letterSpacing = (-1.2).sp,
             fontWeight = FontWeight.Bold,
             fontFeatureSettings = "tnum",
             color = TextDarkPlum,

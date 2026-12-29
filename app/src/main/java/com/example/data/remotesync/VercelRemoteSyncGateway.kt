@@ -181,6 +181,17 @@ class VercelRemoteSyncGateway(
         private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
         private val LOCAL_DEBUG_HOSTS = setOf("10.0.2.2", "localhost", "127.0.0.1")
 
+        /**
+         * Returns [BuildConfig.INLOVE_API_BASE_URL] on real Android devices/emulators while keeping
+         * Robolectric host unit tests offline and hermetic when no mock server URL is injected.
+         */
+        fun defaultRuntimeBaseUrl(): String =
+            if ("robolectric".equals(android.os.Build.FINGERPRINT, ignoreCase = true)) {
+                ""
+            } else {
+                BuildConfig.INLOVE_API_BASE_URL
+            }
+
         fun validateBackendBaseUrl(rawUrl: String, allowDebugHttp: Boolean): String? {
             val raw = rawUrl.trim().trimEnd('/')
             if (raw.isBlank()) return null

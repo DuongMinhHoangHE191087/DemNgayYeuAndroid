@@ -13,6 +13,7 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
+import android.util.LruCache
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.toColorInt
@@ -32,6 +33,32 @@ import com.example.shared.board.StrokeCodec
  */
 class BoardBitmapRenderer(private val hand: Typeface, private val serif: Typeface) {
 
+    // Reusable drawing objects + caches eliminate per-stroke Path/Paint/FloatArray/BlurMaskFilter churn.
+    private val strokePath = Path()
+    private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+    private val neonGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+    private val chalkEffect = DiscretePathEffect(3f, 1.5f)
+    private val blurFilters = HashMap<Int, BlurMaskFilter>(16)
+    private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.CENTER
+    }
+    private val framePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+    }
+    private val gridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        color = Color.argb(26, 255, 255, 255)
+    }
+
+    @Synchronized
     fun render(doc: BoardDoc, nowMs: Long, sizePx: Int): Bitmap {
         val size = sizePx.coerceIn(MIN_PX, MAX_PX)
         val bmp = createBitmap(size, size)
@@ -39,9 +66,13 @@ class BoardBitmapRenderer(private val hand: Typeface, private val serif: Typefac
         return bmp
     }
 
+    @Synchronized
     fun draw(canvas: Canvas, doc: BoardDoc, nowMs: Long, sizePx: Int) {
         val s = sizePx / 1024f
         canvas.drawColor(parse(BoardPolicy.backgroundColor(doc.background)))
+        if (doc.background == "slate_green") {
+            drawSubtleGrid(canvas, sizePx.toFloat(), s)
+        }
         val visible = BoardExpiry.visible(doc, nowMs)
         for ((_, e) in BoardExpiry.ordered(visible)) {
             when (e.t) {
@@ -53,30 +84,75 @@ class BoardBitmapRenderer(private val hand: Typeface, private val serif: Typefac
         drawFrame(canvas, BoardPolicy.frameStyle(doc.frameId), sizePx.toFloat(), s)
     }
 
+    private fun drawSubtleGrid(canvas: Canvas, size: Float, s: Float) {
+        val step = 64f * s
+        if (step < 6f) return
+        gridPaint.strokeWidth = s.coerceAtLeast(1f)
+        var pos = step
+        while (pos < size) {
+            canvas.drawLine(pos, 0f, pos, size, gridPaint)
+            canvas.drawLine(0f, pos, size, pos, gridPaint)
+            pos += step
+        }
+    }
+
+    private fun blurFilterFor(radiusPx: Float): BlurMaskFilter {
+        val key = (radiusPx * 4f).toInt().coerceAtLeast(4)
+        return blurFilters.getOrPut(key) {
+            BlurMaskFilter((key / 4f).coerceAtLeast(1f), BlurMaskFilter.Blur.NORMAL)
+        }
+    }
+
+    private fun decodePackedPoints(encoded: String): IntArray? {
+        decodedStrokeCache.get(encoded)?.let { return it }
+        val pts = StrokeCodec.decode(encoded)
+        if (pts.isEmpty()) return null
+        val packed = IntArray(pts.size * 2)
+        for (i in pts.indices) {
+            packed[i * 2] = pts[i].x
+            packed[i * 2 + 1] = pts[i].y
+        }
+        decodedStrokeCache.put(encoded, packed)
+        return packed
+    }
+
     private fun drawStroke(canvas: Canvas, e: BoardElement, s: Float) {
-        val pts = StrokeCodec.decode(e.p ?: return)
-        if (pts.isEmpty()) return
+        val packed = decodePackedPoints(e.p ?: return) ?: return
+        val count = packed.size ushr 1
+        if (count == 0) return
+
         val width = (BoardPolicy.strokeWidthUnits(e.w ?: 1) * s).coerceAtLeast(1f)
         val color = parse(e.c)
-        val path = Path()
-        val xs = FloatArray(pts.size) { pts[it].x * s }
-        val ys = FloatArray(pts.size) { pts[it].y * s }
-        path.moveTo(xs[0], ys[0])
-        if (pts.size == 1) {
-            path.lineTo(xs[0], ys[0]) // a dot (round/square cap draws it)
+        val path = strokePath
+        path.rewind()
+
+        val x0 = packed[0] * s
+        val y0 = packed[1] * s
+        path.moveTo(x0, y0)
+        if (count == 1) {
+            path.lineTo(x0, y0)
         } else {
-            for (i in 1 until pts.size - 1) {
-                path.quadTo(xs[i], ys[i], (xs[i] + xs[i + 1]) / 2f, (ys[i] + ys[i + 1]) / 2f)
+            var px = x0
+            var py = y0
+            for (i in 1 until count) {
+                val nx = packed[i * 2] * s
+                val ny = packed[i * 2 + 1] * s
+                path.quadTo(px, py, (px + nx) * 0.5f, (py + ny) * 0.5f)
+                px = nx
+                py = ny
             }
-            path.lineTo(xs[pts.size - 1], ys[pts.size - 1])
+            path.lineTo(px, py)
         }
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeCap = Paint.Cap.ROUND
-            strokeJoin = Paint.Join.ROUND
-            strokeWidth = width
-            this.color = color
-        }
+
+        val paint = strokePaint
+        paint.pathEffect = null
+        paint.maskFilter = null
+        paint.alpha = 255
+        paint.strokeCap = Paint.Cap.ROUND
+        paint.strokeJoin = Paint.Join.ROUND
+        paint.strokeWidth = width
+        paint.color = color
+
         when (e.b) {
             "marker" -> {
                 paint.strokeCap = Paint.Cap.SQUARE
@@ -85,17 +161,16 @@ class BoardBitmapRenderer(private val hand: Typeface, private val serif: Typefac
                 canvas.drawPath(path, paint)
             }
             "neon" -> {
-                val glow = Paint(paint).apply {
-                    strokeWidth = width * 2.2f
-                    maskFilter = BlurMaskFilter((width * 1.5f).coerceAtLeast(1f), BlurMaskFilter.Blur.NORMAL)
-                }
-                canvas.drawPath(path, glow)
+                neonGlowPaint.color = color
+                neonGlowPaint.strokeWidth = width * 2.2f
+                neonGlowPaint.maskFilter = blurFilterFor(width * 1.5f)
+                canvas.drawPath(path, neonGlowPaint)
                 paint.color = Color.WHITE
                 paint.strokeWidth = (width * 0.4f).coerceAtLeast(1f)
                 canvas.drawPath(path, paint)
             }
             "chalk" -> {
-                paint.pathEffect = DiscretePathEffect(3f, 1.5f)
+                paint.pathEffect = chalkEffect
                 paint.alpha = 0xCC
                 canvas.drawPath(path, paint)
             }
@@ -103,13 +178,12 @@ class BoardBitmapRenderer(private val hand: Typeface, private val serif: Typefac
         }
     }
 
-    private fun textPaint(color: Int, px: Float, face: Typeface) =
-        Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            this.color = color
-            textSize = px
-            typeface = face
-            textAlign = Paint.Align.CENTER
-        }
+    private fun configureLabelPaint(color: Int, px: Float, face: Typeface): Paint {
+        labelPaint.color = color
+        labelPaint.textSize = px
+        labelPaint.typeface = face
+        return labelPaint
+    }
 
     /** Baseline so the glyphs are vertically centred on y. */
     private fun baseline(y: Float, p: Paint): Float = y - (p.ascent() + p.descent()) / 2f
@@ -118,7 +192,7 @@ class BoardBitmapRenderer(private val hand: Typeface, private val serif: Typefac
         val text = e.s ?: return
         val x = (e.x ?: return) * s
         val y = (e.y ?: return) * s
-        val p = textPaint(parse(e.c), BoardPolicy.textSizeUnits(e.size ?: 1) * s, if (e.f == "serif") serif else hand)
+        val p = configureLabelPaint(parse(e.c), BoardPolicy.textSizeUnits(e.size ?: 1) * s, if (e.f == "serif") serif else hand)
         canvas.drawText(text, x, baseline(y, p), p)
     }
 
@@ -126,7 +200,7 @@ class BoardBitmapRenderer(private val hand: Typeface, private val serif: Typefac
         val k = e.k ?: return
         val x = (e.x ?: return) * s
         val y = (e.y ?: return) * s
-        val p = textPaint(Color.WHITE, BoardPolicy.iconSizeUnits(e.size ?: 1) * s, Typeface.DEFAULT)
+        val p = configureLabelPaint(Color.WHITE, BoardPolicy.iconSizeUnits(e.size ?: 1) * s, Typeface.DEFAULT)
         canvas.withRotation((e.r ?: 0).toFloat(), x, y) { drawText(k, x, baseline(y, p), p) }
     }
 
@@ -189,7 +263,7 @@ class BoardBitmapRenderer(private val hand: Typeface, private val serif: Typefac
 
     /** Glyphs every 2x frame width along the border rectangle. */
     private fun drawMotif(canvas: Canvas, motif: String, rect: RectF, w: Float, color: Int) {
-        val p = textPaint(color, w * 1.2f, Typeface.DEFAULT)
+        val p = configureLabelPaint(color, w * 1.2f, Typeface.DEFAULT)
         val step = (w * 2f).coerceAtLeast(4f)
         val wd = rect.width()
         val ht = rect.height()
@@ -219,6 +293,7 @@ class BoardBitmapRenderer(private val hand: Typeface, private val serif: Typefac
     companion object {
         private const val MIN_PX = 64
         private const val MAX_PX = 720
+        private val decodedStrokeCache = LruCache<String, IntArray>(512)
 
         fun create(ctx: Context): BoardBitmapRenderer =
             BoardBitmapRenderer(font(ctx, R.font.dancing_script), font(ctx, R.font.lora_regular))

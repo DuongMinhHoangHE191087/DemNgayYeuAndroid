@@ -82,9 +82,6 @@ internal data class SignedUpload(val uploadUrl: String, val headers: Map<String,
 
 internal data class Delivery(val url: String, val expiresAtMillis: Long)
 
-internal fun asStringMap(data: Any?): Map<String, Any?>? =
-  (data as? Map<*, *>)?.entries?.associate { (key, value) -> key.toString() to value }
-
 /** Chỉ chấp nhận URL tải lên https cổng 443 trên *.r2.cloudflarestorage.com; phản hồi khác bị coi là lỗi. */
 internal fun parseSignedUpload(data: Map<String, Any?>, expectedPublicId: String): SignedUpload {
   val uploadUrl = r2UrlOrNull(data["uploadUrl"] as? String)

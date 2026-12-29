@@ -10,6 +10,8 @@ class FakeAppSettings : AppSettings {
   private var wallpaperUrl: String? = null
   private var soundEnabled = true
   private var anniversaryEnabled = true
+  private var themeModeKey = "romantic_rose"
+  private var christmasFrame = true
 
   override fun language(): AppLanguage = savedLanguage
 
@@ -39,5 +41,17 @@ class FakeAppSettings : AppSettings {
 
   override fun setAnniversaryNotificationsEnabled(enabled: Boolean) {
     anniversaryEnabled = enabled
+  }
+
+  override fun seasonalThemeMode(): String = themeModeKey
+
+  override fun saveSeasonalThemeMode(key: String) {
+    themeModeKey = key
+  }
+
+  override fun christmasHeroFrameEnabled(): Boolean = christmasFrame
+
+  override fun setChristmasHeroFrameEnabled(enabled: Boolean) {
+    christmasFrame = enabled
   }
 }

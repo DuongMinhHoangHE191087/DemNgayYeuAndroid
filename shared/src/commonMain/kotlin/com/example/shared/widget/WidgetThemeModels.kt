@@ -190,6 +190,7 @@ data class CoupleWidgetConfig(
     val showStartDate: Boolean = true,
     val showNextMilestone: Boolean = true,
     val showQuickActions: Boolean = true,
+    val fallbackToLoveDaysOnExpiry: Boolean = true,
     val quickActions: List<WidgetQuickActionId> = WidgetQuickActionId.DEFAULT_DOCK,
 ) {
     fun resolvedTheme(): WidgetThemePreset = WidgetThemePreset.fromId(themeId)

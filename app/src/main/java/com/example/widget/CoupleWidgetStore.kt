@@ -55,6 +55,7 @@ object CoupleWidgetStore {
         }
         if (refreshWidgets) {
             CoupleWidgetProvider.updateAll(context)
+            runCatching { CoupleBoardWidgetProvider.refresh(context) }
         }
         return sanitized
     }
@@ -93,6 +94,7 @@ object CoupleWidgetStore {
         }
         if (refreshWidgets) {
             CoupleWidgetProvider.updateAll(context)
+            runCatching { CoupleBoardWidgetProvider.refresh(context) }
         }
     }
 

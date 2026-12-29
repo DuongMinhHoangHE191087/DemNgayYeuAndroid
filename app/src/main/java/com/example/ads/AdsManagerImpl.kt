@@ -14,6 +14,9 @@ import com.example.monetization.AdPolicyGate
 import com.example.privacy.AppPrivacyCoordinator
 import com.example.shared.monetization.AdPlacementPolicy
 import com.example.shared.monetization.SacredZone
+import com.example.shared.sync.RemoteAdUnitsBundle
+import com.example.shared.sync.RemoteAdUnitsPlatform
+import com.example.shared.sync.RemoteAdUnitsResolver
 import com.google.android.gms.ads.AdError
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.FullScreenContentCallback
@@ -25,7 +28,9 @@ import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -82,8 +87,30 @@ class AdsManagerImpl(
 
     @Volatile private var currentActivity: Activity? = null
 
-    private val defaultInterstitialAdUnitId = BuildConfig.ADMOB_INTERSTITIAL_ID
-    private val defaultAppOpenAdUnitId = BuildConfig.ADMOB_AOA_ID
+    private val _bannerAdUnitId = MutableStateFlow(
+        RemoteAdUnitsResolver.resolveUnit(null, BuildConfig.ADMOB_BANNER_ID, BuildConfig.DEBUG)
+    )
+    override val bannerAdUnitId: StateFlow<String> = _bannerAdUnitId.asStateFlow()
+
+    @Volatile private var defaultInterstitialAdUnitId =
+        RemoteAdUnitsResolver.resolveUnit(null, BuildConfig.ADMOB_INTERSTITIAL_ID, BuildConfig.DEBUG)
+    @Volatile private var defaultAppOpenAdUnitId =
+        RemoteAdUnitsResolver.resolveUnit(null, BuildConfig.ADMOB_AOA_ID, BuildConfig.DEBUG)
+
+    override fun updateRemoteAdUnits(bundle: RemoteAdUnitsBundle) {
+        val resolved = RemoteAdUnitsResolver.resolveAndroid(
+            bundle = bundle,
+            fallback = RemoteAdUnitsPlatform(
+                banner = BuildConfig.ADMOB_BANNER_ID,
+                interstitial = BuildConfig.ADMOB_INTERSTITIAL_ID,
+                app_open = BuildConfig.ADMOB_AOA_ID,
+            ),
+            isDebugBuild = BuildConfig.DEBUG,
+        )
+        _bannerAdUnitId.value = resolved.banner.orEmpty()
+        defaultInterstitialAdUnitId = resolved.interstitial.orEmpty()
+        defaultAppOpenAdUnitId = resolved.app_open.orEmpty()
+    }
 
     private val testDeviceIds: List<String> = listOf(
         AdRequest.DEVICE_ID_EMULATOR,

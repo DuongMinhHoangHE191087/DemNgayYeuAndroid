@@ -255,4 +255,17 @@ final class CoupleBoardTests: XCTestCase {
         XCTAssertEqual(empty, try centrePixel(doc(["l": line]), now: Date(timeIntervalSince1970: 2 * 86_400)))
     }
     #endif
+
+    func testHasActiveElementsAndRemainingUntilEmpty() throws {
+        let elem = stroke(at: 1_000)
+        let d = doc(["s": elem])
+        XCTAssertTrue(BoardExpiry.hasActiveElements(d, nowMs: 1_000 + day - 1_000))
+        XCTAssertEqual(1_000, BoardExpiry.remainingUntilEmptyMs(d, nowMs: 1_000 + day - 1_000))
+        XCTAssertFalse(BoardExpiry.hasActiveElements(d, nowMs: 1_000 + day + 1_000))
+        XCTAssertNil(BoardExpiry.remainingUntilEmptyMs(d, nowMs: 1_000 + day + 1_000))
+
+        let legacyJson = #"{"version":1,"coupleTitle":"InLove","partner1Name":"A","partner2Name":"B","loveDays":100,"startDateIso":"2026-01-01","nextOccasionTitle":"","redacted":false,"updatedAtEpochMs":0}"#
+        let decoded = try WidgetSnapshotStorage.decodeJSON(legacyJson)
+        XCTAssertTrue(decoded.fallbackToLoveDaysOnExpiry)
+    }
 }

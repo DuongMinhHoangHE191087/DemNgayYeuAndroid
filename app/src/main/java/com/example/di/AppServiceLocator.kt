@@ -76,6 +76,9 @@ object AppServiceLocator {
     val backendAiGiftClientOrNull: com.example.data.ai.BackendAiGiftClient?
         get() = _backendServices?.aiGiftClient
 
+    val feedbackTicketClientOrNull: com.example.data.feedback.FeedbackTicketClient?
+        get() = _backendServices?.feedbackClient
+
     val remoteSyncRepositoryOrNull: com.example.data.remotesync.RemoteSyncRepository?
         get() = _remoteSyncRepository
 
@@ -416,6 +419,7 @@ object AppServiceLocator {
                         entitlementRepository = _entitlementRepository,
                         backendSessionStore = _backendServices?.sessionStore,
                         backendAuthClient = _backendServices?.authClient,
+                        onAdUnitsUpdated = { bundle -> _adsManager?.updateRemoteAdUnits(bundle) },
                     )
                 }
             }

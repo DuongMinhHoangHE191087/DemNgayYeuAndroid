@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import kotlin.math.ceil
 
-private val LightColorScheme = lightColorScheme(
+internal val LightColorScheme = lightColorScheme(
   primary = Primary,
   onPrimary = OnPrimary,
   primaryContainer = PrimaryContainer,
@@ -67,6 +67,34 @@ private val DarkColorScheme = darkColorScheme(
   outlineVariant = Color(0xFF8A2E5B)
 )
 
+internal val ChristmasLightColorScheme = lightColorScheme(
+  primary = Color(0xFFA91D3A),
+  onPrimary = Color.White,
+  primaryContainer = Color(0xFFC82848),
+  onPrimaryContainer = Color.White,
+  secondary = Color(0xFF1B5E3A),
+  onSecondary = Color.White,
+  secondaryContainer = Color(0xFFE3F2E8),
+  onSecondaryContainer = Color(0xFF14532D),
+  tertiary = Color(0xFFC69214),
+  onTertiary = Color.White,
+  tertiaryContainer = Color(0xFFFFF3D6),
+  onTertiaryContainer = Color(0xFF4A3300),
+  background = Color(0xFFFDF9F5),
+  onBackground = Color(0xFF18241C),
+  surface = Color(0xFFFDF9F5),
+  onSurface = Color(0xFF18241C),
+  surfaceVariant = Color(0xFFECF5EF),
+  onSurfaceVariant = Color(0xFF344B3B),
+  surfaceContainer = Color(0xFFF3EFE8),
+  surfaceContainerHigh = Color(0xFFEBE7DE),
+  surfaceContainerHighest = Color(0xFFE2DDD2),
+  surfaceContainerLow = Color(0xFFF9F6F0),
+  surfaceContainerLowest = Color.White,
+  outline = Color(0xFF7B6251),
+  outlineVariant = Color(0xFFDCC9A8),
+)
+
 private val AppShapes = Shapes(
   extraSmall = RoundedCornerShape(10.dp),
   small = RoundedCornerShape(14.dp),
@@ -79,18 +107,27 @@ private val AppShapes = Shapes(
 fun MyApplicationTheme(
   darkTheme: Boolean = false,
   dynamicColor: Boolean = false,
+  themeMode: InLoveThemeMode = InLoveThemeMode.ROMANTIC_ROSE,
+  reduceMotionOverride: Boolean? = null,
   content: @Composable () -> Unit,
 ) {
-  // Always prioritize a crisp, vibrant, romantic Light Mode UI
-  val colorScheme = LightColorScheme
+  val isChristmas = themeMode == InLoveThemeMode.COZY_CHRISTMAS
+  val colorScheme = if (isChristmas) ChristmasLightColorScheme else LightColorScheme
+  val seasonalTokens = if (isChristmas) CozyChristmasSeasonalTokens else RomanticRoseSeasonalTokens
+  val reduceMotion = reduceMotionOverride ?: rememberSystemReduceMotion()
 
   AppDensity {
-    MaterialTheme(
-      colorScheme = colorScheme,
-      typography = Typography,
-      shapes = AppShapes,
-      content = content
-    )
+    CompositionLocalProvider(
+      LocalSeasonalTheme provides seasonalTokens,
+      LocalReduceMotion provides reduceMotion,
+    ) {
+      MaterialTheme(
+        colorScheme = colorScheme,
+        typography = Typography,
+        shapes = AppShapes,
+        content = content
+      )
+    }
   }
 }
 

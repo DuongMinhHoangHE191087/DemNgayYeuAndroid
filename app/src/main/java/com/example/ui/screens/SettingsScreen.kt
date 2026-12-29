@@ -67,6 +67,8 @@ import com.example.ui.designsystem.InLoveTypography
 import com.example.ui.components.ProfileAvatar
 import com.example.ui.components.PrimaryGradientButton
 import com.example.ui.components.SecondaryButton
+import com.example.ui.components.pressClickable
+import com.example.ui.designsystem.InLoveColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -189,7 +191,7 @@ fun SettingsScreen(viewModel: InLoveViewModel) {
       ) {
         Text(
           text = if (isEnglish) "Account" else "Tài Khoản",
-          style = InLoveTypography.SectionHeader.copy(fontSize = 15.5.sp, color = Primary)
+          style = InLoveTypography.SectionHeader.copy(fontSize = 15.5.sp, color = InLoveColors.RoseHighlight)
         )
         Text(
           text = com.example.domain.AppMode.describe(mode, isOnlineNow, isEnglish),
@@ -368,7 +370,7 @@ fun SettingsScreen(viewModel: InLoveViewModel) {
     item {
       Text(
         text = stringResource(R.string.settings_section_appearance),
-        style = InLoveTypography.SectionHeader.copy(fontSize = 15.5.sp, color = Primary)
+        style = InLoveTypography.SectionHeader.copy(fontSize = 15.5.sp, color = InLoveColors.RoseHighlight)
       )
       Spacer(modifier = Modifier.height(8.dp))
 
@@ -377,7 +379,8 @@ fun SettingsScreen(viewModel: InLoveViewModel) {
         onLanguageChanged = { newLang -> viewModel.setLanguage(newLang) }
       )
       Spacer(modifier = Modifier.height(10.dp))
-
+      com.example.ui.screens.settings.SettingsSeasonalThemeSection(viewModel, isEnglish)
+      Spacer(modifier = Modifier.height(10.dp))
       Card(
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = 0.9f)),
@@ -413,7 +416,7 @@ fun SettingsScreen(viewModel: InLoveViewModel) {
     item {
       Text(
         text = stringResource(R.string.settings_section_notifications),
-        style = InLoveTypography.SectionHeader.copy(fontSize = 15.5.sp, color = Primary)
+        style = InLoveTypography.SectionHeader.copy(fontSize = 15.5.sp, color = InLoveColors.RoseHighlight)
       )
       Spacer(modifier = Modifier.height(8.dp))
 
@@ -502,11 +505,13 @@ fun SettingsScreen(viewModel: InLoveViewModel) {
       )
     }
 
+    item { com.example.ui.screens.settings.SupportTicketSettingsCard(isEnglish = isEnglish, supportCode = currentUser.coupleCode, loveDays = loveDays, isVip = isVip, isOnline = remoteSyncState.isOnline, onShowToast = { viewModel.showToast(it) }) }
+
     // 5. Settings Group: Bảo Mật & Quản Lý Truy Cập (Security & Access Control)
     item {
       Text(
         text = stringResource(R.string.settings_section_security),
-        style = InLoveTypography.SectionHeader.copy(fontSize = 15.5.sp, color = Primary)
+        style = InLoveTypography.SectionHeader.copy(fontSize = 15.5.sp, color = InLoveColors.RoseHighlight)
       )
       Spacer(modifier = Modifier.height(8.dp))
 
@@ -825,7 +830,7 @@ internal fun AdPrivacyOptionsRow(visible: Boolean, isEnglish: Boolean, onClick: 
     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
     modifier = Modifier
       .fillMaxWidth()
-      .clickable(onClick = onClick)
+      .pressClickable(onClick = onClick)
       .testTag("settings_privacy_options_row")
   ) {
     Row(
@@ -1017,7 +1022,7 @@ fun SettingClickableRow(
     modifier = Modifier
       .fillMaxWidth()
       .heightIn(min = MinTouchBox)
-      .clickable { onClick() }
+      .pressClickable(onClick = onClick)
       .padding(vertical = 6.dp),
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.SpaceBetween

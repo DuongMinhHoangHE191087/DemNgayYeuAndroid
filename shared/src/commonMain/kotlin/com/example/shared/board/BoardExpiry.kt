@@ -26,6 +26,22 @@ object BoardExpiry {
             .filter { it > nowMs }
             .minOrNull()
 
+    /** True when at least one drawing element is still within the 24h TTL window. */
+    fun hasActiveElements(doc: BoardDoc, nowMs: Long, ttlMs: Long = BoardPolicy.TTL_MS): Boolean {
+        val cutoff = nowMs - ttlMs
+        return doc.elements.values.any { it.at > cutoff }
+    }
+
+    /** Remaining milliseconds until the newest element expires (null when no active elements). */
+    fun remainingUntilEmptyMs(doc: BoardDoc, nowMs: Long, ttlMs: Long = BoardPolicy.TTL_MS): Long? {
+        val cutoff = nowMs - ttlMs
+        var maxAt = Long.MIN_VALUE
+        for (e in doc.elements.values) {
+            if (e.at > cutoff && e.at > maxAt) maxAt = e.at
+        }
+        return if (maxAt == Long.MIN_VALUE) null else (maxAt + ttlMs - nowMs).coerceAtLeast(0L)
+    }
+
     /** Draw order: z, then at, then id. */
     fun ordered(doc: BoardDoc): List<Pair<String, BoardElement>> =
         doc.elements.entries

@@ -110,10 +110,12 @@ class InLoveApplication : AppPluginBase(), androidx.work.Configuration.Provider 
                 brainEnabled = false
                 brainRolloutFraction = 0.05
                 childDirected = false
+                underAgeOfConsent = false
 
                 inappProducts = listOf(VipProductIds.LIFETIME)
                 subsProducts = listOf(VipProductIds.MONTHLY, VipProductIds.YEARLY)
                 removeAdsProducts = setOf(VipProductIds.MONTHLY, VipProductIds.YEARLY, VipProductIds.LIFETIME)
+                removeAdsMasks = VipProductIds.ALL.associateWith { com.app.plugin.ads.RemoveAdsMask.ALL }
             }
             Log.i("InLoveApp", "MonetizationSdk initialized:\n${report.describe()}")
         } catch (t: Throwable) {

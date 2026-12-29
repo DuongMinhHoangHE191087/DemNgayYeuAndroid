@@ -32,8 +32,6 @@ data class CatalogImportResult(
     val message: String = "",
 )
 
-typealias DynamicLoveCatalogRepository = LoveCatalogRepository
-
 /**
  * High-level repository orchestrating the Dynamic Love Catalog:
  * - Reactive [mergedCatalog] combining Bundled Base + Cached Remote Pack + User Overlays.

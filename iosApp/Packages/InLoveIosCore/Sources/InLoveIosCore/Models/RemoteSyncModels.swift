@@ -128,10 +128,88 @@ public struct RemoteEntitlementSummary: Codable, Equatable, Sendable {
     }
 }
 
+public struct RemoteAdUnitsPlatform: Codable, Equatable, Sendable {
+    public var banner: String?
+    public var interstitial: String?
+    public var rewarded: String?
+    public var app_open: String?
+    public var native: String?
+    public var rewarded_interstitial: String?
+
+    public init(
+        banner: String? = nil,
+        interstitial: String? = nil,
+        rewarded: String? = nil,
+        app_open: String? = nil,
+        native: String? = nil,
+        rewarded_interstitial: String? = nil
+    ) {
+        self.banner = banner
+        self.interstitial = interstitial
+        self.rewarded = rewarded
+        self.app_open = app_open
+        self.native = native
+        self.rewarded_interstitial = rewarded_interstitial
+    }
+}
+
+public struct RemoteAdUnitsBundle: Codable, Equatable, Sendable {
+    public var android: RemoteAdUnitsPlatform?
+    public var ios: RemoteAdUnitsPlatform?
+
+    public init(android: RemoteAdUnitsPlatform? = nil, ios: RemoteAdUnitsPlatform? = nil) {
+        self.android = android
+        self.ios = ios
+    }
+}
+
+public enum IosAdUnitsResolver {
+    private static let googleTestPublisher = "3940256099942544"
+    private static let pattern = #"^ca-app-pub-\d{16}/\d{10}$"#
+
+    public static func isValidUnitId(_ raw: String?, isDebugBuild: Bool) -> Bool {
+        let trimmed = raw?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard !trimmed.isEmpty, trimmed.range(of: pattern, options: .regularExpression) != nil else {
+            return false
+        }
+        if !isDebugBuild && trimmed.contains(googleTestPublisher) {
+            return false
+        }
+        return true
+    }
+
+    public static func resolveUnit(remote: String?, fallback: String?, isDebugBuild: Bool) -> String? {
+        if isValidUnitId(remote, isDebugBuild: isDebugBuild) {
+            return remote?.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        if isValidUnitId(fallback, isDebugBuild: isDebugBuild) {
+            return fallback?.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        return nil
+    }
+
+    public static func resolveIos(
+        bundle: RemoteAdUnitsBundle?,
+        fallback: RemoteAdUnitsPlatform,
+        isDebugBuild: Bool
+    ) -> RemoteAdUnitsPlatform {
+        let remote = bundle?.ios
+        return RemoteAdUnitsPlatform(
+            banner: resolveUnit(remote: remote?.banner, fallback: fallback.banner, isDebugBuild: isDebugBuild),
+            interstitial: resolveUnit(remote: remote?.interstitial, fallback: fallback.interstitial, isDebugBuild: isDebugBuild),
+            rewarded: resolveUnit(remote: remote?.rewarded, fallback: fallback.rewarded, isDebugBuild: isDebugBuild),
+            app_open: resolveUnit(remote: remote?.app_open, fallback: fallback.app_open, isDebugBuild: isDebugBuild),
+            native: resolveUnit(remote: remote?.native, fallback: fallback.native, isDebugBuild: isDebugBuild),
+            rewarded_interstitial: resolveUnit(remote: remote?.rewarded_interstitial, fallback: fallback.rewarded_interstitial, isDebugBuild: isDebugBuild)
+        )
+    }
+}
+
 public struct RemoteBootstrapPayload: Codable, Equatable, Sendable {
     public var serverTimeMs: Int64
     public var versions: RemoteVersions
     public var adPolicy: RemoteAdPolicyConfig?
+    public var adUnits: RemoteAdUnitsBundle?
     public var holidays: [RemoteHolidayItem]
     public var entitlement: RemoteEntitlementSummary?
 
@@ -139,12 +217,14 @@ public struct RemoteBootstrapPayload: Codable, Equatable, Sendable {
         serverTimeMs: Int64 = 0,
         versions: RemoteVersions = RemoteVersions(),
         adPolicy: RemoteAdPolicyConfig? = nil,
+        adUnits: RemoteAdUnitsBundle? = nil,
         holidays: [RemoteHolidayItem] = [],
         entitlement: RemoteEntitlementSummary? = nil
     ) {
         self.serverTimeMs = serverTimeMs
         self.versions = versions
         self.adPolicy = adPolicy
+        self.adUnits = adUnits
         self.holidays = holidays
         self.entitlement = entitlement
     }
@@ -168,6 +248,7 @@ public struct LocalRemoteSyncCache: Codable, Equatable, Sendable {
     public var etag: String?
     public var versions: RemoteVersions
     public var adPolicy: RemoteAdPolicyConfig
+    public var adUnits: RemoteAdUnitsBundle
     public var holidays: [RemoteHolidayItem]
     public var entitlement: RemoteEntitlementSummary?
     public var lastSyncedAtMs: Int64
@@ -177,6 +258,7 @@ public struct LocalRemoteSyncCache: Codable, Equatable, Sendable {
         etag: String? = nil,
         versions: RemoteVersions = RemoteVersions(),
         adPolicy: RemoteAdPolicyConfig = RemoteAdPolicyConfig(),
+        adUnits: RemoteAdUnitsBundle = RemoteAdUnitsBundle(),
         holidays: [RemoteHolidayItem] = [],
         entitlement: RemoteEntitlementSummary? = nil,
         lastSyncedAtMs: Int64 = 0,
@@ -185,6 +267,7 @@ public struct LocalRemoteSyncCache: Codable, Equatable, Sendable {
         self.etag = etag
         self.versions = versions
         self.adPolicy = adPolicy
+        self.adUnits = adUnits
         self.holidays = holidays
         self.entitlement = entitlement
         self.lastSyncedAtMs = lastSyncedAtMs

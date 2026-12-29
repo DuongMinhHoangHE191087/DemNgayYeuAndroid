@@ -3,11 +3,11 @@ package com.example.ui.screens.calendar
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,9 +24,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.components.pressClickable
+import com.example.ui.designsystem.InLoveColors
+import com.example.ui.theme.InLoveFonts
 import com.example.ui.theme.OnSurface
 import com.example.ui.theme.Primary
 import com.example.ui.theme.PrimaryFixed
@@ -49,7 +53,8 @@ internal fun CalendarDayCell(
   val alpha = if (isCurrentMonth) 1f else 0.35f
   Box(
     modifier = Modifier
-      .width(38.dp)
+      .defaultMinSize(minWidth = 40.dp, minHeight = 48.dp)
+      .width(40.dp)
       .height(48.dp)
       .clip(RoundedCornerShape(14.dp))
       .then(
@@ -66,7 +71,7 @@ internal fun CalendarDayCell(
           else -> Modifier
         }
       )
-      .clickable(onClick = onClick),
+      .pressClickable(onClick = onClick),
     contentAlignment = Alignment.Center
   ) {
     Column(
@@ -75,13 +80,17 @@ internal fun CalendarDayCell(
     ) {
       Text(
         text = String.format(Locale.ROOT, "%02d", dayNum),
-        fontSize = 13.sp,
-        fontWeight = if ((isMilestoneDay || isToday || isSelected) && isCurrentMonth) FontWeight.Bold else FontWeight.Medium,
-        color = when {
-          isMilestoneDay && isCurrentMonth -> Color.White
-          isSunday && isCurrentMonth -> Secondary
-          else -> OnSurface.copy(alpha = alpha)
-        }
+        style = TextStyle(
+          fontFamily = InLoveFonts.BodySans,
+          fontSize = 13.sp,
+          fontWeight = if ((isMilestoneDay || isToday || isSelected) && isCurrentMonth) FontWeight.Bold else FontWeight.Medium,
+          fontFeatureSettings = "tnum",
+          color = when {
+            isMilestoneDay && isCurrentMonth -> Color.White
+            isSunday && isCurrentMonth -> InLoveColors.RoseHighlight
+            else -> OnSurface.copy(alpha = alpha)
+          }
+        )
       )
       if (isMilestoneDay && isCurrentMonth) {
         Icon(

@@ -28,6 +28,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -186,9 +187,12 @@ fun InLoveStatusPill(
       }
       Text(
         text = text,
-        color = contentColor,
-        fontSize = 11.sp,
-        fontWeight = FontWeight.Bold,
+        style = TextStyle(
+          color = contentColor,
+          fontSize = 11.sp,
+          fontWeight = FontWeight.Bold,
+          fontFeatureSettings = "tnum",
+        ),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
       )
@@ -222,9 +226,11 @@ fun InLoveProgressBar(
       )
       Text(
         text = trailingLabel,
-        fontSize = 12.sp,
-        fontWeight = FontWeight.ExtraBold,
-        color = TextDarkPlum,
+        style = InLoveTypography.TabularMetric.copy(
+          fontSize = 12.sp,
+          fontWeight = FontWeight.ExtraBold,
+          color = TextDarkPlum,
+        ),
       )
     }
     Spacer(modifier = Modifier.height(6.dp))

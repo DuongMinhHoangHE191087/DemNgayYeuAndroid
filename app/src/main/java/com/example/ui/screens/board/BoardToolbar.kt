@@ -6,7 +6,6 @@ package com.example.ui.screens.board
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.graphics.toColorInt
 import com.example.R
 import com.example.shared.board.BoardPolicy
+import com.example.ui.components.pressClickable
 import com.example.ui.designsystem.InLoveChoiceChip
 import com.example.ui.designsystem.InLoveColors
 import com.example.ui.designsystem.InLoveSheetModal
@@ -110,6 +110,11 @@ internal fun BoardToolbar(
       Pick(s.move, state.tool == BoardTool.MOVE, false) { vm.setTool(BoardTool.MOVE) }
       TextButton(onClick = vm::undo, enabled = state.canUndo, modifier = Modifier.heightIn(min = 48.dp)) { Text(s.undo) }
       TextButton(onClick = vm::redo, enabled = state.canRedo, modifier = Modifier.heightIn(min = 48.dp)) { Text(s.redo) }
+      TextButton(
+        onClick = vm::clearBoard,
+        enabled = state.draft.elements.isNotEmpty(),
+        modifier = Modifier.heightIn(min = 48.dp),
+      ) { Text(s.clear) }
     }
 
     ScrollRow {
@@ -187,7 +192,7 @@ private fun Swatch(hex: String, selected: Boolean, locked: Boolean, description:
     Modifier
       .size(48.dp)
       .semantics { contentDescription = description }
-      .clickable(role = Role.Button, onClick = onClick),
+      .pressClickable(role = Role.Button, onClick = onClick),
     contentAlignment = Alignment.Center,
   ) {
     Box(
@@ -240,7 +245,7 @@ private fun EmojiGrid(emoji: List<String>, locked: Boolean, onClick: (String) ->
   FlowRow(Modifier.padding(vertical = InLoveSpacing.Xxs)) {
     for (e in emoji) {
       Box(
-        Modifier.size(48.dp).clickable(role = Role.Button) { onClick(e) },
+        Modifier.size(48.dp).pressClickable(role = Role.Button, onClick = { onClick(e) }),
         contentAlignment = Alignment.Center,
       ) {
         Text(e, fontSize = 26.sp)

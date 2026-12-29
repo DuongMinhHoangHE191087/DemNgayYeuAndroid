@@ -70,7 +70,9 @@ import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.UserGuideDialog
 import com.example.ui.screens.VipProposalDialog
 import com.example.ui.screens.WallpaperPickerDialog
+import com.example.ui.theme.LocalSeasonalTheme
 import com.example.ui.theme.MyApplicationTheme
+import com.example.ui.theme.SeasonalThemeOverlay
 import com.example.ui.theme.Surface
 import com.example.ui.theme.SurfaceContainerLowest
 import com.example.ui.util.AppLanguage
@@ -154,6 +156,7 @@ fun InLoveApp(viewModel: InLoveViewModel = viewModel()) {
   val loveDays by viewModel.loveDays.collectAsState()
   val appLanguage by viewModel.appLanguage.collectAsState()
   val selectedWallpaperUrl by viewModel.selectedWallpaperUrl.collectAsState()
+  val themeMode by viewModel.themeMode.collectAsState()
   val presetWallpapers by viewModel.presetWallpapers.collectAsState()
   val presetPhotos by viewModel.presetPhotos.collectAsState()
 
@@ -194,7 +197,9 @@ fun InLoveApp(viewModel: InLoveViewModel = viewModel()) {
   }
 
   androidx.compose.runtime.CompositionLocalProvider(*compositionLocals) {
-    val strings = LocalizedStrings.fromContext(context, appLanguage)
+    SeasonalThemeOverlay(themeMode = themeMode) {
+      val strings = LocalizedStrings.fromContext(context, appLanguage)
+      val seasonal = LocalSeasonalTheme.current
 
     val boyName by viewModel.boyName.collectAsState()
     val boyBirthDate by viewModel.boyBirthDate.collectAsState()
@@ -305,13 +310,7 @@ fun InLoveApp(viewModel: InLoveViewModel = viewModel()) {
           modifier = Modifier
             .fillMaxSize()
             .background(
-              Brush.verticalGradient(
-                listOf(
-                  Surface,
-                  SurfaceContainerLowest,
-                  Color(0xFFFFF7F9)
-                )
-              )
+              Brush.verticalGradient(seasonal.appShellGradient)
             )
         ) {
     Scaffold(
@@ -326,8 +325,10 @@ fun InLoveApp(viewModel: InLoveViewModel = viewModel()) {
                 .statusBarsPadding()
                 .padding(top = 4.dp, bottom = 2.dp)
             ) {
+              val bannerAdUnitId by com.example.di.AppServiceLocator.adsManager.bannerAdUnitId.collectAsState()
               ComposeBannerAd(
-                isVip = false
+                isVip = false,
+                adUnitId = bannerAdUnitId,
               )
             }
           }
@@ -654,6 +655,7 @@ fun InLoveApp(viewModel: InLoveViewModel = viewModel()) {
       }
     }
   }
+}
 }
 }
 }

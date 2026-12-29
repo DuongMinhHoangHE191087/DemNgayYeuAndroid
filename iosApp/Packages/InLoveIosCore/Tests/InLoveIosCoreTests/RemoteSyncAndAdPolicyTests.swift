@@ -78,4 +78,21 @@ final class RemoteSyncAndAdPolicyTests: XCTestCase {
         manager.grantRewardedAdFree(hours: 24, nowEpochMs: 100_000)
         XCTAssertEqual(manager.evaluateInterstitial(nowEpochMs: 200_000), .rewardedAdFreeActive)
     }
+
+    @MainActor
+    func testIosAdUnitsResolverRejectsTestPublisherInRelease() {
+        let bundle = RemoteAdUnitsBundle(
+            ios: RemoteAdUnitsPlatform(
+                banner: "ca-app-pub-3940256099942544/2934735716",
+                interstitial: "ca-app-pub-1234567890123456/0987654321"
+            )
+        )
+        let manager = IosAdPlacementManager(sessionStartEpochMs: 0, isPro: false, hasConsent: true)
+        manager.applyRemoteAdUnits(bundle, isDebugBuild: true)
+        XCTAssertEqual(manager.resolvedAdUnits.banner, "ca-app-pub-3940256099942544/2934735716")
+
+        manager.applyRemoteAdUnits(bundle, fallback: RemoteAdUnitsPlatform(banner: "ca-app-pub-3940256099942544/2934735716"), isDebugBuild: false)
+        XCTAssertNil(manager.resolvedAdUnits.banner)
+        XCTAssertEqual(manager.resolvedAdUnits.interstitial, "ca-app-pub-1234567890123456/0987654321")
+    }
 }

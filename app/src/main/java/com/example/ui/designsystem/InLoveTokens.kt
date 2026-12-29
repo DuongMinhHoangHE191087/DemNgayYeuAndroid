@@ -124,6 +124,7 @@ object InLoveTypography {
     fontFamily = InLoveFonts.DisplaySerif,
     fontSize = 54.sp,
     lineHeight = 56.sp,
+    letterSpacing = (-1.0).sp,
     fontWeight = FontWeight.Bold,
     fontFeatureSettings = "tnum",
     color = TextDarkPlum,
@@ -196,6 +197,7 @@ object InLoveTypography {
     fontFamily = InLoveFonts.BodySans,
     fontSize = 11.sp,
     fontWeight = FontWeight.Bold,
+    fontFeatureSettings = "tnum",
     color = Primary,
   )
 }

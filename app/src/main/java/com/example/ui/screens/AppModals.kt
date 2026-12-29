@@ -304,7 +304,20 @@ data class WallpaperPreset(
   val url: String
 )
 
+const val WALLPAPER_NOEL_PINE_GOLD = "file:///android_asset/wallpapers/noel_pine_gold.webp"
+const val WALLPAPER_NOEL_CRANBERRY_SNOW = "file:///android_asset/wallpapers/noel_cranberry_snow.webp"
+
 val WALLPAPER_PRESETS = listOf(
+  WallpaperPreset(
+    "Rừng Thông Vàng Ấm",
+    "Pine & Champagne Gold",
+    WALLPAPER_NOEL_PINE_GOLD
+  ),
+  WallpaperPreset(
+    "Tuyết Hồng Đêm Noel",
+    "Cranberry Snowfall",
+    WALLPAPER_NOEL_CRANBERRY_SNOW
+  ),
   WallpaperPreset(
     "Hoa Anh Đào",
     "Cherry Blossom",

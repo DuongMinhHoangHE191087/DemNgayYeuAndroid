@@ -61,20 +61,6 @@ data class GeminiGenerateResponse(
 )
 
 @Serializable
-data class GeminiModelInfo(
-    val name: String,
-    val version: String? = null,
-    val displayName: String? = null,
-    val description: String? = null,
-    val supportedGenerationMethods: List<String> = emptyList(),
-)
-
-@Serializable
-data class GeminiModelListResponse(
-    val models: List<GeminiModelInfo> = emptyList(),
-)
-
-@Serializable
 data class GeminiRawGiftAdviceResponse(
     val summaryHeadline: String = "",
     val recommendations: List<RichGiftRecommendation> = emptyList(),

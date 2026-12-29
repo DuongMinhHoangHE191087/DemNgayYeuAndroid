@@ -126,6 +126,7 @@ public final class IosMonetizationBrainBootstrap: ObservableObject {
         config.subscriptionProducts = [InLoveSku.monthly, InLoveSku.yearly]
         config.removeAdsProducts = InLoveSku.allSkus
         config.childDirected = false
+        config.underAgeOfConsent = false
         #if canImport(MonetizationBrainStoreKit)
         config.storeBackend = StoreKit2Backend()
         #endif

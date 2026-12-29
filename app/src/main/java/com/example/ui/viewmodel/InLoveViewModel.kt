@@ -62,6 +62,8 @@ import com.example.shared.monetization.SacredZone
 import com.example.shared.monetization.SoftPaywallPrompt
 import com.example.shared.sync.OnlineSyncPhase
 import com.example.shared.sync.OnlineSyncPhaseResolver
+import com.example.platform.SharedPrefsAppSettings
+import com.example.ui.theme.InLoveThemeMode
 import com.example.ui.util.AppLanguage
 import com.example.ui.util.LocaleManager
 import com.example.ui.util.ProfileUtils
@@ -213,6 +215,18 @@ class InLoveViewModel @JvmOverloads constructor(
 
   private val _soundEnabled = MutableStateFlow(LocaleManager.isSoundEnabled(application))
   val soundEnabled: StateFlow<Boolean> = _soundEnabled.asStateFlow()
+
+  private val appearanceSettings by lazy { SharedPrefsAppSettings(application) }
+
+  private val _themeMode = MutableStateFlow(
+    InLoveThemeMode.fromStorageKey(appearanceSettings.seasonalThemeMode())
+  )
+  val themeMode: StateFlow<InLoveThemeMode> = _themeMode.asStateFlow()
+
+  private val _christmasHeroFrameEnabled = MutableStateFlow(
+    appearanceSettings.christmasHeroFrameEnabled()
+  )
+  val christmasHeroFrameEnabled: StateFlow<Boolean> = _christmasHeroFrameEnabled.asStateFlow()
 
   private val _selectedWallpaperUrl = MutableStateFlow(
     LocaleManager.getSavedWallpaperUrl(application)
@@ -1064,6 +1078,24 @@ class InLoveViewModel @JvmOverloads constructor(
       triggerFloatingHearts()
       showToast(tr("Đã đổi hình nền lãng mạn mới! 🌸", "Romantic wallpaper updated! 🌸"))
     }
+  }
+
+  fun setThemeMode(mode: InLoveThemeMode) {
+    _themeMode.value = mode
+    appearanceSettings.saveSeasonalThemeMode(mode.storageKey)
+    triggerFloatingHearts()
+    showToast(
+      if (mode == InLoveThemeMode.COZY_CHRISTMAS) {
+        tr("Đã bật giao diện Noel Ấm Áp ✨", "Cozy Christmas theme enabled ✨")
+      } else {
+        tr("Đã chuyển về giao diện Hồng Lãng Mạn 🌸", "Switched to Romantic Rose theme 🌸")
+      }
+    )
+  }
+
+  fun setChristmasHeroFrameEnabled(enabled: Boolean) {
+    _christmasHeroFrameEnabled.value = enabled
+    appearanceSettings.setChristmasHeroFrameEnabled(enabled)
   }
 
   suspend fun saveSharedMemory(

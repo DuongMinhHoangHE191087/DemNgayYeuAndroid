@@ -1,6 +1,7 @@
 package com.example.di
 
 import android.content.Context
+import com.app.plugin.ads.AdsHelper
 import com.example.BuildConfig
 import com.example.billing.EntitlementRepository
 import com.example.data.auth.BackendAuthClient
@@ -14,6 +15,7 @@ import com.example.data.remotesync.RemoteSyncRepository
 import com.example.data.remotesync.VercelRemoteSyncGateway
 import com.example.data.sync.NetworkMonitor
 import com.example.monetization.AdPolicyGate
+import com.example.shared.sync.RemoteAdUnitsBundle
 import com.google.firebase.FirebaseApp
 import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.auth.FirebaseAuth
@@ -35,10 +37,11 @@ internal object RemoteSyncServiceLocator {
         entitlementRepository: EntitlementRepository? = null,
         backendSessionStore: BackendSessionStore? = null,
         backendAuthClient: BackendAuthClient? = null,
+        onAdUnitsUpdated: ((RemoteAdUnitsBundle) -> Unit)? = null,
     ): RemoteSyncRepository {
         val store = LocalJsonRemoteSyncStore(appContext)
         val gateway = VercelRemoteSyncGateway(
-            baseUrlProvider = { BuildConfig.INLOVE_API_BASE_URL },
+            baseUrlProvider = { VercelRemoteSyncGateway.defaultRuntimeBaseUrl() },
             idTokenProvider = {
                 val ssoToken = backendSessionStore?.getValidAccessToken { refreshToken ->
                     val client = backendAuthClient ?: return@getValidAccessToken null
@@ -85,6 +88,10 @@ internal object RemoteSyncServiceLocator {
                     revokedByAdmin = revokedByAdmin,
                     isTestUser = isTestUser,
                 )
+            },
+            onAdUnitsUpdated = onAdUnitsUpdated,
+            onAppPluginPlacementJson = { json ->
+                runCatching { AdsHelper.instance.parserAdsConfig(json) }
             },
         )
     }
