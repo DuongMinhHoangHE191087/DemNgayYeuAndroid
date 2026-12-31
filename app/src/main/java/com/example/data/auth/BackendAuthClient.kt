@@ -117,6 +117,15 @@ class BackendAuthClient(
         }
     }
 
+    /** Xoá dữ liệu của tài khoản trên máy chủ. Gọi lại sau khi mất phản hồi mà tư cách thành viên đã hết thì coi như đã xoá. */
+    suspend fun deleteMe(accessToken: String): BackendAuthOutcome<Unit> = withContext(Dispatchers.IO) {
+        val baseUrl = validatedBaseUrl() ?: return@withContext BackendAuthOutcome.Unconfigured
+        val req = baseBuilder("$baseUrl/api/v1/me").header("Authorization", "Bearer $accessToken").delete()
+        attachAppCheck(req)
+        val res = execute(req.build()) { Unit }
+        if (res is BackendAuthOutcome.Error && res.code == "APP_MEMBERSHIP_REQUIRED") BackendAuthOutcome.Success(Unit) else res
+    }
+
     suspend fun ensureCoupleCode(accessToken: String): BackendAuthOutcome<String> =
         postAuthorized("/api/v1/couple/code", accessToken, JSONObject()) { raw ->
             JSONObject(raw).optString("code")

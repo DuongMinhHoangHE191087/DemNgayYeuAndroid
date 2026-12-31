@@ -62,7 +62,10 @@ struct UpdateNoticeCard: View {
                 .accessibilityLabel(bodyText)
 
             HStack(spacing: 12) {
-                Button(openText) { service.openStore() }
+                Button(openText) {
+                    env.ads.beforeExternalFlow()
+                    service.openStore()
+                }
                     .buttonStyle(InLovePrimaryButtonStyle())
                     .inLoveTapTarget()
                     .accessibilityLabel(openText)

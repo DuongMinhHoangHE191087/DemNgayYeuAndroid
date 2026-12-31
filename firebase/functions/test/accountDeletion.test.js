@@ -329,6 +329,7 @@ test('boardAndPushTokens_wholeBoardRemoved_keepsakesByOwnerRemoved_idempotent', 
   await rel.collection('boardKeepsakes').doc('theirs').set({ savedBy: 'p' });
   await db.collection('users').doc(UID).set({ name: 'a' });
   await db.collection('users').doc(UID).collection('pushTokens').doc('t1').set({ token: 'x' });
+  await db.collection('users').doc(UID).collection('privateDossier').doc('current').set({ secretSurpriseNotes: 'x' });
   await db.collection('users').doc('p').collection('pushTokens').doc('t2').set({ token: 'y' });
 
   const check = () => {
@@ -339,6 +340,7 @@ test('boardAndPushTokens_wholeBoardRemoved_keepsakesByOwnerRemoved_idempotent', 
     assert.equal(db.read('relationships/r/boardKeepsakes/mine'), undefined);
     assert.deepEqual(db.read('relationships/r/boardKeepsakes/theirs'), { savedBy: 'p' });
     assert.equal(db.read(`users/${UID}/pushTokens/t1`), undefined);
+    assert.equal(db.read(`users/${UID}/privateDossier/current`), undefined);
     assert.deepEqual(db.read('users/p/pushTokens/t2'), { token: 'y' });
   };
   await run(db);

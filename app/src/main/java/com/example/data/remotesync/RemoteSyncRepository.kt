@@ -121,6 +121,7 @@ class RemoteSyncRepository(
                         etag = res.etag ?: current.etag,
                         versions = res.payload.versions,
                         adPolicy = res.payload.adPolicy?.clamped() ?: current.adPolicy,
+                        adScenario = if (res.payload.hasScenario()) res.payload.scenario() else current.adScenario,
                         adUnits = res.payload.adUnits ?: current.adUnits,
                         holidays = res.payload.holidays,
                         templates = res.payload.notificationTemplates,
@@ -197,6 +198,7 @@ class RemoteSyncRepository(
     ) {
         val clampedPolicy = cache.adPolicy.clamped()
         adPolicyGate.updateRemoteAdPolicy(clampedPolicy)
+        adPolicyGate.updateAdScenario(cache.adScenario)
         cache.serverEntitlement?.let { ent ->
             if (ent.revokedByAdmin) {
                 adPolicyGate.updateVip(false)

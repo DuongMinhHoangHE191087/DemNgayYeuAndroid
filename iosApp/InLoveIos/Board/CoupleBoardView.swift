@@ -69,10 +69,14 @@ private struct CoupleBoardContent: View {
         }
         .tint(InLoveColors.rose)
         .onAppear {
+            env.adManager.enterSacredZone(.coupleBoard)
             vm.l10n = t
             vm.start()
         }
-        .onDisappear { vm.stop() }
+        .onDisappear {
+            env.adManager.exitSacredZone(.coupleBoard)
+            vm.stop()
+        }
         .task(id: vm.isPaired) {
             if vm.isPaired { await BoardPushRegistrar.requestPermissionAndRegister() }
         }

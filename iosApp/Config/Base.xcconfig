@@ -13,7 +13,8 @@ ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon
 ENABLE_USER_SCRIPT_SANDBOXING = YES
 INFOPLIST_FILE = InLoveIos/Info.plist
 CODE_SIGN_ENTITLEMENTS = InLoveIos/InLoveIos.entitlements
-LEGAL_BASE_URL = https://inloveapp.com
+// "//" starts a comment in xcconfig, so URLs are written https:/$()/host.
+LEGAL_BASE_URL = https:/$()/inlove.duongminhhoang.app
 APP_GROUP_IDENTIFIER = group.com.inlove.couple
 // Override INLOVE_API_BASE_URL & ENTITLEMENT_VERIFY_PUBLIC_KEY in gitignored Secrets.xcconfig
 INLOVE_API_BASE_URL =

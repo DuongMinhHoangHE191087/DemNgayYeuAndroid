@@ -486,6 +486,7 @@ fun WallpaperPickerDialog(
         SecondaryButton(
           text = if (language == AppLanguage.VI) "Tải ảnh từ thư viện máy" else "Choose Photo from Device",
           onClick = {
+            com.example.ads.AppOpenGuard.beforeExternalFlow()
             photoPickerLauncher.launch(
               PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
             )

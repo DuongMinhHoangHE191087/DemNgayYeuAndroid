@@ -25,6 +25,7 @@ internal fun shareCoupleCode(context: Context, code: String, isEnglish: Boolean)
       else "Cùng kết nối Set Love 1-1 với mình trên InLove nhé! Bấm vào link hoặc nhập mã:\n$shareLink\nMã ghép đôi: $code ❤️"
     )
   }
+  com.example.ads.AppOpenGuard.beforeExternalFlow()
   runCatching {
     context.startActivity(
       Intent.createChooser(shareIntent, if (isEnglish) "Share couple code via" else "Chia sẻ mã/link ghép đôi qua")

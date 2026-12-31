@@ -133,6 +133,7 @@ fun GiftScreen(
               type = "text/plain"
               putExtra(Intent.EXTRA_TEXT, text)
             }
+            com.example.ads.AppOpenGuard.beforeExternalFlow()
             context.startActivity(Intent.createChooser(shareIntent, if (isEnglish) "Share suggestion via" else "Chia sẻ gợi ý qua"))
             sharePreview = null
           },

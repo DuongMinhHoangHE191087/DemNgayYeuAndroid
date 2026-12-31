@@ -45,6 +45,7 @@ class AndroidPermissionService(context: Context) : PermissionService {
     }
     for (candidate in candidates) {
       try {
+        com.example.ads.AppOpenGuard.beforeExternalFlow()
         appContext.startActivity(candidate.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         return
       } catch (_: ActivityNotFoundException) {

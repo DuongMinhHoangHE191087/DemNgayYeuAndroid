@@ -35,9 +35,19 @@ class AdsEligibilityTest {
   }
 
   @Test
-  fun v1ShipsBannerOnly() {
-    assertFalse(AdsManagerImpl.INTERSTITIAL_ENABLED)
-    assertFalse(AdsManagerImpl.APP_OPEN_ENABLED)
+  fun missingKeysKeepInterstitialAndAppOpenOff() {
+    // Công tắc thay hai hằng số tắt cứng: không có khoá từ máy chủ thì chỉ banner bật, dù có ID và đủ điều kiện.
+    val manager = AdsManagerImpl(
+      adPolicyGate = com.example.monetization.AdPlacementPolicyGate { 0L },
+      clock = { 10_000_000L },
+      sdk = FakeAdsSdk(),
+      units = AdUnitLookup { _, _ -> true },
+      consent = kotlinx.coroutines.flow.MutableStateFlow(true),
+    )
+    assertTrue(manager.decide(com.example.shared.monetization.AdPlacementCatalog.BN_DEFAULT).allowed)
+    assertFalse(manager.decide(com.example.shared.monetization.AdPlacementCatalog.FULL_DEFAULT).allowed)
+    assertFalse(manager.decide(com.example.shared.monetization.AdPlacementCatalog.FULL_RESUME).allowed)
+    assertFalse(manager.decide(com.example.shared.monetization.AdPlacementCatalog.FULL_SPLASH).allowed)
   }
 
   @Test

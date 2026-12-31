@@ -16,6 +16,7 @@ class AndroidShareGateway(private val context: Context) : ShareGateway {
       // ponytail: a ContextWrapper around an Activity also gets NEW_TASK, harmless for a share sheet.
       chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
+    com.example.ads.AppOpenGuard.beforeExternalFlow()
     context.startActivity(chooser)
   }
 }

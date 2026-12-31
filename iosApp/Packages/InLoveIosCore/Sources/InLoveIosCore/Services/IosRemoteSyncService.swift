@@ -149,6 +149,7 @@ public actor IosRemoteSyncService {
                 versions: bootstrap.versions,
                 adPolicy: bootstrap.adPolicy?.clamped() ?? current.adPolicy,
                 adUnits: bootstrap.adUnits ?? current.adUnits,
+                adScenario: bootstrap.adScenario ?? current.adScenario,
                 holidays: bootstrap.holidays,
                 entitlement: bootstrap.entitlement ?? current.entitlement,
                 lastSyncedAtMs: nowMs,

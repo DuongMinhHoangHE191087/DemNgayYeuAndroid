@@ -14,9 +14,13 @@ public final class RemoteSyncState: ObservableObject {
 
     public init() {}
 
+    /// Last known policy, scenario and entitlement; needs no network, so it runs before the ads SDK starts.
+    public func applyCache(adManager: IosAdPlacementManager) async {
+        apply(await service.loadCache(), adManager: adManager)
+    }
+
     public func bootstrap(isEnglish: Bool, isOnline: Bool, adManager: IosAdPlacementManager) async {
-        let cached = await service.loadCache()
-        apply(cached, adManager: adManager)
+        await applyCache(adManager: adManager)
         guard isOnline else { return }
         let baseUrl = (Bundle.main.object(forInfoDictionaryKey: "INLOVE_API_BASE_URL") as? String) ?? ""
         let country = Locale.current.region?.identifier ?? "GLOBAL"
@@ -61,6 +65,7 @@ public final class RemoteSyncState: ObservableObject {
         pendingMutationsCount = cache.pendingMutations.count
         lastSyncedAtMs = cache.lastSyncedAtMs
         adManager.applyRemoteConfig(cache.adPolicy)
+        adManager.applyRemoteScenario(cache.adScenario ?? RemoteAdScenario())
         #if DEBUG
         let isDebug = true
         #else
@@ -72,7 +77,9 @@ public final class RemoteSyncState: ObservableObject {
             rewarded: Bundle.main.object(forInfoDictionaryKey: "ADMOB_REWARDED_UNIT_ID") as? String,
             app_open: Bundle.main.object(forInfoDictionaryKey: "ADMOB_APP_OPEN_UNIT_ID") as? String,
             native: Bundle.main.object(forInfoDictionaryKey: "ADMOB_NATIVE_UNIT_ID") as? String,
-            rewarded_interstitial: Bundle.main.object(forInfoDictionaryKey: "ADMOB_REWARDED_INTERSTITIAL_UNIT_ID") as? String
+            rewarded_interstitial: Bundle.main.object(forInfoDictionaryKey: "ADMOB_REWARDED_INTERSTITIAL_UNIT_ID") as? String,
+            banner_collapsible: Bundle.main.object(forInfoDictionaryKey: "ADMOB_BANNER_COLLAPSIBLE_UNIT_ID") as? String,
+            rect: Bundle.main.object(forInfoDictionaryKey: "ADMOB_RECT_UNIT_ID") as? String
         )
         adManager.applyRemoteAdUnits(cache.adUnits, fallback: fallbackUnits, isDebugBuild: isDebug)
         if let ent = cache.entitlement {

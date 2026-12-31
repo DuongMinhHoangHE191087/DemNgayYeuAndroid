@@ -94,6 +94,10 @@ class InLoveApplication : AppPluginBase(), androidx.work.Configuration.Provider 
             Log.e("InLoveApp", "AppPluginBase onCreate failed: ${t.message}")
         }
 
+        // App open ads are shown only by AdsManagerImpl, after the shared rules allow it (full_splash, full_resume).
+        // The SDK's own "show on foreground" must stay off, or app open would run outside those rules.
+        runCatching { com.app.plugin.ads.AdsHelper.instance.setAutoShowOpenAdOnForeground(false) }
+
         // Nguồn sự thật duy nhất cho Product ID billing: VipProductIds (khớp BillingManager,
         // billing client THẬT duy nhất chạy purchase flow). MonetizationSdk/IapHelper phía
         // appplugin chỉ dùng các ID này để đồng bộ Entitlements (tắt quảng cáo cho VIP), không

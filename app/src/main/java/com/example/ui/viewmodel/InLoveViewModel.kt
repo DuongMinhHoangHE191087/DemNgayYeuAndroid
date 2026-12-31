@@ -337,6 +337,14 @@ class InLoveViewModel @JvmOverloads constructor(
       ),
       dossierFiles = AppServiceLocator.partnerDossierRepository as? com.example.data.dossier.LocalJsonPartnerDossierRepository,
       backendAuth = AppServiceLocator.backendAuthCoordinatorOrNull,
+      remoteCleanup = AppServiceLocator.backendAuthCoordinatorOrNull?.let { backend ->
+        com.example.data.repository.FullRemoteAccountCleanup(
+          firebase = com.example.data.repository.FirebaseRemoteAccountCleanup(),
+          ssoUid = backend::ssoUid,
+          firebaseUid = { runCatching { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid }.getOrNull() },
+          deleteBackendAccount = backend::deleteBackendAccount,
+        )
+      } ?: com.example.data.repository.FirebaseRemoteAccountCleanup(),
     )
     authState = authRepo.authState
     pendingVerificationEmail = authRepo.pendingVerificationEmail
@@ -1110,7 +1118,10 @@ class InLoveViewModel @JvmOverloads constructor(
     anniversaryTitle: String = "Kỷ Niệm Ngày Yêu",
   ): Boolean = viewModelScope.async {
     persistSharedMemory(title, dateText, photoUri, note, location, media, coverUri, privacyLevel, anniversaryTitle)
-  }.await()
+  }.await().also { saved ->
+    // Moment for the full-screen ad (rwi_default first, then full_default); the shared ad rules decide, default is off.
+    if (saved) runCatching { AppServiceLocator.adsManager.showAfterMemorySaved() }
+  }
 
   private suspend fun persistSharedMemory(
     title: String,

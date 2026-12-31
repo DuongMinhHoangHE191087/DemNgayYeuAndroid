@@ -9,6 +9,9 @@ import kotlin.test.assertTrue
 
 class MonetizationPolicyTest {
 
+    // Interstitial is off unless the server switches it on (contract section 1), so these rule tests switch it on.
+    private val interstitialOn = RemoteAdPolicyConfig(interstitialEnabled = true)
+
     @Test
     fun proTierCatalog_matchesExactPlayAndStoreKitSkus_andQuotas() {
         assertEquals("vip_monthly", ProTierCatalog.MONTHLY)
@@ -33,7 +36,7 @@ class MonetizationPolicyTest {
             isCelebrationDay = false,
         )
         assertTrue(AdPlacementPolicy.canShowBanner(readyState, 120_000L))
-        assertTrue(AdPlacementPolicy.canShowInterstitial(readyState, 120_000L))
+        assertTrue(AdPlacementPolicy.canShowInterstitial(readyState, 120_000L, interstitialOn))
 
         val vipDecision = AdPlacementPolicy.evaluate(AdPlacementType.BANNER, readyState.copy(isVip = true), 120_000L)
         assertFalse(vipDecision.allowed)
@@ -48,6 +51,7 @@ class MonetizationPolicyTest {
                 AdPlacementType.INTERSTITIAL,
                 readyState.copy(activeSacredZones = setOf(zone)),
                 120_000L,
+                interstitialOn,
             )
             assertFalse(zDecision.allowed, "SacredZone $zone must block ads")
             assertEquals(AdBlockReason.SACRED_ZONE, zDecision.blockReason)
@@ -57,6 +61,7 @@ class MonetizationPolicyTest {
             AdPlacementType.INTERSTITIAL,
             readyState.copy(activeSacredZones = setOf(SacredZone.COUPLE_BOARD)),
             120_000L,
+            interstitialOn,
         )
         assertFalse(coupleBoardDecision.allowed, "COUPLE_BOARD must block ads")
 
@@ -77,22 +82,22 @@ class MonetizationPolicyTest {
             sessionStartedAtMs = 1_000L,
         )
 
-        val duringWarmup = AdPlacementPolicy.evaluate(AdPlacementType.INTERSTITIAL, state, nowMs = 60_999L)
+        val duringWarmup = AdPlacementPolicy.evaluate(AdPlacementType.INTERSTITIAL, state, nowMs = 60_999L, remoteConfig = interstitialOn)
         assertFalse(duringWarmup.allowed)
         assertEquals(AdBlockReason.WARMUP_ACTIVE, duringWarmup.blockReason)
 
-        assertTrue(AdPlacementPolicy.canShowInterstitial(state, nowMs = 61_000L))
+        assertTrue(AdPlacementPolicy.canShowInterstitial(state, nowMs = 61_000L, remoteConfig = interstitialOn))
 
         state = AdPlacementPolicy.recordInterstitialShown(state, shownAtMs = 61_000L)
-        val duringCooldown = AdPlacementPolicy.evaluate(AdPlacementType.INTERSTITIAL, state, nowMs = 180_999L)
+        val duringCooldown = AdPlacementPolicy.evaluate(AdPlacementType.INTERSTITIAL, state, nowMs = 180_999L, remoteConfig = interstitialOn)
         assertFalse(duringCooldown.allowed)
         assertEquals(AdBlockReason.COOLDOWN_ACTIVE, duringCooldown.blockReason)
 
-        assertTrue(AdPlacementPolicy.canShowInterstitial(state, nowMs = 181_000L))
+        assertTrue(AdPlacementPolicy.canShowInterstitial(state, nowMs = 181_000L, remoteConfig = interstitialOn))
         state = AdPlacementPolicy.recordInterstitialShown(state, shownAtMs = 181_000L)
         state = AdPlacementPolicy.recordInterstitialShown(state, shownAtMs = 310_000L)
 
-        val capped = AdPlacementPolicy.evaluate(AdPlacementType.INTERSTITIAL, state, nowMs = 500_000L)
+        val capped = AdPlacementPolicy.evaluate(AdPlacementType.INTERSTITIAL, state, nowMs = 500_000L, remoteConfig = interstitialOn)
         assertFalse(capped.allowed)
         assertEquals(AdBlockReason.SESSION_CAP_REACHED, capped.blockReason)
     }

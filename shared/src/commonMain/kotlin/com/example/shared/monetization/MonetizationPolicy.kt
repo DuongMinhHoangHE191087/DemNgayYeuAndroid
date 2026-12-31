@@ -1,5 +1,6 @@
 package com.example.shared.monetization
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -170,6 +171,30 @@ enum class AdPlacementType {
     APP_OPEN,
 }
 
+/** The eight ad slots of the shared contract; the wire names are the `format` values of `adScenario`. */
+@Serializable
+enum class AdFormat {
+    @SerialName("banner") BANNER,
+    @SerialName("banner_collapsible") BANNER_COLLAPSIBLE,
+    @SerialName("rect") RECT,
+    @SerialName("native") NATIVE,
+    @SerialName("interstitial") INTERSTITIAL,
+    @SerialName("rewarded") REWARDED,
+    @SerialName("rewarded_interstitial") REWARDED_INTERSTITIAL,
+    @SerialName("app_open") APP_OPEN;
+
+    /** Interstitial, rewarded interstitial and app open take over the screen and share one cooldown and one session cap. */
+    val forcesFullScreen: Boolean
+        get() = this == INTERSTITIAL || this == REWARDED_INTERSTITIAL || this == APP_OPEN
+
+    val wire: String
+        get() = name.lowercase()
+
+    companion object {
+        fun fromWire(value: String): AdFormat? = entries.firstOrNull { it.wire == value }
+    }
+}
+
 @Serializable
 enum class AdBlockReason {
     VIP_USER,
@@ -180,7 +205,32 @@ enum class AdBlockReason {
     SESSION_CAP_REACHED,
     REMOTE_DISABLED,
     REWARDED_AD_FREE_ACTIVE,
+    NO_AD_UNIT,
+    PLACEMENT_DISABLED,
+    PLACEMENT_LIMIT,
+    RATE_SKIPPED,
 }
+
+/** What the app knows about one placement so far; the rules read it, the app keeps it. */
+data class AdPlacementUsage(
+    val lastShownAtMs: Long = 0L,
+    val shownThisSession: Int = 0,
+    val shownToday: Int = 0,
+    /** 1-based count of this opportunity; "every N" shows an ad at the Nth. */
+    val opportunityIndex: Int = 1,
+)
+
+/** One chance to show an ad. [rateRoll] is 0..99 and is drawn once per opportunity by the caller. */
+data class AdSlotRequest(
+    val format: AdFormat,
+    val placement: String,
+    val hasAdUnit: Boolean,
+    /** Rewarded only: the user tapped a button to get the reward. Pro and the shared cooldown do not apply. */
+    val userInitiated: Boolean = false,
+    val rateRoll: Int = 0,
+    val usage: AdPlacementUsage = AdPlacementUsage(),
+    val skipsWarmup: Boolean = false,
+)
 
 @Serializable
 data class AdSessionState(
@@ -247,60 +297,92 @@ object AdPlacementPolicy {
         remoteConfig: RemoteAdPolicyConfig,
         isAndroid: Boolean = true,
     ): AdDecision {
+        val format = when (type) {
+            AdPlacementType.BANNER -> AdFormat.BANNER
+            AdPlacementType.INTERSTITIAL -> AdFormat.INTERSTITIAL
+            AdPlacementType.APP_OPEN -> AdFormat.APP_OPEN
+        }
+        return evaluateSlot(AdSlotRequest(format, format.wire, hasAdUnit = true), state, nowMs, remoteConfig, isAndroid = isAndroid)
+    }
+
+    /**
+     * The eight-slot display rule (contract section 2). Every condition must hold; the first one that fails is the reason.
+     * Sacred zones and celebration days block every format, including a rewarded ad the user asked for.
+     */
+    fun evaluateSlot(
+        request: AdSlotRequest,
+        state: AdSessionState,
+        nowMs: Long,
+        remoteConfig: RemoteAdPolicyConfig,
+        scenario: RemoteAdScenario = RemoteAdScenario(),
+        isAndroid: Boolean = true,
+    ): AdDecision {
         val cfg = remoteConfig.clamped()
-        if (state.isVip) return AdDecision(allowed = false, blockReason = AdBlockReason.VIP_USER)
-        if (!state.hasConsent) return AdDecision(allowed = false, blockReason = AdBlockReason.NO_CONSENT)
-        if (!cfg.isPlatformEnabled(isAndroid)) {
-            return AdDecision(allowed = false, blockReason = AdBlockReason.REMOTE_DISABLED)
-        }
-        if (type == AdPlacementType.BANNER && !cfg.bannerEnabled) {
-            return AdDecision(allowed = false, blockReason = AdBlockReason.REMOTE_DISABLED)
-        }
-        if (type == AdPlacementType.APP_OPEN && !cfg.appOpenEnabled) {
-            return AdDecision(allowed = false, blockReason = AdBlockReason.REMOTE_DISABLED)
-        }
-        if (state.rewardedAdFreeUntilMs > 0L && nowMs > 0L && nowMs < state.rewardedAdFreeUntilMs) {
-            return AdDecision(allowed = false, blockReason = AdBlockReason.REWARDED_AD_FREE_ACTIVE)
-        }
-        if (isInSacredZone(state)) return AdDecision(allowed = false, blockReason = AdBlockReason.SACRED_ZONE)
+        val format = request.format
+        val userInitiated = format == AdFormat.REWARDED && request.userInitiated
+        fun block(reason: AdBlockReason) = AdDecision(allowed = false, blockReason = reason)
 
-        if (type == AdPlacementType.BANNER) {
-            return AdDecision(allowed = true, blockReason = null)
-        }
+        if (state.isVip && !userInitiated) return block(AdBlockReason.VIP_USER)
+        if (!state.hasConsent) return block(AdBlockReason.NO_CONSENT)
+        if (!cfg.isPlatformEnabled(isAndroid)) return block(AdBlockReason.REMOTE_DISABLED)
+        if (!request.hasAdUnit) return block(AdBlockReason.NO_AD_UNIT)
+        if (!cfg.isFormatEnabled(format)) return block(AdBlockReason.REMOTE_DISABLED)
+        val entry = scenario.forPlacement(request.placement, format)
+        if (entry != null && !entry.enabled) return block(AdBlockReason.PLACEMENT_DISABLED)
+        val adFree = state.rewardedAdFreeUntilMs > 0L && nowMs > 0L && nowMs < state.rewardedAdFreeUntilMs
+        if (adFree && !userInitiated) return block(AdBlockReason.REWARDED_AD_FREE_ACTIVE)
+        if (isInSacredZone(state)) return block(AdBlockReason.SACRED_ZONE)
 
-        val elapsedSinceStart = nowMs - state.sessionStartedAtMs
-        if (elapsedSinceStart < cfg.sessionWarmupMs) {
-            return AdDecision(allowed = false, blockReason = AdBlockReason.WARMUP_ACTIVE)
-        }
-
-        if (type == AdPlacementType.INTERSTITIAL) {
+        if (format.forcesFullScreen) {
+            if (!request.skipsWarmup && nowMs - state.sessionStartedAtMs < cfg.sessionWarmupMs) {
+                return block(AdBlockReason.WARMUP_ACTIVE)
+            }
             if (state.interstitialsShownThisSession >= cfg.maxInterstitialsPerSession) {
-                return AdDecision(allowed = false, blockReason = AdBlockReason.SESSION_CAP_REACHED)
+                return block(AdBlockReason.SESSION_CAP_REACHED)
             }
-            if (state.lastInterstitialShownAtMs > 0L) {
-                val elapsedSinceLast = nowMs - state.lastInterstitialShownAtMs
-                if (elapsedSinceLast < cfg.interstitialCooldownMs) {
-                    return AdDecision(allowed = false, blockReason = AdBlockReason.COOLDOWN_ACTIVE)
-                }
+            if (state.lastInterstitialShownAtMs > 0L && nowMs - state.lastInterstitialShownAtMs < cfg.interstitialCooldownMs) {
+                return block(AdBlockReason.COOLDOWN_ACTIVE)
             }
+        }
+
+        if (entry != null) {
+            val usage = request.usage
+            val coolingDown = entry.cooldownSec > 0 && usage.lastShownAtMs > 0L &&
+                nowMs - usage.lastShownAtMs < entry.cooldownSec * 1_000L
+            val sessionFull = entry.sessionCap > 0 && usage.shownThisSession >= entry.sessionCap
+            val dayFull = entry.dailyCap > 0 && usage.shownToday >= entry.dailyCap
+            val notNth = format.forcesFullScreen && (entry.everyN ?: 1) > 1 && usage.opportunityIndex % (entry.everyN ?: 1) != 0
+            if (coolingDown || sessionFull || dayFull || notNth) return block(AdBlockReason.PLACEMENT_LIMIT)
+            if (entry.showRatePct < 100 && request.rateRoll >= entry.showRatePct) return block(AdBlockReason.RATE_SKIPPED)
         }
         return AdDecision(allowed = true, blockReason = null)
+    }
+
+    /** One full-screen ad per turn: a ready rewarded interstitial first, otherwise the interstitial, otherwise none. */
+    fun chooseFullScreen(rewardedInterstitial: AdDecision, rwiReady: Boolean, interstitial: AdDecision): AdFormat? = when {
+        rewardedInterstitial.allowed && rwiReady -> AdFormat.REWARDED_INTERSTITIAL
+        interstitial.allowed -> AdFormat.INTERSTITIAL
+        else -> null
     }
 
     fun canShowBanner(state: AdSessionState, nowMs: Long = 0L): Boolean =
         evaluate(AdPlacementType.BANNER, state, nowMs).allowed
 
-    fun canShowInterstitial(state: AdSessionState, nowMs: Long): Boolean =
-        evaluate(AdPlacementType.INTERSTITIAL, state, nowMs).allowed
+    fun canShowInterstitial(state: AdSessionState, nowMs: Long, remoteConfig: RemoteAdPolicyConfig = RemoteAdPolicyConfig()): Boolean =
+        evaluate(AdPlacementType.INTERSTITIAL, state, nowMs, remoteConfig).allowed
 
-    fun canShowAppOpen(state: AdSessionState, nowMs: Long): Boolean =
-        evaluate(AdPlacementType.APP_OPEN, state, nowMs).allowed
+    fun canShowAppOpen(state: AdSessionState, nowMs: Long, remoteConfig: RemoteAdPolicyConfig = RemoteAdPolicyConfig()): Boolean =
+        evaluate(AdPlacementType.APP_OPEN, state, nowMs, remoteConfig).allowed
 
-    fun recordInterstitialShown(state: AdSessionState, shownAtMs: Long): AdSessionState =
+    /** Records any full-screen ad (interstitial, rewarded interstitial, app open) against the shared cooldown and cap. */
+    fun recordFullScreenShown(state: AdSessionState, shownAtMs: Long): AdSessionState =
         state.copy(
             lastInterstitialShownAtMs = shownAtMs,
             interstitialsShownThisSession = state.interstitialsShownThisSession + 1,
         )
+
+    fun recordInterstitialShown(state: AdSessionState, shownAtMs: Long): AdSessionState =
+        recordFullScreenShown(state, shownAtMs)
 
     fun softPaywallUpsell(
         trigger: UpsellTrigger,

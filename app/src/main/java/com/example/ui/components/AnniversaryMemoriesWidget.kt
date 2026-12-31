@@ -156,6 +156,7 @@ fun AnniversaryMemoriesWidget(
 
   val onTriggerPhotoPick: () -> Unit = {
     if (galleryLauncher != null) {
+      com.example.ads.AppOpenGuard.beforeExternalFlow()
       galleryLauncher.launch(
         PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
       )
@@ -936,6 +937,7 @@ private fun AddAnniversaryPhotoDialog(
               .align(Alignment.BottomEnd)
               .padding(8.dp)
               .clickable {
+                com.example.ads.AppOpenGuard.beforeExternalFlow()
                 rePickerLauncher?.launch(
                   PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                 )

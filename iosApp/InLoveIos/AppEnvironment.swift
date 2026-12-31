@@ -87,7 +87,8 @@ public final class AppEnvironment: ObservableObject {
 
     public let bridge = SharedKmpBridgeAdapter()
     public let storeKit = StoreKitEntitlementManager()
-    public let adManager = IosAdPlacementManager()
+    public let adManager: IosAdPlacementManager
+    public let ads: InLoveAdsService
     public let monetizationBootstrap: IosMonetizationBrainBootstrap
     public let coupleCoordinator: IosOnlineCoupleCoordinator
     public let catalogState = CatalogAndGeminiState()
@@ -123,9 +124,12 @@ public final class AppEnvironment: ObservableObject {
             defaults: defaults,
             cloudSyncer: cloudAdapter
         )
+        self.adManager = IosAdPlacementManager(usageDefaults: defaults)
+        self.ads = InLoveAdsService(manager: adManager, defaults: defaults)
         self.monetizationBootstrap = IosMonetizationBrainBootstrap(
             storeKit: storeKit,
             adManager: adManager,
+            ads: ads,
             defaults: defaults
         )
         self.pairingState = coupleCoordinator.state
@@ -143,10 +147,17 @@ public final class AppEnvironment: ObservableObject {
     }
 
     public func bootstrap() async {
+        await remoteSyncState.applyCache(adManager: adManager)
         await monetizationBootstrap.configureAll()
         adManager.updateProStatus(isPro)
+        Task {
+            await monetizationBootstrap.startAds()
+            await ads.offerColdStartAd()
+        }
         await catalogState.bootstrap()
         await remoteSyncState.bootstrap(isEnglish: isEnglish, isOnline: networkObserver.isOnline, adManager: adManager)
+        adManager.updateProStatus(isPro)
+        ads.preloadForcedFormats()
         dossier = await dossierStore.loadDossier(scopeId: "ios_local")
         catalogState.refreshRecommendations(dossier: dossier, isEnglish: isEnglish)
         if let uid = pairingState.userUid, pairingState.isSignedIn {
@@ -165,6 +176,13 @@ public final class AppEnvironment: ObservableObject {
             occasionTitle: localizedOccasionTitle,
             consumeFreeAllowance: false
         )
+    }
+
+    public func appBecameActive() async {
+        refreshComputedState()
+        await monetizationBootstrap.refreshRemoteConfig()
+        adManager.updateProStatus(isPro)
+        monetizationBootstrap.startAdsSdkIfAllowed()
     }
 
     private var localizedOccasionTitle: String {

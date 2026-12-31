@@ -37,6 +37,8 @@ import com.example.ui.components.InLoveDatePickerField
 import com.example.ui.components.MemoryPhotoReorderStrip
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import com.example.ui.components.CollapsibleBannerSlot
+import com.example.ui.components.NativeAdSlot
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
@@ -156,7 +158,9 @@ fun MemoriesGridScreen(
     }
   }
 
-  Box(modifier = modifier.fillMaxSize()) {
+  val gridEntries = rememberMemoryGridEntries(filteredMemories) { it.id }
+  Column(modifier = modifier.fillMaxSize()) {
+  Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
     LazyVerticalGrid(
       columns = GridCells.Fixed(2),
       contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 80.dp),
@@ -185,12 +189,14 @@ fun MemoriesGridScreen(
           )
         }
       } else {
-        // Grid items
+        // Grid items; a native ad row sits between groups of memories when the ad rules allow it
         items(
-          items = filteredMemories,
-          key = { it.id }
-        ) { memory ->
-          MemoryCardItem(
+          items = gridEntries,
+          key = { it.key },
+          span = { GridItemSpan(it.span) }
+        ) { entry ->
+          val memory = entry.item
+          if (memory == null) NativeAdSlot(isEnglish = isEnglish) else MemoryCardItem(
             memory = memory,
             isAuthor = viewModel.isCurrentUserAuthor(memory),
             isEnglish = isEnglish,
@@ -219,6 +225,8 @@ fun MemoriesGridScreen(
         contentDescription = strings.btnAddMemory
       )
     }
+  }
+  CollapsibleBannerSlot()
   }
 
   // Add Memory Dialog: photo or video, uploaded and confirmed by the server before it is saved
@@ -798,6 +806,7 @@ fun AddMemoryDialog(
           },
           onAddMoreClicked = {
             if (!isSaving && !isLoadingMedia) {
+              com.example.ads.AppOpenGuard.beforeExternalFlow()
               multiFilePickerLauncher.launch(
                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)
               )

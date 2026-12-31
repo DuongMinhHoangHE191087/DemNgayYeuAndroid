@@ -9,8 +9,15 @@ public struct MemoriesGridView: View {
     @State private var showPrivacyDetails = false
     @State private var selectedItem: LocalMemoryItem?
     @State private var pickedPhotoItem: PhotosPickerItem?
+    @State private var memoryJustSaved = false
 
     public init() {}
+
+    private func offerAdAfterSaving() {
+        guard memoryJustSaved else { return }
+        memoryJustSaved = false
+        Task { await env.ads.offerAfterMemorySaved(isEnglish: env.isEnglish) }
+    }
 
     private var displayedMemories: [LocalMemoryItem] {
         favoritesOnly ? env.memories.filter(\.isFavorite) : env.memories
@@ -26,7 +33,7 @@ public struct MemoriesGridView: View {
                         emptyStateCard
                     } else {
                         LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-                            ForEach(displayedMemories) { item in
+                            NativeAdGroups(items: displayedMemories, env: env) { item in
                                 memoryCard(item)
                             }
                         }
@@ -34,6 +41,9 @@ public struct MemoriesGridView: View {
                 }
                 .padding(.horizontal, InLoveMetrics.screenMargin)
                 .padding(.vertical, 12)
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                BannerAdSlot(.bnCollapsible, env: env)
             }
             .background(InLoveColors.softBlush.ignoresSafeArea())
             .navigationTitle(env.isEnglish ? "Our Memories" : "Khoảnh Khắc Đôi Ta")
@@ -49,8 +59,8 @@ public struct MemoriesGridView: View {
                     .inLoveTapTarget()
                 }
             }
-            .sheet(isPresented: $showAddSheet) {
-                AddMemorySheet(pickedPhotoItem: $pickedPhotoItem)
+            .sheet(isPresented: $showAddSheet, onDismiss: offerAdAfterSaving) {
+                AddMemorySheet(pickedPhotoItem: $pickedPhotoItem, onSaved: { memoryJustSaved = true })
                     .environmentObject(env)
             }
             .sheet(item: $selectedItem) { item in
@@ -180,6 +190,7 @@ private struct AddMemorySheet: View {
     @EnvironmentObject private var env: AppEnvironment
     @Environment(\.dismiss) private var dismiss
     @Binding var pickedPhotoItem: PhotosPickerItem?
+    let onSaved: () -> Void
 
     @State private var title = ""
     @State private var dateText = "18/11/2026"
@@ -221,6 +232,7 @@ private struct AddMemorySheet: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(env.isEnglish ? "Save" : "Lưu") {
                         env.addMemory(title: title, dateText: dateText, location: location, note: note)
+                        onSaved()
                         dismiss()
                     }
                     .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)

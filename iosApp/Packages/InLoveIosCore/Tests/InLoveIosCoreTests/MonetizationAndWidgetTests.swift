@@ -39,6 +39,8 @@ final class MonetizationAndWidgetTests: XCTestCase {
     func testSacredZoneAdSuppressionWarmupCooldownAndCap() {
         let startMs: Int64 = 1_000_000
         let ads = IosAdPlacementManager(sessionStartEpochMs: startMs, isPro: false, hasConsent: true, isCelebrationDay: false)
+        // Interstitial is off unless the server switches it on (contract section 1).
+        ads.applyRemoteConfig(RemoteAdPolicyConfig(interstitialEnabled: true))
 
         XCTAssertTrue(ads.shouldShowBanner())
         XCTAssertEqual(ads.evaluateInterstitial(nowEpochMs: startMs + 10_000), .warmupActive)

@@ -268,6 +268,18 @@ class BackendAuthCoordinator(
         )
     }
 
+    /** uid của phiên SSO đang lưu, null khi người dùng vào bằng Firebase hoặc là khách. */
+    fun ssoUid(): String? = sessionStore.currentSession()?.uid
+
+    /** Xoá dữ liệu trên app-backend bằng phiên SSO, hoặc bằng phiên Firebase khi không có SSO. False = chưa xoá được, thử lại sau. */
+    suspend fun deleteBackendAccount(): Boolean {
+        if (!backendClient.isConfigured()) return true
+        val token = getValidBackendToken()
+            ?: runCatching { firebaseAuthProvider()?.currentUser?.getIdToken(false)?.await()?.token }.getOrNull()
+            ?: return false
+        return backendClient.deleteMe(token) is BackendAuthOutcome.Success
+    }
+
     suspend fun logoutFromBackend() {
         val token = sessionStore.currentSession()?.accessToken
         sessionStore.clear()

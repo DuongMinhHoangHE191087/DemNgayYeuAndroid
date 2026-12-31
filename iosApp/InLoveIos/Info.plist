@@ -72,6 +72,8 @@
 	</array>
 	<key>UIUserInterfaceStyle</key>
 	<string>Light</string>
+	<key>LEGAL_BASE_URL</key>
+	<string>$(LEGAL_BASE_URL)</string>
 	<key>INLOVE_API_BASE_URL</key>
 	<string>$(INLOVE_API_BASE_URL)</string>
 	<key>ENTITLEMENT_VERIFY_PUBLIC_KEY</key>
@@ -80,6 +82,10 @@
 	<string>$(ADMOB_APP_ID)</string>
 	<key>ADMOB_BANNER_UNIT_ID</key>
 	<string>$(ADMOB_BANNER_UNIT_ID)</string>
+	<key>ADMOB_BANNER_COLLAPSIBLE_UNIT_ID</key>
+	<string>$(ADMOB_BANNER_COLLAPSIBLE_UNIT_ID)</string>
+	<key>ADMOB_RECT_UNIT_ID</key>
+	<string>$(ADMOB_RECT_UNIT_ID)</string>
 	<key>ADMOB_INTERSTITIAL_UNIT_ID</key>
 	<string>$(ADMOB_INTERSTITIAL_UNIT_ID)</string>
 	<key>ADMOB_REWARDED_UNIT_ID</key>

@@ -252,6 +252,7 @@ fun InLoveApp(viewModel: InLoveViewModel = viewModel()) {
           android.Manifest.permission.POST_NOTIFICATIONS
         ) != android.content.pm.PackageManager.PERMISSION_GRANTED
       ) {
+        com.example.ads.AppOpenGuard.beforeExternalFlow()
         permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
       }
     }
@@ -317,8 +318,8 @@ fun InLoveApp(viewModel: InLoveViewModel = viewModel()) {
       containerColor = Color.Transparent,
       topBar = {
         Column(modifier = Modifier.fillMaxWidth()) {
-          // Khoảng trắng phía trên ứng dụng dành cho Banner Quảng Cáo AdMob ở trên cùng
-          if (!isVip) {
+          // Khoảng trắng phía trên ứng dụng dành cho Banner Quảng Cáo AdMob ở trên cùng; luật 8 slot (bn_default) quyết định có hiện không
+          if (!isVip && com.example.ui.components.rememberSlotAllowed(com.example.shared.monetization.AdPlacementCatalog.BN_DEFAULT)) {
             Box(
               modifier = Modifier
                 .fillMaxWidth()

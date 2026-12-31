@@ -9,6 +9,9 @@
     <string name="flagTest" translatable="false">0</string>
     <string name="admob_banner" translatable="false"></string>
     <string name="admob_rect" translatable="false"></string>
+    <string name="admob_native" translatable="false"></string>
+    <string name="admob_gift" translatable="false"></string>
+    <string name="admob_rwi" translatable="false"></string>
     <string name="admob_full" translatable="false"></string>
     <string name="admob_openad" translatable="false"></string>
     <string-array name="ads_collapsible_placements" />
