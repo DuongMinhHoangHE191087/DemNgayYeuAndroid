@@ -92,6 +92,15 @@ class EntitlementRepository(
   }
 
   companion object {
+    const val PREFS_NAME = "inlove_entitlement_prefs"
+
+    /** The last known answer without building the repository (alarm receivers run before the UI starts). */
+    fun cachedIsVip(context: android.content.Context): Boolean {
+      val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, android.content.Context.MODE_PRIVATE)
+      if (prefs.getBoolean(KEY_SERVER_REVOKED, false)) return false
+      return prefs.getBoolean(KEY_SERVER_VIP_OVERRIDE, false) || prefs.getBoolean(KEY_LAST_KNOWN_VIP, false)
+    }
+
     private const val KEY_LAST_KNOWN_VIP = "key_last_known_vip"
     private const val KEY_LAST_KNOWN_PRODUCT_ID = "key_last_known_product_id"
     private const val KEY_SERVER_VIP_OVERRIDE = "key_server_vip_override"

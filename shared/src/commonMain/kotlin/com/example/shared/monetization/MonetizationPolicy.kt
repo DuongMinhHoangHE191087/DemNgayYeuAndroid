@@ -123,8 +123,8 @@ enum class ProFeature(
     EARLY_14D_30D_REMINDERS(
         titleVi = "Nhắc hẹn sớm 14–30 ngày",
         titleEn = "14–30 Day Early Alerts",
-        descriptionVi = "Đủ thời gian đặt bàn và chuẩn bị quà đặt riêng",
-        descriptionEn = "Extra time to reserve dining or custom gifts",
+        descriptionVi = "Báo trước 30 và 14 ngày để đặt bàn, chuẩn bị quà riêng",
+        descriptionEn = "Alerts 30 and 14 days ahead to book dining or custom gifts",
     ),
     MONTHIVERSARY_CADENCE(
         titleVi = "Kỷ niệm tròn tháng & mốc đẹp",

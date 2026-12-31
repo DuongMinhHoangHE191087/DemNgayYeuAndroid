@@ -256,7 +256,7 @@ object AppServiceLocator {
                 if (_entitlementRepository == null) {
                     val bm = _billingManager!!
                     _entitlementRepository = com.example.billing.EntitlementRepository(
-                        appContext.getSharedPreferences("inlove_entitlement_prefs", Context.MODE_PRIVATE),
+                        appContext.getSharedPreferences(com.example.billing.EntitlementRepository.PREFS_NAME, Context.MODE_PRIVATE),
                         bm.hasSyncedOnce, bm.isVipUser, bm.activeProductId,
                         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
                     )

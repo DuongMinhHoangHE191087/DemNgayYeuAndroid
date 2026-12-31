@@ -84,6 +84,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
@@ -468,6 +469,11 @@ class InLoveViewModel @JvmOverloads constructor(
       val isAdmin = auth is AuthState.Authenticated && auth.account.userRole == UserRole.ADMIN
       billingVip || isAdmin
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    // Pro adds early, monthly and special-day reminders, so buying or losing it re-arms the alarms. The start value is armed anyway.
+    viewModelScope.launch {
+      AppServiceLocator.entitlementRepository.isVipUser.drop(1).collect { scheduler.requestResync() }
+    }
 
     viewModelScope.launch {
       isVip.collect { vip ->
