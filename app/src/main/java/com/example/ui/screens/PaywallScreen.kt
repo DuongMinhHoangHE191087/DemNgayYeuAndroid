@@ -304,6 +304,7 @@ fun PaywallScreen(
                 text = stringResource(R.string.paywall_title),
                 fontFamily = InLoveFonts.DisplaySerif,
                 fontSize = 22.sp,
+                lineHeight = 29.sp,
                 fontWeight = FontWeight.Bold,
                 color = TextDarkPlum
             )
