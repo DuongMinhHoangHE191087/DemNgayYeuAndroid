@@ -1,16 +1,19 @@
 package com.example.widget
 
 import android.graphics.Bitmap
+import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.DashPathEffect
 import android.graphics.LinearGradient
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
 import com.example.shared.widget.CoupleWidgetConfig
 import com.example.shared.widget.WidgetFrameStyle
+import kotlin.math.max
 import kotlin.math.min
 
 /**
@@ -19,14 +22,15 @@ import kotlin.math.min
  */
 object CoupleWidgetFrameRenderer {
     private const val MAX_WIDTH_PX = 840
-    private const val MAX_HEIGHT_PX = 480
-    private const val MIN_WIDTH_PX = 240
-    private const val MIN_HEIGHT_PX = 140
+    private const val MAX_HEIGHT_PX = 900
+    private const val MIN_WIDTH_PX = 120
+    private const val MIN_HEIGHT_PX = 80
 
     fun renderFrameBitmap(
         config: CoupleWidgetConfig,
         widthPx: Int = 640,
         heightPx: Int = 340,
+        photo: Bitmap? = null,
     ): Bitmap {
         val clean = config.sanitized()
         val w = widthPx.coerceIn(MIN_WIDTH_PX, MAX_WIDTH_PX)
@@ -61,6 +65,7 @@ object CoupleWidgetFrameRenderer {
             )
         }
         canvas.drawRoundRect(cardRect, radiusPx, radiusPx, bgPaint)
+        if (photo != null) drawPhoto(canvas, photo, cardRect, radiusPx)
 
         drawFrameDecoration(
             canvas = canvas,
@@ -183,6 +188,26 @@ object CoupleWidgetFrameRenderer {
                 canvas.drawRoundRect(inset(rect, 7f * scale), radius * 0.35f, radius * 0.35f, border)
             }
         }
+    }
+
+    /** Ảnh cắt giữa cho vừa khung, phủ lớp tối để chữ trắng luôn đọc được kể cả trên ảnh sáng. */
+    private fun drawPhoto(canvas: Canvas, photo: Bitmap, rect: RectF, radius: Float) {
+        val scale = max(rect.width() / photo.width, rect.height() / photo.height)
+        val matrix = Matrix().apply {
+            setScale(scale, scale)
+            postTranslate(rect.centerX() - photo.width * scale / 2f, rect.centerY() - photo.height * scale / 2f)
+        }
+        val image = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+            shader = BitmapShader(photo, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { setLocalMatrix(matrix) }
+        }
+        canvas.drawRoundRect(rect, radius, radius, image)
+        val scrim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(
+                0f, rect.top, 0f, rect.bottom,
+                Color.argb(120, 20, 4, 14), Color.argb(175, 20, 4, 14), Shader.TileMode.CLAMP,
+            )
+        }
+        canvas.drawRoundRect(rect, radius, radius, scrim)
     }
 
     private fun drawMiniHeart(canvas: Canvas, cx: Float, cy: Float, size: Float, paint: Paint) {

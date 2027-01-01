@@ -102,7 +102,7 @@ class AdsManagerImpl(
 
     private val testDeviceIds: List<String> = listOf(
         AdRequest.DEVICE_ID_EMULATOR,
-    )
+    ) + BuildConfig.ADMOB_TEST_DEVICE_IDS.split(',').filter { it.isNotBlank() }
 
     // ─── Sacred Zone & Policy Controls ───────────────────────────────────────
 

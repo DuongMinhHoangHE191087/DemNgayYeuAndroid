@@ -17,6 +17,8 @@ plugins {
 // that slot as absent (no crash), and this task only warns which slots are missing.
 abstract class GenerateReleaseAdsIds : DefaultTask() {
   @get:Input abstract val slots: MapProperty<String, String>
+  /** -PADMOB_TEST_DEVICE_IDS: chỉ để thử ID thật trên máy của mình; bản phát hành để trống. */
+  @get:Input abstract val testDeviceIds: Property<String>
   @get:OutputDirectory abstract val outputDir: DirectoryProperty
 
   @TaskAction
@@ -58,6 +60,12 @@ abstract class GenerateReleaseAdsIds : DefaultTask() {
         appendLine("        <item>bn_collapsible</item>")
         appendLine("    </string-array>")
       }
+      val devices = testDeviceIds.get().split(',').filter { it.isNotBlank() }
+      if (devices.isNotEmpty()) {
+        logger.warn("ads: TEST DEVICE build, do not publish")
+        appendLine("""    <string name="flagTest" translatable="false">1</string>""")
+        appendLine("""    <string name="admob_test_device" translatable="false">${devices.joinToString(",")}</string>""")
+      }
       appendLine("</resources>")
     }
     dir.resolve("ads_ids.xml").writeText(xml)
@@ -74,6 +82,7 @@ val generateReleaseAdsIds = tasks.register<GenerateReleaseAdsIds>("generateRelea
   slots.put("rewarded", prop("ADMOB_REWARDED_ID_RELEASE"))
   slots.put("rewardedInterstitial", prop("ADMOB_RWI_ID_RELEASE"))
   slots.put("appOpen", prop("ADMOB_AOA_ID_RELEASE"))
+  testDeviceIds.set(prop("ADMOB_TEST_DEVICE_IDS"))
   outputDir.set(layout.buildDirectory.dir("generated/inloveAdsIds/release/res"))
 }
 
@@ -100,7 +109,7 @@ android {
     applicationId = "com.inlove.couple"
     minSdk = 24
     targetSdk = 36
-    versionCode = 3
+    versionCode = 4
     versionName = "1.1.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -112,6 +121,10 @@ android {
     // Owner-controlled HTTPS site hosting /privacy, /terms and /delete-account (see docs/release/PLAY_RELEASE_CHECKLIST.md)
     buildConfigField("String", "LEGAL_BASE_URL", "\"${getEnv("LEGAL_BASE_URL", "https://inloveapp.com")}\"")
     buildConfigField("String", "ENTITLEMENT_VERIFY_PUBLIC_KEY", "\"${getEnv("ENTITLEMENT_VERIFY_PUBLIC_KEY", "")}\"")
+    // Hai cờ chỉ để thử nghiệm, rỗng trong mọi bản phát hành: máy chủ Functions cục bộ (chỉ debug đọc) và mã thiết bị thử
+    // AdMob (để tải ID quảng cáo thật mà Google vẫn trả quảng cáo thử, không tính lượt hiển thị).
+    buildConfigField("String", "FUNCTIONS_EMULATOR_HOST", "\"${(findProperty("INLOVE_FUNCTIONS_EMULATOR") as String?).orEmpty()}\"")
+    buildConfigField("String", "ADMOB_TEST_DEVICE_IDS", "\"${(findProperty("ADMOB_TEST_DEVICE_IDS") as String?).orEmpty()}\"")
     buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${getEnv("GOOGLE_WEB_CLIENT_ID", "")}\"")
   }
 

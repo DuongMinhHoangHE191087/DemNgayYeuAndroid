@@ -7,14 +7,21 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Bundle
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.TypefaceSpan
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import androidx.core.content.edit
 import com.example.MainActivity
 import com.example.R
 import com.example.alarm.LoveAnniversaryMilestoneScheduler
+import com.example.shared.widget.WidgetFontStyle
+import com.example.shared.widget.WidgetFrameStyle
 import com.example.ui.util.WidgetActionRouter
 import java.util.Calendar
 import java.util.Locale
@@ -44,7 +51,11 @@ class CoupleWidgetProvider : AppWidgetProvider() {
     }
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == ACTION_MIDNIGHT) refresh(context) else super.onReceive(context, intent)
+        when (intent.action) {
+            // Đổi giờ hoặc múi giờ: số ngày và lần hẹn nửa đêm đều phải tính lại.
+            ACTION_MIDNIGHT, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> refresh(context)
+            else -> super.onReceive(context, intent)
+        }
     }
 
     override fun onDisabled(context: Context) {
@@ -55,6 +66,7 @@ class CoupleWidgetProvider : AppWidgetProvider() {
         internal const val ACTION_MIDNIGHT = "com.example.inlove.ACTION_WIDGET_MIDNIGHT"
         private const val PREFS = "couple_widget"
         private const val KEY_START = "start_millis"
+        internal const val PHOTO_SECONDARY_TEXT = 0xFFFFE3EC.toInt()
         private val ACTION_SLOT_IDS = intArrayOf(
             R.id.widget_action_0,
             R.id.widget_action_1,
@@ -109,18 +121,20 @@ class CoupleWidgetProvider : AppWidgetProvider() {
             val config = CoupleWidgetStore.loadConfig(context)
             val meta = CoupleWidgetStore.loadMeta(context)
             val theme = config.resolvedTheme()
-            val primaryColor = CoupleWidgetFrameRenderer.parseHexColor(theme.primaryTextHex, Color.parseColor("#240619"))
-            val secondaryColor = CoupleWidgetFrameRenderer.parseHexColor(theme.secondaryTextHex, Color.parseColor("#632948"))
-            val accentColor = CoupleWidgetFrameRenderer.parseHexColor(config.resolvedAccentHex(), Color.parseColor("#E91E63"))
+            val days = currentLoveDays(context)
+            // Chưa có ngày yêu (chưa đăng nhập, đã chia tay) thì không để lộ ảnh riêng tư ra màn hình chính.
+            val photo = if (days > 0) CoupleWidgetPhoto.load(context) else null
+            val primaryColor = if (photo != null) Color.WHITE
+            else CoupleWidgetFrameRenderer.parseHexColor(theme.primaryTextHex, Color.parseColor("#240619"))
+            val secondaryColor = if (photo != null) PHOTO_SECONDARY_TEXT
+            else CoupleWidgetFrameRenderer.parseHexColor(theme.secondaryTextHex, Color.parseColor("#632948"))
+            val frameAccent = CoupleWidgetFrameRenderer.parseHexColor(config.resolvedAccentHex(), Color.parseColor("#E91E63"))
+            val accentColor = if (photo != null) Color.WHITE else frameAccent
 
-            val widthDp = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 320)?.takeIf { it > 0 } ?: 320
-            val heightDp = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 170)?.takeIf { it > 0 } ?: 170
+            val (widthDp, heightDp) = currentSizeDp(context, options)
+            val (bitmapW, bitmapH) = CoupleWidgetLayout.bitmapSize(widthDp, heightDp)
             runCatching {
-                CoupleWidgetFrameRenderer.renderFrameBitmap(
-                    config = config,
-                    widthPx = (widthDp * 2).coerceIn(320, 840),
-                    heightPx = (heightDp * 2).coerceIn(180, 480),
-                )
+                CoupleWidgetFrameRenderer.renderFrameBitmap(config, bitmapW, bitmapH, photo)
             }.onSuccess { bmp ->
                 views.setImageViewBitmap(R.id.widget_frame_bg, bmp)
             }
@@ -131,44 +145,63 @@ class CoupleWidgetProvider : AppWidgetProvider() {
             views.setTextColor(R.id.widget_custom_note, primaryColor)
             views.setTextColor(R.id.widget_meta, secondaryColor)
 
-            val days = currentLoveDays(context)
+            val names = meta.formattedNames()
+            val metaText = buildList {
+                // Widget hẹp chỉ đủ chỗ cho một ý: ưu tiên đếm ngược.
+                val roomForDate = widthDp >= 220 || !config.showNextMilestone || meta.nextMilestoneText.isBlank()
+                if (config.showStartDate && roomForDate && meta.startDateText.isNotBlank()) add(meta.startDateText)
+                if (config.showNextMilestone) {
+                    add(CoupleWidgetLayout.liveCountdown(meta.nextMilestoneText, meta.nextMilestoneDateIso, nowMillis()))
+                }
+            }.filter { it.isNotBlank() }.joinToString(" • ")
+            val fit = CoupleWidgetLayout.fit(
+                widthDp, heightDp, context.resources.configuration.fontScale,
+                names = config.showCoupleNames && names.isNotEmpty(),
+                note = config.customNote.isNotBlank(),
+                meta = metaText.isNotEmpty() && days > 0,
+                actions = config.showQuickActions && config.quickActions.isNotEmpty(),
+                digits = days.toString().length,
+                bottomStrip = config.resolvedFrame() == WidgetFrameStyle.POLAROID,
+            )
+            val density = context.resources.displayMetrics.density
+            // Khung góc trái tim có hình ở hai góc dưới: thu hàng phím tắt vào để không đè lên nhau.
+            val side = ((if (fit.actions && config.resolvedFrame() == WidgetFrameStyle.HEART_CORNERS) 28 else 12) * density).toInt()
+            views.setViewPadding(R.id.widget_content, side, (fit.padTopDp * density).toInt(), side, (fit.padBottomDp * density).toInt())
+            // Chưa có ngày yêu thì nhãn là lời mời mở app, luôn phải hiện.
+            views.setViewVisibility(R.id.widget_label, if (fit.label || days <= 0) View.VISIBLE else View.GONE)
             if (days > 0) {
                 views.setViewVisibility(R.id.widget_days, View.VISIBLE)
-                views.setTextViewText(R.id.widget_days, days.toString())
+                views.setTextViewText(R.id.widget_days, styledDays(days, config.fontStyle))
+                views.setTextViewTextSize(R.id.widget_days, TypedValue.COMPLEX_UNIT_SP, fit.daysSp)
                 views.setTextViewText(R.id.widget_label, context.getString(R.string.widget_days_label))
             } else {
                 views.setViewVisibility(R.id.widget_days, View.GONE)
                 views.setTextViewText(R.id.widget_label, context.getString(R.string.widget_signed_out))
             }
 
-            val names = meta.formattedNames()
-            if (config.showCoupleNames && names.isNotEmpty()) {
+            if (fit.names) {
                 views.setViewVisibility(R.id.widget_couple_names, View.VISIBLE)
                 views.setTextViewText(R.id.widget_couple_names, names)
             } else {
                 views.setViewVisibility(R.id.widget_couple_names, View.GONE)
             }
 
-            if (config.customNote.isNotBlank()) {
+            if (fit.note) {
                 views.setViewVisibility(R.id.widget_custom_note, View.VISIBLE)
                 views.setTextViewText(R.id.widget_custom_note, "“${config.customNote}”")
             } else {
                 views.setViewVisibility(R.id.widget_custom_note, View.GONE)
             }
 
-            val metaParts = buildList {
-                if (config.showStartDate && meta.startDateText.isNotBlank()) add(meta.startDateText)
-                if (config.showNextMilestone && meta.nextMilestoneText.isNotBlank()) add(meta.nextMilestoneText)
-            }
-            if (metaParts.isNotEmpty() && days > 0) {
+            if (fit.meta) {
                 views.setViewVisibility(R.id.widget_meta, View.VISIBLE)
-                views.setTextViewText(R.id.widget_meta, metaParts.joinToString(" • "))
+                views.setTextViewText(R.id.widget_meta, metaText)
             } else {
                 views.setViewVisibility(R.id.widget_meta, View.GONE)
             }
 
             val isEng = Locale.getDefault().language == "en"
-            val actions = if (config.showQuickActions) config.quickActions else emptyList()
+            val actions = if (fit.actions) config.quickActions else emptyList()
             if (actions.isNotEmpty()) {
                 views.setViewVisibility(R.id.widget_actions_row, View.VISIBLE)
                 ACTION_SLOT_IDS.forEachIndexed { idx, viewId ->
@@ -204,6 +237,27 @@ class CoupleWidgetProvider : AppWidgetProvider() {
             )
             views.setOnClickPendingIntent(R.id.widget_root, open)
             return views
+        }
+
+        /** Launcher báo hai cặp cỡ: dọc = MIN_WIDTH x MAX_HEIGHT, ngang = MAX_WIDTH x MIN_HEIGHT. */
+        private fun currentSizeDp(context: Context, options: Bundle?): Pair<Int, Int> {
+            val landscape = context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+            fun dp(key: String, fallback: Int) = options?.getInt(key, 0)?.takeIf { it > 0 } ?: fallback
+            return if (landscape) {
+                dp(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 320) to dp(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 170)
+            } else {
+                dp(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 320) to dp(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 170)
+            }
+        }
+
+        /** Launcher chỉ vẽ được phông hệ thống, nên kiểu chữ trong Widget Studio quy về họ phông gần nhất. */
+        private fun styledDays(days: Int, font: WidgetFontStyle): CharSequence {
+            val family = when (font) {
+                WidgetFontStyle.EDITORIAL_SERIF -> "serif"
+                WidgetFontStyle.HANDWRITTEN -> "cursive"
+                WidgetFontStyle.MODERN_SANS -> return days.toString()
+            }
+            return SpannableString(days.toString()).apply { setSpan(TypefaceSpan(family), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
         }
 
         internal fun currentLoveDays(context: Context, nowMs: Long = nowMillis()): Int =

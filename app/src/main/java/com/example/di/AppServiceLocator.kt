@@ -148,7 +148,8 @@ object AppServiceLocator {
      */
     fun sessionHooks(
         onRemoteChange: suspend () -> Unit,
-        applyRemoteProfile: suspend (String, com.example.data.sync.ProfileProjection, String) -> Boolean
+        applyRemoteProfile: suspend (String, com.example.data.sync.ProfileProjection, String) -> Boolean,
+        onEnded: () -> Unit = {}
     ): com.example.data.auth.SessionHooks =
         // ponytail: `start` lần đầu thắng (`start` cùng uid là no-op), nên lambda của VM đã bắt đầu phiên được dùng tới hết phiên;
         // VM đó bị huỷ thì repository của nó vẫn ghi đúng Room dùng chung.
@@ -161,6 +162,7 @@ object AppServiceLocator {
                 }
             }
             override fun onSessionEnded() {
+                onEnded()
                 syncCoordinator.stop()
                 profileSync?.stop()
                 _cloudPartnerDossierSync?.stop()

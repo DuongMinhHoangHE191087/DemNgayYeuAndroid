@@ -287,6 +287,9 @@
     <string name="widget_days_label">ngày bên nhau</string>
     <string name="widget_signed_out">Mở InLove để bắt đầu</string>
     <string name="couple_board_widget_label">Bảng Đen Đôi</string>
+    <string name="couple_widget_label">Đếm Ngày Yêu</string>
+    <string name="couple_widget_description">Số ngày bên nhau, kèm ảnh và lời nhắn của hai bạn</string>
+    <string name="couple_board_widget_description">Xem nét vẽ mới của người ấy và thả tim ngay</string>
     <string name="action_widget">Widget</string>
     <string name="widget_studio_title">Thiết Kế Widget Màn Hình Chính</string>
     <string name="widget_studio_subtitle">Tùy chỉnh khung viền, chủ đề, lời nhắn và phím tắt ứng dụng</string>

@@ -306,7 +306,8 @@ class InLoveViewModel @JvmOverloads constructor(
       auth = AndroidAuthGateway(),
       hooks = AppServiceLocator.sessionHooks(
         { onlineRepo.refreshState() },
-        { uid, p, key -> onlineRepo.applyRemoteProfile(uid, p, key) }
+        { uid, p, key -> onlineRepo.applyRemoteProfile(uid, p, key) },
+        onEnded = { com.example.widget.CoupleWidgetPhoto.delete(application) }
       ),
       vault = AccountDataVault(
         application, database,
@@ -624,7 +625,7 @@ class InLoveViewModel @JvmOverloads constructor(
           val label = if (eng) it.titleEn else it.titleVi
           if (eng) "In ${it.daysRemaining}d · $label" else "Còn ${it.daysRemaining} ngày · $label"
         }.orEmpty()
-        arrayOf(b, g, start, nextText)
+        arrayOf(b, g, start, nextText, nextOcc?.targetDateIso.orEmpty())
       }.collect { vals ->
         com.example.widget.CoupleWidgetStore.updateCoupleMeta(
           context = application,
@@ -632,6 +633,7 @@ class InLoveViewModel @JvmOverloads constructor(
           girlName = vals[1],
           startDateText = vals[2],
           nextMilestoneText = vals[3],
+          nextMilestoneDateIso = vals[4],
         )
       }
     }
