@@ -157,6 +157,23 @@ class SyncCoordinatorTest {
     db.close()
   }
 
+  /** Người nhận đang mở màn ghép đôi: lời mời mới phải hiện ngay, không đợi mở lại app. */
+  @Test
+  fun newInvite_refreshesTheUi() = runBlocking {
+    val db = newDb()
+    var refreshed = 0
+    val coordinator = SyncCoordinator(db.inLoveDao(), firestore = null, scope = CoroutineScope(SupervisorJob() + UnconfinedTestDispatcher()))
+    coordinator.start("me") { refreshed++ }
+    coordinator.handleInviteDocs(listOf("inv-1" to mapOf<String, Any?>("senderUid" to "u9", "targetCoupleCode" to "LOVE-1")))
+    coordinator.awaitApplied()
+    assertEquals(1, refreshed)
+    coordinator.handleInviteDocs(emptyList())
+    coordinator.awaitApplied()
+    assertEquals(1, refreshed)
+    coordinator.stop()
+    db.close()
+  }
+
   @Test
   fun badDocuments_areSkipped_restOfSnapshotStillApplied() = runBlocking {
     val db = newDb()

@@ -276,6 +276,8 @@ class SyncCoordinator(
         if (!isLive(gen)) break
         guarded("insert invite ${invite.inviteId}") { dao.insertOnlineInvite(invite) }
       }
+      // Màn hình đọc lời mời từ bộ nhớ của repository: không báo thì chỉ thấy sau khi mở lại app.
+      if (invites.isNotEmpty() && isLive(gen)) guarded("refresh after invites") { onRelationshipChanged() }
     }
   }
 
