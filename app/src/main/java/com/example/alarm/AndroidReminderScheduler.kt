@@ -83,6 +83,7 @@ class AndroidReminderScheduler(
     _coverage.value = ReminderCoverage(0, 0, null)
     // Quên bản sao khởi động trước mọi thao tác hủy: lần dựng lại lúc khởi động đang dở sẽ thấy nó đã mất và dừng.
     LoveAnniversaryMilestoneScheduler.forgetBootCopy(context)
+    LoveAnniversaryMilestoneScheduler.cancelProAlerts(context)
     cancel(listOf(ReminderKey.CoupleAnniversary))
     AlarmNotificationScheduler.cancelAlarm(context, DAILY_CHECK_CODE, ReminderAlarmReceiver.ACTION_DAILY_ANNIVERSARY_CHECK)
     // ponytail: vét cạn đến năm kỷ niệm thứ 100, nâng mức này nếu cần.

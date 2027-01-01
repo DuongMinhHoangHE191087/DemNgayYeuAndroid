@@ -1099,7 +1099,7 @@ fun PairingScreen(
                   )
                   Spacer(modifier = Modifier.width(8.dp))
                   Text(
-                    text = if (isEnglish) "Mutual interests: ${mutualInterests.joinToString(", ")}" else "Điểm chung: ${mutualInterests.joinToString(", ")}",
+                    text = if (isEnglish) "Mutual interests: ${mutualInterests.joinToString(", ")}" else "Điểm chung: ${OnlineCoupleRepository.AVAILABLE_INTERESTS.filter { it.first in mutualInterests }.joinToString(", ") { it.second }}",
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.5.sp,
                     color = Color(0xFFE65100)

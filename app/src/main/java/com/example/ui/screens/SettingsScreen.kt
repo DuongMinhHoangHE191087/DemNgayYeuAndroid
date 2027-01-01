@@ -673,6 +673,7 @@ fun SettingsScreen(viewModel: InLoveViewModel) {
         }
       }
     }
+    item { SettingsAdsSection(isEnglish, isVip, viewModel::showToast) }
   }
 
   // Security Dialogs
@@ -812,43 +813,6 @@ fun SettingsScreen(viewModel: InLoveViewModel) {
         showEditLoveTitleDialog = false
       }
     )
-  }
-}
-
-/**
- * Pure UI: takes the already-resolved visibility decision and click handler as parameters,
- * rather than reading LocalContext/LocalActivityResultRegistryOwner itself — this is what
- * makes PrivacyOptionsRowTest able to verify the row's actual on-screen visibility without
- * needing to fake an Activity or a wrapped Context.
- */
-@Composable
-internal fun AdPrivacyOptionsRow(visible: Boolean, isEnglish: Boolean, onClick: () -> Unit) {
-  if (!visible) return
-  Card(
-    shape = RoundedCornerShape(20.dp),
-    colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF0F5)),
-    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-    modifier = Modifier
-      .fillMaxWidth()
-      .pressClickable(onClick = onClick)
-      .testTag("settings_privacy_options_row")
-  ) {
-    Row(
-      modifier = Modifier.fillMaxWidth().padding(16.dp),
-      verticalAlignment = Alignment.CenterVertically
-    ) {
-      Icon(
-        imageVector = Icons.Default.Info,
-        contentDescription = null,
-        tint = Primary
-      )
-      Spacer(modifier = Modifier.width(12.dp))
-      Text(
-        if (isEnglish) "Ad Privacy Options" else "Quyền riêng tư quảng cáo",
-        fontSize = 14.sp,
-        fontWeight = FontWeight.Medium
-      )
-    }
   }
 }
 

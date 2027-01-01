@@ -11,6 +11,8 @@ data class CoupleWidgetMeta(
     val girlName: String = "",
     val startDateText: String = "",
     val nextMilestoneText: String = "",
+    /** yyyy-MM-dd của cột mốc, để widget tự đếm lại mỗi ngày. */
+    val nextMilestoneDateIso: String = "",
 ) {
     fun formattedNames(): String {
         val b = boyName.trim()
@@ -35,6 +37,7 @@ object CoupleWidgetStore {
     private const val KEY_GIRL_NAME = "girl_name"
     private const val KEY_START_DATE_TEXT = "start_date_text"
     private const val KEY_NEXT_MILESTONE_TEXT = "next_milestone_text"
+    private const val KEY_NEXT_MILESTONE_DATE = "next_milestone_date"
 
     private fun prefs(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -67,6 +70,7 @@ object CoupleWidgetStore {
             girlName = p.getString(KEY_GIRL_NAME, "").orEmpty(),
             startDateText = p.getString(KEY_START_DATE_TEXT, "").orEmpty(),
             nextMilestoneText = p.getString(KEY_NEXT_MILESTONE_TEXT, "").orEmpty(),
+            nextMilestoneDateIso = p.getString(KEY_NEXT_MILESTONE_DATE, "").orEmpty(),
         )
     }
 
@@ -77,6 +81,7 @@ object CoupleWidgetStore {
         startDateText: String,
         nextMilestoneText: String,
         refreshWidgets: Boolean = true,
+        nextMilestoneDateIso: String? = null, // null = giữ ngày đang lưu
     ) {
         val existing = loadMeta(context)
         val next = CoupleWidgetMeta(
@@ -84,6 +89,7 @@ object CoupleWidgetStore {
             girlName = girlName.trim(),
             startDateText = startDateText.trim(),
             nextMilestoneText = nextMilestoneText.trim(),
+            nextMilestoneDateIso = nextMilestoneDateIso ?: existing.nextMilestoneDateIso,
         )
         if (existing == next) return
         prefs(context).edit {
@@ -91,6 +97,7 @@ object CoupleWidgetStore {
             putString(KEY_GIRL_NAME, next.girlName)
             putString(KEY_START_DATE_TEXT, next.startDateText)
             putString(KEY_NEXT_MILESTONE_TEXT, next.nextMilestoneText)
+            putString(KEY_NEXT_MILESTONE_DATE, next.nextMilestoneDateIso)
         }
         if (refreshWidgets) {
             CoupleWidgetProvider.updateAll(context)

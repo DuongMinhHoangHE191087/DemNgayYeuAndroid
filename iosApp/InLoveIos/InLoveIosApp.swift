@@ -21,8 +21,10 @@ struct InLoveIosApp: App {
                 }
                 .onChange(of: scenePhase) { _, newPhase in
                     if newPhase == .active {
-                        env.refreshComputedState()
-                        Task { await env.monetizationBootstrap.refreshRemoteConfig() }
+                        env.ads.sceneBecameActive()
+                        Task { await env.appBecameActive() }
+                    } else if newPhase == .background {
+                        env.ads.sceneEnteredBackground()
                     }
                 }
         }
@@ -33,6 +35,13 @@ private struct MainTabRootView: View {
     @EnvironmentObject private var env: AppEnvironment
 
     var body: some View {
+        VStack(spacing: 0) {
+            BannerAdSlot(.bnDefault, env: env)
+            tabs
+        }
+    }
+
+    private var tabs: some View {
         TabView(selection: $env.selectedTab) {
             LoveHomeView()
                 .tabItem {

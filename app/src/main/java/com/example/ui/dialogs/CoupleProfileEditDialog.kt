@@ -308,10 +308,12 @@ fun EditCoupleDialogContent(
                 onCameraClick = {
                   showPartnerPhotoActionPicker = false
                   partnerCaptureFile.parentFile?.mkdirs()
+                  com.example.ads.AppOpenGuard.beforeExternalFlow()
                   girlCameraLauncher.launch(FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", partnerCaptureFile))
                 },
                 onGalleryClick = {
                   showPartnerPhotoActionPicker = false
+                  com.example.ads.AppOpenGuard.beforeExternalFlow()
                   girlLauncher.launch("image/*")
                 },
                 onRemoveAvatar = {

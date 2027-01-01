@@ -102,6 +102,12 @@ class BackendAuthCoordinator(
         }
     }
 
+    suspend fun recoverPassword(email: String): Pair<Boolean, String> = when (val res = backendClient.recoverPassword(email)) {
+        is BackendAuthOutcome.Success -> true to "Liên kết đặt lại mật khẩu đã được gửi đến email $email. Vui lòng kiểm tra hộp thư!"
+        is BackendAuthOutcome.Error -> false to res.messageVi
+        BackendAuthOutcome.Unconfigured -> false to "Máy chủ hiện chưa sẵn sàng."
+    }
+
     suspend fun signInWithGoogle(
         activity: Activity,
         rememberMe: Boolean,
@@ -148,11 +154,13 @@ class BackendAuthCoordinator(
                         fbAuth.signInWithCredential(cred).await().user
                     }.getOrNull()
 
-                    resolvedUid = backendSession?.uid ?: fbUser?.uid ?: "gg_${googleResult.email.orEmpty().hashCode()}"
+                    // Firestore chỉ nhận uid Firebase, nên uid SSO chỉ dùng khi không mở được phiên Firebase.
+                    resolvedUid = fbUser?.uid ?: backendSession?.uid ?: "gg_${googleResult.email.orEmpty().hashCode()}"
                     resolvedEmail = (backendSession?.email?.takeIf { it.isNotBlank() }
                         ?: googleResult.email
                         ?: fbUser?.email
                         ?: "google_${resolvedUid}@google.inlove.local").trim().lowercase()
+                    if (fbUser == null) dao.getUserAccountByEmail(resolvedEmail)?.let { resolvedUid = it.uid }
                     resolvedName = (backendSession?.displayName?.takeIf { it.isNotBlank() }
                         ?: googleResult.displayName
                         ?: fbUser?.displayName
@@ -266,6 +274,18 @@ class BackendAuthCoordinator(
             countryCode = java.util.Locale.getDefault().country.ifBlank { "VN" },
             locale = if (isEnglish) "en" else "vi",
         )
+    }
+
+    /** uid của phiên SSO đang lưu, null khi người dùng vào bằng Firebase hoặc là khách. */
+    fun ssoUid(): String? = sessionStore.currentSession()?.uid
+
+    /** Xoá dữ liệu trên app-backend bằng phiên SSO, hoặc bằng phiên Firebase khi không có SSO. False = chưa xoá được, thử lại sau. */
+    suspend fun deleteBackendAccount(): Boolean {
+        if (!backendClient.isConfigured()) return true
+        val token = getValidBackendToken()
+            ?: runCatching { firebaseAuthProvider()?.currentUser?.getIdToken(false)?.await()?.token }.getOrNull()
+            ?: return false
+        return backendClient.deleteMe(token) is BackendAuthOutcome.Success
     }
 
     suspend fun logoutFromBackend() {

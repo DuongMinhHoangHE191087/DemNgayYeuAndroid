@@ -36,6 +36,7 @@ internal fun rememberAskNotificationAfterSave(): (PartnerDossier) -> Unit {
         region = saved.occasionRegion,
       )
     ) {
+      com.example.ads.AppOpenGuard.beforeExternalFlow()
       launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
   }

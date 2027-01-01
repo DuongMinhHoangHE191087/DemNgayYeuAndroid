@@ -84,6 +84,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
@@ -305,7 +306,8 @@ class InLoveViewModel @JvmOverloads constructor(
       auth = AndroidAuthGateway(),
       hooks = AppServiceLocator.sessionHooks(
         { onlineRepo.refreshState() },
-        { uid, p, key -> onlineRepo.applyRemoteProfile(uid, p, key) }
+        { uid, p, key -> onlineRepo.applyRemoteProfile(uid, p, key) },
+        onEnded = { com.example.widget.CoupleWidgetPhoto.delete(application) }
       ),
       vault = AccountDataVault(
         application, database,
@@ -337,6 +339,14 @@ class InLoveViewModel @JvmOverloads constructor(
       ),
       dossierFiles = AppServiceLocator.partnerDossierRepository as? com.example.data.dossier.LocalJsonPartnerDossierRepository,
       backendAuth = AppServiceLocator.backendAuthCoordinatorOrNull,
+      remoteCleanup = AppServiceLocator.backendAuthCoordinatorOrNull?.let { backend ->
+        com.example.data.repository.FullRemoteAccountCleanup(
+          firebase = com.example.data.repository.FirebaseRemoteAccountCleanup(),
+          ssoUid = backend::ssoUid,
+          firebaseUid = { runCatching { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid }.getOrNull() },
+          deleteBackendAccount = backend::deleteBackendAccount,
+        )
+      } ?: com.example.data.repository.FirebaseRemoteAccountCleanup(),
     )
     authState = authRepo.authState
     pendingVerificationEmail = authRepo.pendingVerificationEmail
@@ -460,6 +470,11 @@ class InLoveViewModel @JvmOverloads constructor(
       val isAdmin = auth is AuthState.Authenticated && auth.account.userRole == UserRole.ADMIN
       billingVip || isAdmin
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    // Pro adds early, monthly and special-day reminders, so buying or losing it re-arms the alarms. The start value is armed anyway.
+    viewModelScope.launch {
+      AppServiceLocator.entitlementRepository.isVipUser.drop(1).collect { scheduler.requestResync() }
+    }
 
     viewModelScope.launch {
       isVip.collect { vip ->
@@ -610,7 +625,7 @@ class InLoveViewModel @JvmOverloads constructor(
           val label = if (eng) it.titleEn else it.titleVi
           if (eng) "In ${it.daysRemaining}d · $label" else "Còn ${it.daysRemaining} ngày · $label"
         }.orEmpty()
-        arrayOf(b, g, start, nextText)
+        arrayOf(b, g, start, nextText, nextOcc?.targetDateIso.orEmpty())
       }.collect { vals ->
         com.example.widget.CoupleWidgetStore.updateCoupleMeta(
           context = application,
@@ -618,6 +633,7 @@ class InLoveViewModel @JvmOverloads constructor(
           girlName = vals[1],
           startDateText = vals[2],
           nextMilestoneText = vals[3],
+          nextMilestoneDateIso = vals[4],
         )
       }
     }
@@ -1110,7 +1126,10 @@ class InLoveViewModel @JvmOverloads constructor(
     anniversaryTitle: String = "Kỷ Niệm Ngày Yêu",
   ): Boolean = viewModelScope.async {
     persistSharedMemory(title, dateText, photoUri, note, location, media, coverUri, privacyLevel, anniversaryTitle)
-  }.await()
+  }.await().also { saved ->
+    // Moment for the full-screen ad (rwi_default first, then full_default); the shared ad rules decide, default is off.
+    if (saved) runCatching { AppServiceLocator.adsManager.showAfterMemorySaved() }
+  }
 
   private suspend fun persistSharedMemory(
     title: String,

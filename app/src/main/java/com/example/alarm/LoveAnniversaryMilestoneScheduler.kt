@@ -8,9 +8,12 @@ import android.os.Build
 import android.util.Log
 import androidx.core.content.edit
 import com.example.alarm.plan.LoveMilestoneRules
+import com.example.alarm.plan.ProMilestoneRules
 import com.example.alarm.plan.ReminderKind
 import com.example.alarm.plan.ReminderTextArgs
 import com.example.alarm.plan.ReminderTexts
+import com.example.alarm.plan.toLocalDateTime
+import com.example.billing.EntitlementRepository
 import com.example.data.db.AccountDataVault
 import com.example.data.db.InLoveDao
 import com.example.data.model.RelationshipStatus
@@ -310,8 +313,48 @@ object LoveAnniversaryMilestoneScheduler {
       }
     }
 
+    scheduledCount += rearmProAlerts(context, startDateMillis, startDateText, partnerName, isEnglish)
     Log.d(TAG, "Scheduled $scheduledCount Firestore love anniversary milestone alerts.")
     return scheduledCount
+  }
+
+  // Codes this app armed last time, so a resync cancels exactly those instead of sweeping every possible code.
+  private const val PRO_PREFS = "love_milestone_pro"
+  private const val KEY_PRO_CODES = "codes"
+
+  /** Pro check for the scheduler; reads the cached answer so it also works from the boot receiver. Only tests replace it. */
+  internal var isPro: (Context) -> Boolean = { EntitlementRepository.cachedIsVip(it) }
+
+  /** Drops the Pro alerts armed last time and arms them again when the user has Pro (see [ProMilestoneRules]). */
+  private fun rearmProAlerts(context: Context, startDateMillis: Long, startDateText: String, partnerName: String, isEnglish: Boolean): Int {
+    cancelProAlerts(context)
+    if (!isPro(context)) return 0
+    val zone = kotlinx.datetime.TimeZone.currentSystemDefault()
+    val start = toLocalDateTime(parseStartDateMillis(startDateMillis, startDateText), zone).date
+    val alerts = ProMilestoneRules.plan(start, partnerName, isEnglish, nowMillis(), zone)
+    // Written before arming: a crash in between leaves codes that are cancelled for nothing, never an alarm nobody remembers.
+    context.applicationContext.getSharedPreferences(PRO_PREFS, Context.MODE_PRIVATE).edit(commit = true) {
+      putStringSet(KEY_PRO_CODES, alerts.map { it.code.toString() }.toSet())
+    }
+    return alerts.count {
+      AlarmNotificationScheduler.scheduleAlarm(
+        context = context,
+        reminderId = it.code,
+        title = it.title,
+        message = it.body,
+        triggerAtMillis = it.fireAtEpochMillis,
+        action = ReminderAlarmReceiver.ACTION_ANNIVERSARY_ALARM,
+        channelId = ReminderAlarmReceiver.CHANNEL_ANNIVERSARIES_ID,
+        targetTab = it.route
+      )
+    }
+  }
+
+  internal fun cancelProAlerts(context: Context) {
+    val prefs = context.applicationContext.getSharedPreferences(PRO_PREFS, Context.MODE_PRIVATE)
+    val codes = prefs.getStringSet(KEY_PRO_CODES, null).orEmpty().mapNotNull { it.toLongOrNull() }
+    for (code in codes) AlarmNotificationScheduler.cancelAlarm(context, code, ReminderAlarmReceiver.ACTION_ANNIVERSARY_ALARM)
+    if (codes.isNotEmpty()) prefs.edit { clear() }
   }
 
   /**
@@ -321,6 +364,7 @@ object LoveAnniversaryMilestoneScheduler {
    */
   fun cancelMilestones(context: Context) {
     forgetBootCopy(context)
+    cancelProAlerts(context)
     com.example.widget.CoupleWidgetProvider.clear(context)
     // ponytail: sweeps annual milestones up to year 100, raise if ever needed.
     val ids = STANDARD_DAY_MILESTONES.map { it.first.toLong() } + (1L..100L).map { 10_000L + it }

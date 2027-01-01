@@ -60,3 +60,26 @@ class FirebaseRemoteAccountCleanup(
     FirebaseAuth.getInstance().signOut()
   }
 }
+
+/**
+ * Xoá cả hai nơi: Firebase (bảng, hồ sơ, danh tính) và app-backend (tài khoản SSO, thiết bị, hồ sơ).
+ * Tài khoản mang uid Firebase; chỉ khi chưa nối được Firebase thì nó mới mang uid của app-backend.
+ * Firebase chạy trước vì gọi lại là an toàn; app-backend sau cùng vì xoá xong thì token hết dùng được.
+ */
+class FullRemoteAccountCleanup(
+  private val firebase: RemoteAccountCleanup,
+  private val ssoUid: () -> String?,
+  private val firebaseUid: () -> String?,
+  private val deleteBackendAccount: suspend () -> Boolean,
+) : RemoteAccountCleanup {
+  override suspend fun deleteCloudData(uid: String, coupleCode: String) {
+    if (ssoUid() == uid) {
+      firebaseUid()?.let { firebase.deleteCloudData(it, coupleCode) }
+    } else {
+      firebase.deleteCloudData(uid, coupleCode)
+    }
+    if (!deleteBackendAccount()) throw IllegalStateException(CLOUD_REQUEST_FAILED)
+  }
+
+  override suspend fun deleteAuthIdentity() = firebase.deleteAuthIdentity()
+}

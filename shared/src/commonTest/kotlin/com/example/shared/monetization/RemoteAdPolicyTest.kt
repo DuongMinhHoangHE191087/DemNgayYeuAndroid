@@ -48,7 +48,7 @@ class RemoteAdPolicyTest {
             AdPlacementType.INTERSTITIAL,
             state,
             nowMs = 150_000L,
-            remoteConfig = RemoteAdPolicyConfig(),
+            remoteConfig = RemoteAdPolicyConfig(interstitialEnabled = true),
             isAndroid = true,
         )
         assertFalse(blocked.allowed)
@@ -58,7 +58,7 @@ class RemoteAdPolicyTest {
             AdPlacementType.INTERSTITIAL,
             state,
             nowMs = 250_000L,
-            remoteConfig = RemoteAdPolicyConfig(),
+            remoteConfig = RemoteAdPolicyConfig(interstitialEnabled = true),
             isAndroid = true,
         )
         assertTrue(allowedAfterExpiry.allowed)

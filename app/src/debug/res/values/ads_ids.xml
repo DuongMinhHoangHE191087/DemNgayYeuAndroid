@@ -4,7 +4,10 @@
 <resources>
     <string name="flagTest" translatable="false">1</string>
     <string name="admob_banner" translatable="false">bn_default,ca-app-pub-3940256099942544/6300978111#bn_collapsible,ca-app-pub-3940256099942544/6300978111</string>
-    <string name="admob_rect" translatable="false">rect_default,ca-app-pub-3940256099942544/6300978111</string>
+    <string name="admob_rect" translatable="false">rect_settings,ca-app-pub-3940256099942544/6300978111</string>
+    <string name="admob_native" translatable="false">nt_memories,ca-app-pub-3940256099942544/2247696110</string>
+    <string name="admob_gift" translatable="false">gift_adfree,ca-app-pub-3940256099942544/5224354917</string>
+    <string name="admob_rwi" translatable="false">rwi_default,ca-app-pub-3940256099942544/5354046379</string>
     <string name="admob_full" translatable="false">full_default,ca-app-pub-3940256099942544/1033173712</string>
     <string name="admob_openad" translatable="false">full_splash,ca-app-pub-3940256099942544/9257395921#full_resume,ca-app-pub-3940256099942544/9257395921</string>
     <string-array name="ads_collapsible_placements">

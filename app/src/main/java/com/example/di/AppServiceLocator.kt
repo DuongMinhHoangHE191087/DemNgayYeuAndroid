@@ -3,6 +3,8 @@ package com.example.di
 import android.content.Context
 import com.example.ads.AdsManager
 import com.example.ads.AdsManagerImpl
+import com.example.ads.PrefsAdFreeWindowStore
+import com.example.ads.ResourceAdUnitLookup
 import com.example.billing.BillingManager
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
@@ -146,7 +148,8 @@ object AppServiceLocator {
      */
     fun sessionHooks(
         onRemoteChange: suspend () -> Unit,
-        applyRemoteProfile: suspend (String, com.example.data.sync.ProfileProjection, String) -> Boolean
+        applyRemoteProfile: suspend (String, com.example.data.sync.ProfileProjection, String) -> Boolean,
+        onEnded: () -> Unit = {}
     ): com.example.data.auth.SessionHooks =
         // ponytail: `start` lần đầu thắng (`start` cùng uid là no-op), nên lambda của VM đã bắt đầu phiên được dùng tới hết phiên;
         // VM đó bị huỷ thì repository của nó vẫn ghi đúng Room dùng chung.
@@ -159,6 +162,7 @@ object AppServiceLocator {
                 }
             }
             override fun onSessionEnded() {
+                onEnded()
                 syncCoordinator.stop()
                 profileSync?.stop()
                 _cloudPartnerDossierSync?.stop()
@@ -254,7 +258,7 @@ object AppServiceLocator {
                 if (_entitlementRepository == null) {
                     val bm = _billingManager!!
                     _entitlementRepository = com.example.billing.EntitlementRepository(
-                        appContext.getSharedPreferences("inlove_entitlement_prefs", Context.MODE_PRIVATE),
+                        appContext.getSharedPreferences(com.example.billing.EntitlementRepository.PREFS_NAME, Context.MODE_PRIVATE),
                         bm.hasSyncedOnce, bm.isVipUser, bm.activeProductId,
                         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
                     )
@@ -278,9 +282,15 @@ object AppServiceLocator {
         if (_adsManager == null) {
             synchronized(this) {
                 if (_adsManager == null) {
-                    _adsManager = AdsManagerImpl(adPolicyGate = _adPolicyGate!!).also {
+                    _adsManager = AdsManagerImpl(
+                        adPolicyGate = _adPolicyGate!!,
+                        units = ResourceAdUnitLookup(appContext),
+                        adFreeStore = PrefsAdFreeWindowStore(appContext.getSharedPreferences("inlove_ads", Context.MODE_PRIVATE)),
+                    ).also {
                         // Cached VIP is known synchronously; apply it before consent/SDK start can load anything.
                         _entitlementRepository?.let { repo -> it.setVipStatus(repo.isVipUser.value) }
+                        // App open (full_resume) is detected from activity start/stop; the SDK's own auto-show is switched off.
+                        (appContext.applicationContext as? android.app.Application)?.let { app -> it.registerAppOpenAdLifecycle(app) }
                     }
                 }
             }

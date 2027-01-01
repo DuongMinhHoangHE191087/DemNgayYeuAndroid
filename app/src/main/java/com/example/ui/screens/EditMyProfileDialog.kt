@@ -361,6 +361,7 @@ internal fun EditMyProfileDialogContent(
                 onClick = {
                   showPhotoActionPicker = false
                   captureFile.parentFile?.mkdirs()
+                  com.example.ads.AppOpenGuard.beforeExternalFlow()
                   takePhoto.launch(FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", captureFile))
                 },
                 icon = Icons.Default.CameraAlt,
@@ -372,6 +373,7 @@ internal fun EditMyProfileDialogContent(
                 text = if (isEnglish) "Gallery" else "Thư viện",
                 onClick = {
                   showPhotoActionPicker = false
+                  com.example.ads.AppOpenGuard.beforeExternalFlow()
                   pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 },
                 icon = Icons.Default.PhotoLibrary,

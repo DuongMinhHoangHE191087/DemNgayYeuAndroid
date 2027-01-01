@@ -6,6 +6,7 @@ import com.example.shared.monetization.AdBlockReason
 import com.example.shared.monetization.AdPlacementPolicy
 import com.example.shared.monetization.AdPlacementType
 import com.example.shared.monetization.ProFeature
+import com.example.shared.monetization.RemoteAdPolicyConfig
 import com.example.shared.monetization.ProTierCatalog
 import com.example.shared.monetization.SacredZone
 import com.example.shared.monetization.UpsellTrigger
@@ -48,6 +49,8 @@ class AppPluginMonetizationFacadeTest {
         val gate = AdPlacementPolicyGate { nowMs }
         val facade = AppPluginMonetizationFacade(gate, bridge) { nowMs }
         facade.updateConsent(true)
+        // Interstitial and app open are off unless the server switches them on; these rule tests switch them on.
+        facade.applyRemoteAdPolicy(RemoteAdPolicyConfig(interstitialEnabled = true, appOpenEnabled = true))
         nowMs += AdPlacementPolicy.SESSION_WARMUP_MS + 1_000L
 
         assertTrue(facade.shouldShowBanner("ca-app-pub-1/2", nowMs))
@@ -76,6 +79,8 @@ class AppPluginMonetizationFacadeTest {
         val gate = AdPlacementPolicyGate { nowMs }
         val facade = AppPluginMonetizationFacade(gate, bridge) { nowMs }
         facade.updateConsent(true)
+        // Interstitial and app open are off unless the server switches them on; these rule tests switch them on.
+        facade.applyRemoteAdPolicy(RemoteAdPolicyConfig(interstitialEnabled = true, appOpenEnabled = true))
         nowMs += AdPlacementPolicy.SESSION_WARMUP_MS + 5_000L
 
         facade.enterSacredZone(SacredZone.ONBOARDING)
@@ -107,6 +112,8 @@ class AppPluginMonetizationFacadeTest {
         val gate = AdPlacementPolicyGate { nowMs }
         val facade = AppPluginMonetizationFacade(gate, FakeBridge()) { nowMs }
         facade.updateConsent(true)
+        // Interstitial and app open are off unless the server switches them on; these rule tests switch them on.
+        facade.applyRemoteAdPolicy(RemoteAdPolicyConfig(interstitialEnabled = true, appOpenEnabled = true))
 
         // 59s -> warmup blocks
         assertEquals(AdBlockReason.WARMUP_ACTIVE, facade.evaluatePlacement(AdPlacementType.INTERSTITIAL, nowMs + 59_999L).blockReason)
@@ -143,6 +150,8 @@ class AppPluginMonetizationFacadeTest {
         val bridge = FakeBridge()
         val facade = AppPluginMonetizationFacade(AdPlacementPolicyGate { 100_000L }, bridge) { 100_000L }
         facade.updateConsent(true)
+        // Interstitial and app open are off unless the server switches them on; these rule tests switch them on.
+        facade.applyRemoteAdPolicy(RemoteAdPolicyConfig(interstitialEnabled = true, appOpenEnabled = true))
 
         assertFalse(facade.shouldShowBanner("  "))
         assertTrue(facade.shouldShowBanner("ca-app-pub-1/2"))

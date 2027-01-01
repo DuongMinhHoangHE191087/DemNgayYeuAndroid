@@ -40,6 +40,10 @@ struct InLoveLifecycleHooks: ViewModifier {
             runReminderSync()
         }
         .task { await promptUnlockIfNeeded() }
+        .onChange(of: lock.isLocked, initial: true) { _, locked in
+            // No ad and no consent form over the lock screen.
+            if locked { env.adManager.enterSacredZone(.pinLock) } else { env.adManager.exitSacredZone(.pinLock) }
+        }
         .onChange(of: scenePhase) { _, phase in
             lock.onScenePhase(phase)
             switch phase {

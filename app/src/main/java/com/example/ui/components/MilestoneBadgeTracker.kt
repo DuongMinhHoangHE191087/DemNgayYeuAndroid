@@ -1208,7 +1208,7 @@ fun DigitalTrophyRewardDialog(
         // Trophy Title
         Text(
           text = title,
-          fontSize = 22.sp,
+          fontSize = 22.sp, lineHeight = 29.sp,
           fontWeight = FontWeight.ExtraBold,
           color = Color(0xFF26071B),
           textAlign = TextAlign.Center

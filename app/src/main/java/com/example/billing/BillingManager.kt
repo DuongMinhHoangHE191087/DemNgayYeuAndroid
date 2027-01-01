@@ -267,6 +267,7 @@ class BillingManager(context: Context) : PurchasesUpdatedListener {
             .setProductDetailsParamsList(listOf(productDetailsParams))
             .build()
 
+        com.example.ads.AppOpenGuard.beforeExternalFlow()
         val launch = billingClient.launchBillingFlow(activity, billingFlowParams)
         if (launch.responseCode != BillingClient.BillingResponseCode.OK) {
             billingScope.launch {

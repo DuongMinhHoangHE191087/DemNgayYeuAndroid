@@ -1,8 +1,10 @@
 package com.example.shared.sync
 
 import com.example.shared.monetization.RemoteAdPolicyConfig
+import com.example.shared.monetization.RemoteAdScenario
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 
 @Serializable
 data class RemoteHolidayItem(
@@ -140,13 +142,19 @@ data class RemoteBootstrapPayload(
     val versions: RemoteVersions = RemoteVersions(),
     val adPolicy: RemoteAdPolicyConfig? = null,
     val adUnits: RemoteAdUnitsBundle? = null,
+    /** Raw `adScenario`; read through [scenario] so one bad entry never breaks the sync. */
+    val adScenario: JsonElement? = null,
     val holidays: List<RemoteHolidayItem> = emptyList(),
     val notificationTemplates: List<RemoteNotificationTemplate> = emptyList(),
     val entitlement: RemoteEntitlementSummary? = null,
     val giftAi: RemoteGiftAiCapability? = null,
     val coupleSnapshot: RemoteCoupleSnapshot? = null,
     val featureFlags: Map<String, Boolean> = emptyMap(),
-)
+) {
+    fun scenario(): RemoteAdScenario = RemoteAdScenario.fromJson(adScenario)
+
+    fun hasScenario(): Boolean = adScenario != null
+}
 
 @Serializable
 data class PendingServerMutation(
@@ -162,6 +170,7 @@ data class LocalRemoteSyncCache(
     val etag: String? = null,
     val versions: RemoteVersions = RemoteVersions(),
     val adPolicy: RemoteAdPolicyConfig = RemoteAdPolicyConfig(),
+    val adScenario: RemoteAdScenario = RemoteAdScenario(),
     val adUnits: RemoteAdUnitsBundle = RemoteAdUnitsBundle(),
     val holidays: List<RemoteHolidayItem> = emptyList(),
     val templates: List<RemoteNotificationTemplate> = emptyList(),

@@ -237,6 +237,7 @@ public struct GiftConciergeView: View {
                                 .foregroundStyle(InLoveColors.rose)
                                 .frame(minWidth: 48, minHeight: 48)
                         }
+                        .suppressesAppOpenAd(env.ads)
                         Spacer()
                         Button(env.isEnglish ? "Details" : "Chi tiết") {
                             selectedRecommendation = rec
@@ -288,6 +289,7 @@ public struct GiftConciergeView: View {
                                 .foregroundStyle(InLoveColors.rose)
                                 .frame(minWidth: 48, minHeight: 48)
                         }
+                        .suppressesAppOpenAd(env.ads)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

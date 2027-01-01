@@ -237,13 +237,13 @@ private struct PaywallContentView: View {
             .multilineTextAlignment(.center)
 
             HStack(spacing: 16) {
-                if let termsUrl = URL(string: "https://inloveapp.com/terms") {
+                if let termsUrl = LegalLinks.terms {
                     Link(env.isEnglish ? "Terms of Service" : "Điều khoản dịch vụ", destination: termsUrl)
                         .font(.caption.weight(.medium))
                         .foregroundStyle(InLoveColors.rose)
                         .inLoveTapTarget()
                 }
-                if let privacyUrl = URL(string: "https://inloveapp.com/privacy") {
+                if let privacyUrl = LegalLinks.privacy {
                     Link(env.isEnglish ? "Privacy Policy" : "Chính sách bảo mật", destination: privacyUrl)
                         .font(.caption.weight(.medium))
                         .foregroundStyle(InLoveColors.rose)

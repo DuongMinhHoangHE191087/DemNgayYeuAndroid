@@ -8,6 +8,15 @@ options:
 packages:
   InLoveIosCore:
     path: Packages/InLoveIosCore
+  # Ads and consent: same version ranges as PoseCam's iosApp/project.yml.
+  GoogleMobileAds:
+    url: "https://github.com/googleads/swift-package-manager-google-mobile-ads.git"
+    minVersion: "12.0.0"
+    maxVersion: "13.0.0"
+  UserMessagingPlatform:
+    url: "https://github.com/googleads/swift-package-manager-google-user-messaging-platform.git"
+    minVersion: "3.1.0"
+    maxVersion: "4.0.0"
 
 configs:
   Debug: debug
@@ -22,12 +31,17 @@ targets:
     type: application
     platform: iOS
     deploymentTarget: "17.0"
+    # The folder also brings in GoogleService-Info.plist (git-ignored) as a resource when it is there; run xcodegen after adding it.
     sources:
       - path: InLoveIos
     resources:
       - path: StoreKit/InLove.storekit
     dependencies:
       - package: InLoveIosCore
+      - package: GoogleMobileAds
+        product: GoogleMobileAds
+      - package: UserMessagingPlatform
+        product: GoogleUserMessagingPlatform
       - target: InLoveWidget
         embed: true
     settings:
@@ -37,6 +51,7 @@ targets:
         SWIFT_VERSION: "5.10"
         TARGETED_DEVICE_FAMILY: "1"
         ENABLE_USER_SCRIPT_SANDBOXING: YES
+        OTHER_LDFLAGS: "$(inherited) -ObjC"
 
   InLoveWidget:
     type: app-extension

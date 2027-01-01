@@ -1,5 +1,6 @@
 package com.example.data.cloud
 
+import com.example.BuildConfig
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.FirebaseFunctionsException
 import kotlinx.coroutines.tasks.await
@@ -7,7 +8,12 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 class AndroidCloudFunctionsClient(private val region: String = CLOUD_FUNCTIONS_REGION) : CloudFunctionsClient {
   // Lười để dựng được trong test mà không cần Firebase.
-  private val functions by lazy { FirebaseFunctions.getInstance(region) }
+  private val functions by lazy {
+    FirebaseFunctions.getInstance(region).apply {
+      // Chỉ bản debug build với -PINLOVE_FUNCTIONS_EMULATOR=host: thử Cloud Functions chạy trên máy lập trình.
+      if (BuildConfig.DEBUG && BuildConfig.FUNCTIONS_EMULATOR_HOST.isNotBlank()) useEmulator(BuildConfig.FUNCTIONS_EMULATOR_HOST, 5001)
+    }
+  }
 
   override suspend fun call(name: String, data: Map<String, Any?>?): Map<String, Any?> = executeCallable {
     val callable = functions.getHttpsCallable(name)

@@ -6,6 +6,8 @@ import com.example.shared.monetization.AdDecision
 import com.example.shared.monetization.AdPlacementPolicy
 import com.example.shared.monetization.AdPlacementType
 import com.example.shared.monetization.AdSessionState
+import com.example.shared.monetization.AdSlotRequest
+import com.example.shared.monetization.RemoteAdScenario
 import com.example.shared.monetization.ProFeature
 import com.example.shared.monetization.ProPlanSpec
 import com.example.shared.monetization.RemoteAdPolicyConfig
@@ -49,7 +51,23 @@ interface AdPolicyGate {
 
     fun updateRemoteAdPolicy(config: RemoteAdPolicyConfig)
 
+    /** Per-placement scenario from the server (`adScenario`); an empty scenario means every placement uses its app default. */
+    fun updateAdScenario(scenario: RemoteAdScenario)
+
+    /** The eight-slot rule of the shared contract, evaluated against the current session, policy and scenario. */
+    fun evaluateSlot(request: AdSlotRequest, nowMs: Long): AdDecision
+
+    /** Interstitial, rewarded interstitial and app open all count against the same cooldown and session cap. */
+    fun recordFullScreenShown(shownAtMs: Long)
+
+    fun rewardedAdFreeHours(): Int
+
+    fun adScenario(): RemoteAdScenario
+
     fun grantRewardedAdFreeWindow(hours: Int, nowMs: Long = System.currentTimeMillis())
+
+    /** Puts back an ad-free window saved by an earlier run; it never shortens a window that is already active. */
+    fun restoreRewardedAdFreeUntil(untilMs: Long)
 }
 
 /**
@@ -108,9 +126,29 @@ class AdPlacementPolicyGate(
     override val sessionState: StateFlow<AdSessionState> = _sessionState.asStateFlow()
 
     private val _remotePolicy = MutableStateFlow(RemoteAdPolicyConfig())
+    private val _scenario = MutableStateFlow(RemoteAdScenario())
 
     override fun updateRemoteAdPolicy(config: RemoteAdPolicyConfig) {
         _remotePolicy.value = config.clamped()
+    }
+
+    override fun updateAdScenario(scenario: RemoteAdScenario) {
+        _scenario.value = scenario
+    }
+
+    override fun evaluateSlot(request: AdSlotRequest, nowMs: Long): AdDecision =
+        AdPlacementPolicy.evaluateSlot(request, _sessionState.value, nowMs, _remotePolicy.value, _scenario.value, isAndroid = true)
+
+    override fun recordFullScreenShown(shownAtMs: Long) {
+        _sessionState.update { AdPlacementPolicy.recordFullScreenShown(it, shownAtMs) }
+    }
+
+    override fun rewardedAdFreeHours(): Int = _remotePolicy.value.rewardedAdFreeHours
+
+    override fun adScenario(): RemoteAdScenario = _scenario.value
+
+    override fun restoreRewardedAdFreeUntil(untilMs: Long) {
+        _sessionState.update { it.copy(rewardedAdFreeUntilMs = maxOf(it.rewardedAdFreeUntilMs, untilMs)) }
     }
 
     override fun grantRewardedAdFreeWindow(hours: Int, nowMs: Long) {

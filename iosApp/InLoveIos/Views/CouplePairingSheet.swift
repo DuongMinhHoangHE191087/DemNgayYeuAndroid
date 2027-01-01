@@ -57,6 +57,8 @@ public struct CouplePairingSheet: View {
                         : "Hồ sơ kỷ niệm trên máy bạn vẫn được giữ nguyên."
                 )
             }
+            .onAppear { env.adManager.enterSacredZone(.pairingAcceptFlow) }
+            .onDisappear { env.adManager.exitSacredZone(.pairingAcceptFlow) }
         }
     }
 
@@ -160,6 +162,7 @@ public struct CouplePairingSheet: View {
                             .foregroundStyle(InLoveColors.rose)
                             .frame(minWidth: InLoveMetrics.minTapTarget, minHeight: InLoveMetrics.minTapTarget)
                     }
+                    .suppressesAppOpenAd(env.ads)
                 }
             }
         }

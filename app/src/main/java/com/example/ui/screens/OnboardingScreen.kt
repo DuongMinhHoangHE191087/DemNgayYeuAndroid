@@ -322,6 +322,7 @@ private fun OnboardingStepWelcome(
   Text(
     text = strings.onboardingWelcomeTitle,
     fontSize = 26.sp,
+    lineHeight = 34.sp,
     fontWeight = FontWeight.ExtraBold,
     color = Color(0xFF26071B),
     textAlign = TextAlign.Center
@@ -612,7 +613,7 @@ private fun OnboardingStepStart(
     }
   }
   Spacer(modifier = Modifier.height(14.dp))
-  Text(strings.onboardingStartTitle, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF26071B), textAlign = TextAlign.Center)
+  Text(strings.onboardingStartTitle, fontSize = 24.sp, lineHeight = 31.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF26071B), textAlign = TextAlign.Center)
   Spacer(modifier = Modifier.height(6.dp))
   Text(strings.onboardingStartSub, fontSize = 14.sp, color = Color(0xFF7A2955), textAlign = TextAlign.Center, lineHeight = 20.sp, modifier = Modifier.padding(horizontal = 16.dp))
   Spacer(modifier = Modifier.height(16.dp))
@@ -682,6 +683,7 @@ private fun OnboardingFeatureCard(
   Text(
     text = title,
     fontSize = 24.sp,
+    lineHeight = 31.sp,
     fontWeight = FontWeight.ExtraBold,
     color = Color(0xFF26071B),
     textAlign = TextAlign.Center

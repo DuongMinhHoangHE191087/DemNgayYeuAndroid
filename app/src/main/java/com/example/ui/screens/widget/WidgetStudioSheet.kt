@@ -1,6 +1,7 @@
 @file:Suppress("FunctionName")
 package com.example.ui.screens.widget
 
+import android.graphics.Bitmap
 import android.graphics.Color as AndroidColor
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -75,6 +76,8 @@ import com.example.ui.theme.TextSubtlePlum
 import com.example.widget.CoupleWidgetFrameRenderer
 import com.example.widget.CoupleWidgetMeta
 import com.example.widget.CoupleWidgetStore
+import com.example.widget.CoupleWidgetPhoto
+import com.example.widget.CoupleWidgetProvider
 import com.example.widget.PinWidgetResult
 import com.example.widget.WidgetPinHelper
 
@@ -94,6 +97,7 @@ fun WidgetStudioSheet(
     val context = LocalContext.current
     var config by remember { mutableStateOf(CoupleWidgetStore.loadConfig(context)) }
     var previewActiveBoard by remember { mutableStateOf(false) }
+    var photo by remember { mutableStateOf(CoupleWidgetPhoto.load(context)) }
     val meta = remember(boyName, girlName, startDateText, nextMilestoneText) {
         CoupleWidgetMeta(boyName, girlName, startDateText, nextMilestoneText)
     }
@@ -181,9 +185,13 @@ fun WidgetStudioSheet(
             meta = meta,
             isEnglish = isEnglish,
             previewActiveBoard = previewActiveBoard,
+            photo = photo,
         )
 
         Spacer(modifier = Modifier.height(6.dp))
+        SectionLabel(if (isEnglish) "Background Photo" else "Ảnh Nền Của Hai Bạn")
+        WidgetPhotoSection(hasPhoto = photo != null, isEnglish = isEnglish, onPhotoChange = { photo = it }, onShowToast = onShowToast)
+
         SectionLabel(if (isEnglish) "Color Theme Preset" else "Chọn Chủ Đề Màu Sắc")
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -358,17 +366,20 @@ private fun LiveWidgetPreviewCard(
     meta: CoupleWidgetMeta,
     isEnglish: Boolean,
     previewActiveBoard: Boolean = false,
+    photo: Bitmap? = null,
 ) {
     val clean = config.sanitized()
     val theme = clean.resolvedTheme()
-    val primaryColor = Color(CoupleWidgetFrameRenderer.parseHexColor(theme.primaryTextHex, AndroidColor.BLACK))
-    val secondaryColor = Color(CoupleWidgetFrameRenderer.parseHexColor(theme.secondaryTextHex, AndroidColor.DKGRAY))
-    val accentColor = Color(CoupleWidgetFrameRenderer.parseHexColor(clean.resolvedAccentHex(), AndroidColor.MAGENTA))
-    val previewBitmap = remember(clean) {
-        CoupleWidgetFrameRenderer.renderFrameBitmap(clean, widthPx = 640, heightPx = 340).asImageBitmap()
+    fun tint(hex: String, fallback: Int, onPhoto: Int) =
+        Color(if (photo != null) onPhoto else CoupleWidgetFrameRenderer.parseHexColor(hex, fallback))
+    val primaryColor = tint(theme.primaryTextHex, AndroidColor.BLACK, AndroidColor.WHITE)
+    val secondaryColor = tint(theme.secondaryTextHex, AndroidColor.DKGRAY, CoupleWidgetProvider.PHOTO_SECONDARY_TEXT)
+    val accentColor = tint(clean.resolvedAccentHex(), AndroidColor.MAGENTA, AndroidColor.WHITE)
+    val previewBitmap = remember(clean, photo) {
+        CoupleWidgetFrameRenderer.renderFrameBitmap(clean, widthPx = 640, heightPx = 340, photo = photo).asImageBitmap()
     }
     val fontFamily = when (clean.fontStyle) {
-        WidgetFontStyle.EDITORIAL_SERIF -> InLoveFonts.DisplaySerif
+        WidgetFontStyle.EDITORIAL_SERIF -> FontFamily.Serif // đúng phông mà launcher vẽ được
         WidgetFontStyle.HANDWRITTEN -> FontFamily.Cursive
         WidgetFontStyle.MODERN_SANS -> InLoveFonts.BodySans
     }
@@ -484,17 +495,6 @@ private fun LiveWidgetPreviewCard(
             }
         }
     }
-}
-
-@Composable
-private fun SectionLabel(text: String) {
-    Text(
-        text = text,
-        fontSize = 13.sp,
-        fontWeight = FontWeight.Bold,
-        color = TextDarkPlum,
-        modifier = Modifier.padding(top = 6.dp, bottom = 2.dp),
-    )
 }
 
 @Composable

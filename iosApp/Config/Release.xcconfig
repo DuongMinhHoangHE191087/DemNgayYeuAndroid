@@ -2,11 +2,17 @@
 // NEVER put Google Test publisher ID (3940256099942544) in Release.
 #include "Base.xcconfig"
 
-ADMOB_APP_ID =
+// Placeholder, replaced by Secrets.xcconfig below. The ads SDK crashes the app at launch when the id is empty;
+// with this one it does not, and IosAdUnitsResolver.isUsableAppId rejects it, so such a build simply has no ads.
+ADMOB_APP_ID = ca-app-pub-0000000000000000~0000000000
 ADMOB_BANNER_UNIT_ID =
+ADMOB_BANNER_COLLAPSIBLE_UNIT_ID =
+ADMOB_RECT_UNIT_ID =
 ADMOB_INTERSTITIAL_UNIT_ID =
 ADMOB_REWARDED_UNIT_ID =
 ADMOB_APP_OPEN_UNIT_ID =
 ADMOB_NATIVE_UNIT_ID =
 ADMOB_REWARDED_INTERSTITIAL_UNIT_ID =
+// "//" starts a comment in xcconfig, hence $().
+INLOVE_API_BASE_URL = https:/$()/api.duongminhhoang.app
 #include? "Secrets.xcconfig"

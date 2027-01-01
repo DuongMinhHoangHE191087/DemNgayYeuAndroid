@@ -90,6 +90,7 @@ async function processAccountDeletion({ db, auth, purge, purgeAvatar = async () 
   await deleteQuery(db, db.collection('userReports').where('reportedUid', '==', uid));
   await purgeAvatar(uid); // destroy idempotent (204/404) nên retry an toàn
   await deleteQuery(db, db.collection('users').doc(uid).collection('pushTokens')); // xoá doc cha không xoá subcollection
+  await deleteQuery(db, db.collection('users').doc(uid).collection('privateDossier'));
   await db.collection('users').doc(uid).delete();
 
   // 4. Danh tính Auth đi cuối: nếu bước trước lỗi thì tài khoản còn, người dùng đăng nhập thử lại được.

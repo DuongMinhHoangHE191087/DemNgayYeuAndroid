@@ -74,7 +74,7 @@ final class RemoteSyncAndAdPolicyTests: XCTestCase {
         XCTAssertEqual(manager.evaluateInterstitial(nowEpochMs: 120_000), .remoteDisabled)
         XCTAssertFalse(manager.shouldShowBanner(nowEpochMs: 120_000))
 
-        manager.applyRemoteConfig(RemoteAdPolicyConfig(iosAdsEnabled: true))
+        manager.applyRemoteConfig(RemoteAdPolicyConfig(iosAdsEnabled: true, interstitialEnabled: true))
         manager.grantRewardedAdFree(hours: 24, nowEpochMs: 100_000)
         XCTAssertEqual(manager.evaluateInterstitial(nowEpochMs: 200_000), .rewardedAdFreeActive)
     }

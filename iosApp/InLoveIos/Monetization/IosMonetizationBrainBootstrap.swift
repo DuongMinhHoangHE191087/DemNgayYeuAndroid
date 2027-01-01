@@ -23,8 +23,8 @@ import MonetizationBrainUMP
 #if canImport(MonetizationBrainFirebase)
 import MonetizationBrainFirebase
 #endif
-#if canImport(GoogleMobileAds)
-import GoogleMobileAds
+#if canImport(UserMessagingPlatform)
+import UserMessagingPlatform
 #endif
 #if canImport(AppLovinSDK)
 import AppLovinSDK
@@ -80,15 +80,22 @@ public final class IosMonetizationBrainBootstrap: ObservableObject {
 
     private let storeKit: StoreKitEntitlementManager
     private let adManager: IosAdPlacementManager
+    private let ads: InLoveAdsService
     private let defaults: UserDefaults
+    private var consentAnswered = false
+
+    /// True when Google's consent rules require a "change my choice" entry in Settings.
+    @Published public private(set) var privacyOptionsRequired = false
 
     public init(
         storeKit: StoreKitEntitlementManager,
         adManager: IosAdPlacementManager,
+        ads: InLoveAdsService,
         defaults: UserDefaults = .standard
     ) {
         self.storeKit = storeKit
         self.adManager = adManager
+        self.ads = ads
         self.defaults = defaults
     }
 
@@ -102,10 +109,8 @@ public final class IosMonetizationBrainBootstrap: ObservableObject {
         return fresh
     }
 
-    public func configureAll(rootViewController: AnyObject? = nil) async {
+    public func configureAll() async {
         ensureFirebaseConfiguredIfLinked()
-        let consentAllowed = await requestConsentIfAvailable(rootViewController: rootViewController)
-        adManager.updateConsent(consentAllowed)
 
         let killSwitch = fetchKillSwitchFromRemoteConfig()
         var appliedKeys: [String] = []
@@ -142,21 +147,80 @@ public final class IosMonetizationBrainBootstrap: ObservableObject {
         #endif
 
         await storeKit.refreshAll()
-        let isPro = isProEffective()
-        adManager.updateProStatus(isPro)
-
-        if !killSwitch.ads && consentAllowed && !isPro {
-            startMediationSdksIfLinked()
-        }
+        adManager.updateProStatus(isProEffective())
 
         status = IosMonetizationBootstrapStatus(
             configured: true,
             sdkKillAds: killSwitch.ads,
-            consentGrantedForAds: consentAllowed,
+            consentGrantedForAds: adManager.hasConsent,
             brainEnabled: brainEnabled,
             paywallKeysApplied: appliedKeys,
             warnings: warnings
         )
+    }
+
+    /// Consent first, then the ads SDK. Separate from `configureAll` because the consent form waits for the user.
+    /// Without a real-looking AdMob app id this build has no ads: no form, no request.
+    public func startAds() async {
+        let appId = Bundle.main.object(forInfoDictionaryKey: "GADApplicationIdentifier") as? String
+        guard IosAdUnitsResolver.isUsableAppId(appId, isDebugBuild: Self.isDebugBuild),
+              let host = await hostForConsentForm() else { return }
+        let allowed = await requestConsentIfAvailable(rootViewController: host)
+        consentAnswered = true
+        applyConsent(allowed)
+    }
+
+    /// Starts the SDK once consent, the kill switch and the plan allow it; stops all slots when one of them no longer does.
+    public func startAdsSdkIfAllowed() {
+        guard consentAnswered else { return }
+        if status.sdkKillAds || !adManager.hasConsent {
+            ads.stop()
+        } else if !adManager.isPro, !ads.isStarted {
+            startMediationSdksIfLinked()
+        }
+    }
+
+    public func presentPrivacyOptions() async {
+        #if canImport(UserMessagingPlatform)
+        guard let host = AdHost.idleRoot else { return }
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            ConsentForm.presentPrivacyOptionsForm(from: host) { _ in done.resume() }
+        }
+        applyConsent(ConsentInformation.shared.canRequestAds)
+        #endif
+    }
+
+    private func applyConsent(_ allowed: Bool) {
+        adManager.updateConsent(allowed)
+        #if canImport(UserMessagingPlatform)
+        privacyOptionsRequired = ConsentInformation.shared.privacyOptionsRequirementStatus == .required
+        #endif
+        status = IosMonetizationBootstrapStatus(
+            configured: status.configured,
+            sdkKillAds: status.sdkKillAds,
+            consentGrantedForAds: allowed,
+            brainEnabled: status.brainEnabled,
+            paywallKeysApplied: status.paywallKeysApplied,
+            warnings: status.warnings
+        )
+        startAdsSdkIfAllowed()
+    }
+
+    /// Waits until the app is on screen, unlocked and shows nothing modal.
+    private func hostForConsentForm() async -> UIViewController? {
+        while !Task.isCancelled {
+            if !adManager.activeSacredZones.contains(.pinLock), let host = AdHost.idleRoot { return host }
+            try? await Task.sleep(nanoseconds: 500_000_000)
+        }
+        return nil
+    }
+
+    private static var isDebugBuild: Bool {
+        #if DEBUG
+        return true
+        #else
+        return false
+        #endif
     }
 
     public func refreshRemoteConfig() async {
@@ -169,7 +233,6 @@ public final class IosMonetizationBrainBootstrap: ObservableObject {
         appliedKeys = rcReport.appliedKeys
         #endif
 
-        adManager.updateProStatus(isProEffective())
         status = IosMonetizationBootstrapStatus(
             configured: status.configured,
             sdkKillAds: killSwitch.ads,
@@ -216,7 +279,8 @@ public final class IosMonetizationBrainBootstrap: ObservableObject {
 
     private func ensureFirebaseConfiguredIfLinked() {
         #if canImport(FirebaseCore)
-        if FirebaseApp.app() == nil {
+        // A build without GoogleService-Info.plist runs without Firebase; configure() would crash it.
+        if FirebaseApp.app() == nil, Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil {
             FirebaseApp.configure()
         }
         #endif
@@ -232,13 +296,28 @@ public final class IosMonetizationBrainBootstrap: ObservableObject {
                 continuation.resume(returning: ConsentManager.canRequestAds)
             }
         }
+        #elseif canImport(UserMessagingPlatform)
+        let consent = ConsentInformation.shared
+        let updateError: (any Error)? = await withCheckedContinuation { continuation in
+            consent.requestConsentInfoUpdate(with: UserMessagingPlatform.RequestParameters()) { error in
+                continuation.resume(returning: error)
+            }
+        }
+        if updateError == nil {
+            await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+                ConsentForm.loadAndPresentIfRequired(from: rootViewController as? UIViewController) { _ in done.resume() }
+            }
+        }
+        // After an error this is the answer from an earlier launch, or false.
+        return consent.canRequestAds
         #else
         return true
         #endif
     }
 
     private func fetchKillSwitchFromRemoteConfig() -> IosSdkKillSwitch {
-        #if canImport(FirebaseRemoteConfig)
+        #if canImport(FirebaseRemoteConfig) && canImport(FirebaseCore)
+        guard FirebaseApp.app() != nil else { return IosSdkKillSwitch(ads: false) }
         let raw = RemoteConfig.remoteConfig().configValue(forKey: Self.sdkKillIosKey).stringValue
         if !raw.isEmpty,
            let data = raw.data(using: .utf8),
@@ -250,9 +329,7 @@ public final class IosMonetizationBrainBootstrap: ObservableObject {
     }
 
     private func startMediationSdksIfLinked() {
-        #if canImport(GoogleMobileAds)
-        MobileAds.shared.start(completionHandler: nil)
-        #endif
+        ads.start()
         #if canImport(AppLovinSDK)
         if let sdkKey = Bundle.main.object(forInfoDictionaryKey: "AppLovinSdkKey") as? String, !sdkKey.isEmpty {
             let initConfig = ALSdkInitializationConfiguration(sdkKey: sdkKey) { _ in }

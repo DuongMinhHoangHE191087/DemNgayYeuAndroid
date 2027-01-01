@@ -24,6 +24,7 @@ public struct SettingsView: View {
                     ByokGeminiSettingsSection()
                     supportTicketCard
                     legalLinksCard
+                    SettingsAdsSection(env: env)
                 }
                 .padding(.horizontal, InLoveMetrics.screenMargin)
                 .padding(.vertical, 12)
@@ -79,6 +80,7 @@ public struct SettingsView: View {
                     .inLoveTapTarget()
                 }
                 Button(env.isEnglish ? "Restore purchases" : "Khôi phục mua") {
+                    env.ads.beforeExternalFlow()
                     Task {
                         await env.storeKit.restorePurchases()
                         env.refreshComputedState()
@@ -201,6 +203,7 @@ public struct SettingsView: View {
                             .foregroundStyle(InLoveColors.rose)
                             .frame(minWidth: InLoveMetrics.minTapTarget, minHeight: InLoveMetrics.minTapTarget)
                     }
+                    .suppressesAppOpenAd(env.ads)
                 }
             }
 
@@ -291,15 +294,15 @@ public struct SettingsView: View {
     private var legalLinksCard: some View {
         DisclosureGroup(isExpanded: $showPrivacyDisclosure) {
             VStack(alignment: .leading, spacing: 4) {
-                if let privacy = URL(string: "https://inloveapp.com/privacy") {
+                if let privacy = LegalLinks.privacy {
                     Link(env.isEnglish ? "Privacy Policy" : "Chính sách bảo mật", destination: privacy)
                         .frame(maxWidth: .infinity, minHeight: InLoveMetrics.minTapTarget, alignment: .leading)
                 }
-                if let terms = URL(string: "https://inloveapp.com/terms") {
+                if let terms = LegalLinks.terms {
                     Link(env.isEnglish ? "Terms of Service" : "Điều khoản dịch vụ", destination: terms)
                         .frame(maxWidth: .infinity, minHeight: InLoveMetrics.minTapTarget, alignment: .leading)
                 }
-                if let deleteUrl = URL(string: "https://inloveapp.com/delete-account") {
+                if let deleteUrl = LegalLinks.deleteAccount {
                     Link(env.isEnglish ? "Request account & data deletion" : "Yêu cầu xóa tài khoản & dữ liệu", destination: deleteUrl)
                         .frame(maxWidth: .infinity, minHeight: InLoveMetrics.minTapTarget, alignment: .leading)
                 }

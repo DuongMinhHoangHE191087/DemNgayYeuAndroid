@@ -53,6 +53,7 @@ xcuserdata/
 DerivedData/
 *.xcworkspace/xcuserdata/
 iosApp/Config/Secrets.xcconfig
+iosApp/InLoveIos/GoogleService-Info.plist
 *.bundle
 
 # Standalone Vercel server (never bundled in APK/IPA, never commit secrets/artifacts)
