@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import android.util.Log
 import androidx.core.content.edit
 import com.example.BuildConfig
+import com.example.data.auth.linkAfterSso
 import com.example.data.db.InLoveDao
 import com.example.data.media.MediaPath
 import com.example.data.model.OnlineStatus
@@ -297,18 +298,14 @@ class AuthRepository(
       }
     }
 
-    val firebaseUid = backendUid ?: try {
+    // Tài khoản mang uid Firebase; uid SSO chỉ là phương án cuối khi chưa từng nối được Firebase trên máy này.
+    val link = backendUid?.let { auth.linkAfterSso(email, passwordInput) }
+    val firebaseUid = link?.uid ?: backendUid?.let { dao.getUserAccountByEmail(email)?.uid ?: it } ?: try {
       auth.signInWithEmail(email, passwordInput).uid
     } catch (e: com.example.data.auth.AuthException) {
       Log.w("AuthRepo", "Firebase Auth sign-in failed: ${e.message}")
       val message = authErrorMessage(e, "Email hoặc mật khẩu không chính xác!")
-      dao.insertSecurityLog(
-        SecurityAuditLogEntity(
-          accountEmail = email,
-          action = "LOGIN_FAILED",
-          detail = "Đăng nhập thất bại: $message"
-        )
-      )
+      dao.insertSecurityLog(SecurityAuditLogEntity(accountEmail = email, action = "LOGIN_FAILED", detail = "Đăng nhập thất bại: $message"))
       return@withContext false to message
     }
 
@@ -387,7 +384,7 @@ class AuthRepository(
       scope.launch { runCatching { backendAuth?.syncBackendProfileAfterLogin(account) } }
     }
 
-    return@withContext true to "Đăng nhập thành công! Chào mừng ${account.displayName} 💕"
+    return@withContext true to "Đăng nhập thành công! Chào mừng ${account.displayName} 💕${link?.note.orEmpty()}"
   }
 
   suspend fun loginUser(
@@ -623,6 +620,7 @@ class AuthRepository(
       if (!AuthSecurityManager.isValidEmail(email)) {
         return@withContext false to "Địa chỉ Email không đúng định dạng!"
       }
+      if (backendAuth?.isBackendEnabled() == true) return@withContext backendAuth.recoverPassword(email)
       return@withContext try {
         auth.sendPasswordResetEmail(email)
         dao.insertSecurityLog(
@@ -669,6 +667,8 @@ class AuthRepository(
     if (newPasswordInput != confirmPasswordInput) {
       return@withContext false to "Mật khẩu mới xác nhận không khớp!"
     }
+    // Tài khoản SSO: app-backend giữ mật khẩu; đổi riêng ở Firebase thì lần đăng nhập sau vẫn đòi mật khẩu cũ.
+    if (backendAuth?.ssoUid() != null) return@withContext backendAuth.recoverPassword(currentAccount.email)
 
     // Hash cục bộ chỉ là cache và có thể cũ (mật khẩu đổi ở máy khác). Firebase mới là nguồn thật:
     // hash không khớp KHÔNG chặn nữa, chỉ quyết định thông báo khi Firebase cũng từ chối.

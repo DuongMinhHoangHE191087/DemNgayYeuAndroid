@@ -63,7 +63,7 @@ class FirebaseRemoteAccountCleanup(
 
 /**
  * Xoá cả hai nơi: Firebase (bảng, hồ sơ, danh tính) và app-backend (tài khoản SSO, thiết bị, hồ sơ).
- * Người vào bằng SSO có uid của app-backend, khác uid Firebase; vào bằng email thì không có phiên Firebase nào.
+ * Tài khoản mang uid Firebase; chỉ khi chưa nối được Firebase thì nó mới mang uid của app-backend.
  * Firebase chạy trước vì gọi lại là an toàn; app-backend sau cùng vì xoá xong thì token hết dùng được.
  */
 class FullRemoteAccountCleanup(
