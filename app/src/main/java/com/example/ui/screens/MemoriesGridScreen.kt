@@ -226,7 +226,7 @@ fun MemoriesGridScreen(
       )
     }
   }
-  CollapsibleBannerSlot()
+  if (filteredMemories.isNotEmpty()) CollapsibleBannerSlot() // màn trống không đặt quảng cáo ở dưới
   }
 
   // Add Memory Dialog: photo or video, uploaded and confirmed by the server before it is saved

@@ -6,13 +6,16 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -58,6 +61,19 @@ private fun AdLabel(isEnglish: Boolean) {
     )
 }
 
+/** The top banner gives way to the collapsible one on the memories screen: one banner per screen. */
+internal fun topBannerVisible(isVip: Boolean, topAllowed: Boolean, bottomAllowed: Boolean, onMemoriesTab: Boolean, hasMemories: Boolean): Boolean =
+    !isVip && topAllowed && !(onMemoriesTab && hasMemories && bottomAllowed)
+
+@Composable
+fun rememberTopBannerVisible(isVip: Boolean, onMemoriesTab: Boolean, hasMemories: Boolean): Boolean = topBannerVisible(
+    isVip = isVip,
+    topAllowed = rememberSlotAllowed(AdPlacementCatalog.BN_DEFAULT),
+    bottomAllowed = rememberSlotAllowed(AdPlacementCatalog.BN_COLLAPSIBLE),
+    onMemoriesTab = onMemoriesTab,
+    hasMemories = hasMemories,
+)
+
 /** Collapsible banner, anchored to the bottom of the screen that hosts it (bn_collapsible, memories screen). */
 @Composable
 fun CollapsibleBannerSlot(modifier: Modifier = Modifier, placement: String = AdPlacementCatalog.BN_COLLAPSIBLE) {
@@ -83,14 +99,23 @@ fun RectAdSlot(isEnglish: Boolean, modifier: Modifier = Modifier, placement: Str
     }
 }
 
-/** Native ad as one full-width row inside a list (nt_memories), labelled as an ad. */
+/** The SDK's native layout fills its parent, so the row must give it a height; AdMob wants at least 120 dp for the media part. */
+internal val NATIVE_AD_HEIGHT = 280.dp
+
+/** Native ad as one full-width row inside a list (nt_memories); the label and the height appear only once an ad is there. */
 @Composable
-fun NativeAdSlot(isEnglish: Boolean, modifier: Modifier = Modifier, placement: String = AdPlacementCatalog.NT_MEMORIES) {
+fun NativeAdSlot(
+    isEnglish: Boolean,
+    modifier: Modifier = Modifier,
+    placement: String = AdPlacementCatalog.NT_MEMORIES,
+    showAd: (ViewGroup, () -> Unit) -> Unit = { parent, onShown -> AppPluginAdsSdk.showNative(placement, parent, onShown) },
+) {
+    var shown by remember { mutableStateOf(false) }
     Column(modifier = modifier.fillMaxWidth().testTag("ad_native")) {
-        AdLabel(isEnglish)
+        if (shown) AdLabel(isEnglish)
         SdkSlotContainer(
-            modifier = Modifier,
-            onShow = { AppPluginAdsSdk.showNative(placement, it) },
+            modifier = if (shown) Modifier.height(NATIVE_AD_HEIGHT) else Modifier,
+            onShow = { showAd(it) { shown = true } },
             onHide = { AppPluginAdsSdk.hideNative(it) },
         )
     }

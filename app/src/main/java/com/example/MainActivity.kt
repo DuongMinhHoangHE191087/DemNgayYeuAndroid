@@ -319,7 +319,9 @@ fun InLoveApp(viewModel: InLoveViewModel = viewModel()) {
       topBar = {
         Column(modifier = Modifier.fillMaxWidth()) {
           // Khoảng trắng phía trên ứng dụng dành cho Banner Quảng Cáo AdMob ở trên cùng; luật 8 slot (bn_default) quyết định có hiện không
-          if (!isVip && com.example.ui.components.rememberSlotAllowed(com.example.shared.monetization.AdPlacementCatalog.BN_DEFAULT)) {
+          val hasMemories = viewModel.sharedMemories.collectAsState().value.isNotEmpty()
+          val showTopBanner = com.example.ui.components.rememberTopBannerVisible(isVip, onMemoriesTab = selectedTab == 1, hasMemories = hasMemories)
+          if (showTopBanner) {
             Box(
               modifier = Modifier
                 .fillMaxWidth()
@@ -343,7 +345,7 @@ fun InLoveApp(viewModel: InLoveViewModel = viewModel()) {
             onBellClick = { viewModel.setShowNotifications(true) },
             onProfileClick = { viewModel.openEditProfileDialog() },
             onSeeAll = { viewModel.setShowNotifications(true) },
-            includeStatusBarPadding = isVip
+            includeStatusBarPadding = !showTopBanner
           )
         }
       },

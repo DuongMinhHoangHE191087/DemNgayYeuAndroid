@@ -38,7 +38,7 @@ class FakeAdsSdk : AdsSdk {
     override fun hideBanner() = record("hideBanner")
     override fun showRect(placement: String, parent: ViewGroup) = record("showRect:$placement")
     override fun hideRect(parent: ViewGroup) = record("hideRect")
-    override fun showNative(placement: String, parent: ViewGroup) = record("showNative:$placement")
+    override fun showNative(placement: String, parent: ViewGroup, onShown: () -> Unit) = record("showNative:$placement")
     override fun hideNative(parent: ViewGroup) = record("hideNative")
 
     /** Plays what the SDK does for a shown ad: showed, then dismissed. */

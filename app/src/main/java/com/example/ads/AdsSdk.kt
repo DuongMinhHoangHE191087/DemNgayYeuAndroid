@@ -26,7 +26,8 @@ interface AdsSdk {
     fun hideBanner()
     fun showRect(placement: String, parent: ViewGroup)
     fun hideRect(parent: ViewGroup)
-    fun showNative(placement: String, parent: ViewGroup)
+    /** [onShown] runs when the ad view is really in [parent]. */
+    fun showNative(placement: String, parent: ViewGroup, onShown: () -> Unit = {})
     fun hideNative(parent: ViewGroup)
 }
 
@@ -88,8 +89,13 @@ object AppPluginAdsSdk : AdsSdk {
         runCatching { helper().hideRect(parent, true) }
     }
 
-    override fun showNative(placement: String, parent: ViewGroup) {
-        runCatching { helper().showNative(placement, parent, null, true) }
+    override fun showNative(placement: String, parent: ViewGroup, onShown: () -> Unit) {
+        val cb = object : AdsShowCb {
+            override fun onAdShowed(placement: String?, originPl: String?, adId: String?, flag: Int) {
+                parent.post { onShown() }
+            }
+        }
+        runCatching { helper().showNative(placement, parent, cb, true) }
     }
 
     override fun hideNative(parent: ViewGroup) {
